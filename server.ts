@@ -1,8 +1,12 @@
 import 'dotenv/config';
 import express from 'express';
+import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
+import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { WebSocket, WebSocketServer } from 'ws';
+import { isPresenceThemeId, PresenceManager } from './src/server/presenceManager.ts';
 import {
   extractPlaylistId,
   extractYtInitialDataTracks,
@@ -428,6 +432,12 @@ async function startServer() {
     res.json({ configs });
   });
 
+  const presence = new PresenceManager();
+
+  app.get('/api/presence', (_req, res) => {
+    res.json(presence.getSnapshot());
+  });
+
   if (process.env.NODE_ENV === 'production') {
     const distPath = path.join(__dirname, 'dist');
     app.use(express.static(distPath));
@@ -443,7 +453,106 @@ async function startServer() {
     app.use(vite.middlewares);
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  const server = http.createServer(app);
+  const wss = new WebSocketServer({ noServer: true });
+
+  interface PresenceSocket extends WebSocket {
+    clientId?: string;
+    isAlive?: boolean;
+  }
+
+  const broadcastPresence = () => {
+    const payload = JSON.stringify({
+      type: 'presence:sync',
+      ...presence.getSnapshot(),
+    });
+    for (const client of wss.clients) {
+      if (client.readyState === WebSocket.OPEN) {
+        client.send(payload);
+      }
+    }
+  };
+
+  wss.on('connection', (socket: PresenceSocket, req) => {
+    const clientId = crypto.randomUUID();
+    socket.clientId = clientId;
+    socket.isAlive = true;
+
+    try {
+      const reqUrl = new URL(req.url ?? '/ws/presence', `http://${req.headers.host ?? 'localhost'}`);
+      const initialTheme = reqUrl.searchParams.get('theme');
+      if (isPresenceThemeId(initialTheme)) {
+        presence.join(clientId, initialTheme);
+      }
+    } catch {
+      // Ignore malformed query string
+    }
+
+    // Broadcast updated counts to all clients (including the newly connected client)
+    broadcastPresence();
+
+    socket.on('pong', () => {
+      socket.isAlive = true;
+    });
+
+    socket.on('message', (raw) => {
+      try {
+        const msg = JSON.parse(String(raw)) as { type?: string; themeId?: string };
+        if (msg.type === 'presence:join' && isPresenceThemeId(msg.themeId)) {
+          const changed = presence.join(clientId, msg.themeId);
+          if (changed) {
+            broadcastPresence();
+          } else if (socket.readyState === WebSocket.OPEN) {
+            socket.send(
+              JSON.stringify({
+                type: 'presence:sync',
+                ...presence.getSnapshot(),
+              }),
+            );
+          }
+        }
+      } catch {
+        // Ignore malformed client messages
+      }
+    });
+
+    socket.on('close', () => {
+      if (presence.leave(clientId)) {
+        broadcastPresence();
+      }
+    });
+  });
+
+  const heartbeatInterval = setInterval(() => {
+    for (const rawClient of wss.clients) {
+      const client = rawClient as PresenceSocket;
+      if (client.isAlive === false) {
+        client.terminate();
+        continue;
+      }
+      client.isAlive = false;
+      client.ping();
+    }
+  }, 25_000);
+
+  wss.on('close', () => {
+    clearInterval(heartbeatInterval);
+  });
+
+  server.on('upgrade', (req, socket, head) => {
+    try {
+      const reqUrl = new URL(req.url ?? '/', `http://${req.headers.host ?? 'localhost'}`);
+      if (reqUrl.pathname === '/ws/presence') {
+        wss.handleUpgrade(req, socket, head, (ws) => {
+          wss.emit('connection', ws, req);
+        });
+      }
+    } catch {
+      // Let non-presence upgrades pass through untouched
+    }
+  });
+
+  server.listen(PORT, '0.0.0.0', () => {
     console.log(`Desi Radio server listening on http://0.0.0.0:${PORT}`);
   });
 }

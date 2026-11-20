@@ -1,4 +1,3 @@
-import { Heart } from 'lucide-react';
 import type {
   MoodTag,
   ThemeConfig,
@@ -6,6 +5,7 @@ import type {
   ThemePlaylistOverride,
   UserPreferences,
 } from '../types/radio';
+import { getLocalizedThemeCopy, getUiStrings, type UiLocale } from '../utils/i18n';
 import { FrostedFilterBar } from './FrostedFilterBar';
 import { FrostedThemeDropdown } from './FrostedThemeDropdown';
 
@@ -13,6 +13,7 @@ interface TopBarProps {
   themes: ThemeConfig[];
   activeTheme: ThemeConfig;
   listenersAboard: number;
+  uiLocale: UiLocale;
   overrides: Partial<Record<ThemeId, ThemePlaylistOverride>>;
   preferences: UserPreferences;
   availableLanguages: Array<{ language: string; count: number }>;
@@ -23,13 +24,15 @@ interface TopBarProps {
   onSelectTheme: (themeId: ThemeId) => void;
   onSelectLanguage: (lang: string | 'all') => void;
   onSelectMood: (mood: MoodTag | 'all') => void;
-  onOpenInfo: (tab: 'about' | 'faq' | 'support') => void;
+  onChangeUiLocale: (locale: UiLocale) => void;
+  onOpenInfo?: (tab: 'about' | 'faq' | 'support') => void;
 }
 
 export function TopBar({
   themes,
   activeTheme,
   listenersAboard,
+  uiLocale,
   overrides,
   preferences,
   availableLanguages,
@@ -40,34 +43,54 @@ export function TopBar({
   onSelectTheme,
   onSelectLanguage,
   onSelectMood,
-  onOpenInfo,
+  onChangeUiLocale,
 }: TopBarProps) {
   const { palette } = activeTheme;
+  const t = getUiStrings(uiLocale);
+  const localizedTheme = getLocalizedThemeCopy(activeTheme, uiLocale);
 
   return (
     <header className="w-full max-w-[1320px] mx-auto px-3 sm:px-6 pt-3 sm:pt-4 pb-2">
       <div className="flex flex-wrap items-center justify-between gap-x-1.5 gap-y-2.5 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:gap-4">
-        {/* Left: Live aboard indicator */}
+        {/* Left: Real-time live listeners on this specific theme */}
         <div className="order-1 flex items-center justify-start gap-2 shrink-0">
           <div
-            className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-full border text-[11px] sm:text-xs font-medium whitespace-nowrap backdrop-blur-md"
+            data-testid="live-listeners-badge"
+            aria-live="polite"
+            title={t.liveListenersTitle(localizedTheme.displayName, listenersAboard)}
+            className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-full border text-[11px] sm:text-xs font-medium whitespace-nowrap backdrop-blur-md transition-colors duration-200"
             style={{
               backgroundColor: palette.surface,
               borderColor: palette.border,
               color: palette.textPrimary,
             }}
           >
+            <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
+              <span
+                className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-70"
+                style={{ backgroundColor: '#22C55E' }}
+              />
+              <span
+                className="relative inline-flex rounded-full h-2 w-2"
+                style={{ backgroundColor: '#22C55E' }}
+              />
+            </span>
             <span
-              className="w-2 h-2 rounded-full shrink-0"
-              style={{ backgroundColor: '#22C55E' }}
-              aria-hidden="true"
-            />
-            <span className="font-mono-tabular font-semibold">{listenersAboard}</span>
-            <span style={{ color: palette.textMuted }}>aboard</span>
+              className="font-mono-tabular font-semibold"
+              data-testid="live-listeners-count"
+            >
+              {listenersAboard}
+            </span>
+            <span
+              className={uiLocale === 'hi' ? 'font-hindi' : ''}
+              style={{ color: palette.textMuted }}
+            >
+              {t.listeningLabel(listenersAboard)}
+            </span>
           </div>
         </div>
 
-        {/* Center: Change Theme + Language + Mood frosted controls (single row on lg+, Language & Mood wrap neatly to row 2 on mobile) */}
+        {/* Center: Change Theme + Language + Mood frosted controls */}
         <div className="contents lg:order-2 lg:flex lg:items-center lg:justify-center lg:gap-2">
           <div className="order-2 lg:order-none min-w-0">
             <FrostedThemeDropdown
@@ -76,7 +99,8 @@ export function TopBar({
               activePalette={palette}
               onSelect={onSelectTheme}
               variant="topbar"
-              ariaLabel="Select radio theme"
+              uiLocale={uiLocale}
+              ariaLabel={t.selectRadioTheme}
             />
           </div>
 
@@ -93,13 +117,48 @@ export function TopBar({
               totalTrackCount={totalTrackCount}
               onSelectLanguage={onSelectLanguage}
               onSelectMood={onSelectMood}
+              uiLocale={uiLocale}
               inTopBar
             />
           </div>
         </div>
 
-        {/* Right spacer to keep center controls balanced on desktop */}
-        <div className="hidden lg:block lg:order-3" aria-hidden="true" />
+        {/* Right: Website Language Toggle (English / Hindi) */}
+        <div className="order-3 lg:order-3 flex items-center justify-end shrink-0 lg:justify-self-end">
+          <button
+            type="button"
+            data-testid="site-language-toggle"
+            onClick={() => onChangeUiLocale(uiLocale === 'en' ? 'hi' : 'en')}
+            aria-label={t.websiteLanguageAria}
+            aria-pressed={uiLocale === 'hi'}
+            className="inline-flex items-center p-0.5 rounded-full border text-[11px] sm:text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer backdrop-blur-xl transition-all duration-150 focus-visible:outline-none focus-visible:ring-2"
+            style={{
+              backgroundColor: 'rgba(255, 255, 255, 0.05)',
+              borderColor: 'rgba(255, 255, 255, 0.16)',
+              boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.08)',
+              color: palette.textPrimary,
+            }}
+          >
+            <span
+              className="px-2 sm:px-2.5 py-1 rounded-full transition-colors duration-150 font-semibold"
+              style={{
+                backgroundColor: uiLocale === 'en' ? palette.accent : 'transparent',
+                color: uiLocale === 'en' ? palette.accentText : palette.textMuted,
+              }}
+            >
+              EN
+            </span>
+            <span
+              className="px-2 sm:px-2.5 py-1 rounded-full transition-colors duration-150 font-hindi font-semibold"
+              style={{
+                backgroundColor: uiLocale === 'hi' ? palette.accent : 'transparent',
+                color: uiLocale === 'hi' ? palette.accentText : palette.textMuted,
+              }}
+            >
+              हिंदी
+            </span>
+          </button>
+        </div>
       </div>
     </header>
   );

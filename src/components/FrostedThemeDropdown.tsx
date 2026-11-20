@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Check, ChevronDown } from 'lucide-react';
 import type { ThemeConfig, ThemeId } from '../types/radio';
+import { getLocalizedThemeCopy, getUiStrings, type UiLocale } from '../utils/i18n';
 import { acquireScrollLock } from '../utils/scrollLock';
 import { ThemeIcon } from './ThemeIcon';
 
@@ -11,6 +12,7 @@ interface FrostedThemeDropdownProps {
   activePalette: ThemeConfig['palette'];
   onSelect: (themeId: ThemeId) => void;
   variant?: 'topbar' | 'select';
+  uiLocale?: UiLocale;
   ariaLabel?: string;
 }
 
@@ -24,8 +26,11 @@ export function FrostedThemeDropdown({
   activePalette,
   onSelect,
   variant = 'topbar',
+  uiLocale = 'en',
   ariaLabel = 'Select radio theme',
 }: FrostedThemeDropdownProps) {
+  const t = getUiStrings(uiLocale);
+  const selectedCopy = getLocalizedThemeCopy(selectedTheme, uiLocale);
   const [open, setOpen] = useState(false);
   const [focusedIndex, setFocusedIndex] = useState(() =>
     Math.max(0, themes.findIndex((t) => t.id === selectedTheme.id)),
@@ -89,7 +94,7 @@ export function FrostedThemeDropdown({
         }}
         aria-expanded={open}
         aria-haspopup="listbox"
-        aria-label={isTopbar ? 'Change Theme' : ariaLabel}
+        aria-label={isTopbar ? t.changeTheme : ariaLabel}
         className={
           isTopbar
             ? 'relative z-50 inline-flex items-center gap-1.5 sm:gap-2.5 px-3 sm:px-5 py-1.5 sm:py-2 rounded-full border text-xs sm:text-sm font-medium transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer backdrop-blur-xl focus-visible:outline-none focus-visible:ring-2'
@@ -114,7 +119,9 @@ export function FrostedThemeDropdown({
           >
             <ThemeIcon themeId={selectedTheme.id} className="w-3.5 h-3.5" />
           </span>
-          <span className="truncate">{isTopbar ? 'Change Theme' : selectedTheme.name}</span>
+          <span className={`truncate ${uiLocale === 'hi' ? 'font-hindi' : ''}`}>
+            {isTopbar ? t.changeTheme : selectedCopy.displayName}
+          </span>
         </span>
         <ChevronDown
           className={`w-3.5 h-3.5 shrink-0 transition-transform duration-200 ${
@@ -184,20 +191,27 @@ export function FrostedThemeDropdown({
                         <ThemeIcon themeId={themeItem.id} className="w-4 h-4" />
                       </span>
                       <span className="min-w-0">
-                        <span
-                          className="block text-xs sm:text-sm font-semibold truncate"
-                          style={{
-                            color: isSelected ? '#FFFFFF' : 'rgba(248, 250, 252, 0.9)',
-                          }}
-                        >
-                          {themeItem.name}
-                        </span>
-                        <span
-                          className="block text-[11px] font-hindi truncate"
-                          style={{ color: 'rgba(226, 232, 240, 0.56)' }}
-                        >
-                          {themeItem.hindiTitle}
-                        </span>
+                        {(() => {
+                          const itemCopy = getLocalizedThemeCopy(themeItem, uiLocale);
+                          return (
+                            <>
+                              <span
+                                className={`block text-xs sm:text-sm font-semibold truncate ${uiLocale === 'hi' ? 'font-hindi' : ''}`}
+                                style={{
+                                  color: isSelected ? '#FFFFFF' : 'rgba(248, 250, 252, 0.9)',
+                                }}
+                              >
+                                {itemCopy.displayName}
+                              </span>
+                              <span
+                                className={`block text-[11px] truncate ${uiLocale === 'hi' ? 'font-hindi' : ''}`}
+                                style={{ color: 'rgba(226, 232, 240, 0.56)' }}
+                              >
+                                {itemCopy.dropdownSubtitle}
+                              </span>
+                            </>
+                          );
+                        })()}
                       </span>
                     </span>
 

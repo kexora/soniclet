@@ -10,6 +10,13 @@ import type {
   UserPreferences,
 } from '../types/radio';
 import { acquireScrollLock } from '../utils/scrollLock';
+import {
+  getLocalizedMood,
+  getLocalizedThemeCopy,
+  getUiStrings,
+  localizeLanguageName,
+  type UiLocale,
+} from '../utils/i18n';
 import { findBestThemeForMood } from '../utils/themeEngine';
 import { ThemeIcon } from './ThemeIcon';
 
@@ -23,6 +30,7 @@ interface FrostedFilterBarProps {
   selectedLanguage: string | 'all';
   selectedMood: MoodTag | 'all';
   totalTrackCount: number;
+  uiLocale?: UiLocale;
   inTopBar?: boolean;
   onSelectLanguage: (lang: string | 'all') => void;
   onSelectMood: (mood: MoodTag | 'all') => void;
@@ -64,6 +72,7 @@ export function FrostedFilterBar({
   selectedLanguage,
   selectedMood,
   totalTrackCount,
+  uiLocale = 'en',
   inTopBar = false,
   onSelectLanguage,
   onSelectMood,
@@ -71,9 +80,12 @@ export function FrostedFilterBar({
   const [openMenu, setOpenMenu] = useState<'language' | 'mood' | null>(null);
   const barRef = useRef<HTMLDivElement | null>(null);
   const { palette } = activeTheme;
+  const t = getUiStrings(uiLocale);
+  const activeThemeCopy = getLocalizedThemeCopy(activeTheme, uiLocale);
 
   const hasMultipleLanguages = availableLanguages.length > 1;
   const singleLanguageLabel = availableLanguages[0]?.language ?? 'Hindi';
+  const localizedSingleLang = localizeLanguageName(singleLanguageLabel, uiLocale);
 
   useEffect(() => {
     if (!openMenu) return;
@@ -131,9 +143,9 @@ export function FrostedFilterBar({
             onClick={() => setOpenMenu((prev) => (prev === 'language' ? null : 'language'))}
             aria-expanded={openMenu === 'language'}
             aria-haspopup="listbox"
-            aria-label="Filter songs by language"
+            aria-label={t.filterByLanguageAria}
             data-testid="language-filter-button"
-            className="relative z-50 inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-full border text-xs sm:text-sm font-medium transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer backdrop-blur-xl focus-visible:outline-none focus-visible:ring-2"
+            className={`relative z-50 inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-full border text-xs sm:text-sm font-medium transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer backdrop-blur-xl focus-visible:outline-none focus-visible:ring-2 ${uiLocale === 'hi' ? 'font-hindi' : ''}`}
             style={{
               backgroundColor:
                 openMenu === 'language' || selectedLanguage !== 'all'
@@ -155,8 +167,8 @@ export function FrostedFilterBar({
             </span>
             <span>
               {selectedLanguage === 'all'
-                ? `Language: All (${availableLanguages.length})`
-                : `Language: ${selectedLanguage}`}
+                ? `${t.languagePrefix}: ${t.all} (${availableLanguages.length})`
+                : `${t.languagePrefix}: ${localizeLanguageName(selectedLanguage, uiLocale)}`}
             </span>
             <ChevronDown
               className={`w-3.5 h-3.5 shrink-0 transition-transform duration-200 ${
@@ -172,8 +184,8 @@ export function FrostedFilterBar({
             disabled
             aria-disabled="true"
             data-testid="language-filter-button"
-            title={`${activeTheme.name} only has ${singleLanguageLabel} songs right now. Add another language playlist in Playlists to unlock language switching.`}
-            className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-full border text-xs sm:text-sm font-medium whitespace-nowrap shrink-0 opacity-75 cursor-default backdrop-blur-xl"
+            title={t.onlyTooltip(activeThemeCopy.displayName, localizedSingleLang)}
+            className={`inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-full border text-xs sm:text-sm font-medium whitespace-nowrap shrink-0 opacity-75 cursor-default backdrop-blur-xl ${uiLocale === 'hi' ? 'font-hindi' : ''}`}
             style={{
               backgroundColor: 'rgba(255, 255, 255, 0.04)',
               borderColor: 'rgba(255, 255, 255, 0.12)',
@@ -181,7 +193,7 @@ export function FrostedFilterBar({
             }}
           >
             <LanguageVectorIcon className="w-3.5 h-3.5 shrink-0" />
-            <span>Language: {singleLanguageLabel} Only</span>
+            <span>{t.onlyLabel(localizedSingleLang)}</span>
           </button>
         )}
 
@@ -189,7 +201,7 @@ export function FrostedFilterBar({
           {openMenu === 'language' && hasMultipleLanguages && (
             <motion.div
               role="listbox"
-              aria-label="Languages in selected theme"
+              aria-label={t.languagesIn(activeThemeCopy.displayName)}
               initial={{ opacity: 0, y: -8, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -6, scale: 0.97 }}
@@ -202,8 +214,8 @@ export function FrostedFilterBar({
                   '0 24px 64px rgba(0, 0, 0, 0.68), 0 4px 16px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.18)',
               }}
             >
-              <div className="px-2.5 py-1.5 text-[11px] font-medium" style={{ color: 'rgba(226, 232, 240, 0.6)' }}>
-                Languages in {activeTheme.name}
+              <div className={`px-2.5 py-1.5 text-[11px] font-medium ${uiLocale === 'hi' ? 'font-hindi' : ''}`} style={{ color: 'rgba(226, 232, 240, 0.6)' }}>
+                {t.languagesIn(activeThemeCopy.displayName)}
               </div>
               <div className="space-y-0.5">
                 <button
@@ -220,10 +232,10 @@ export function FrostedFilterBar({
                     color: '#FFFFFF',
                   }}
                 >
-                  <span className="font-semibold">All Languages</span>
+                  <span className={`font-semibold ${uiLocale === 'hi' ? 'font-hindi' : ''}`}>{t.allLanguages}</span>
                   <span className="flex items-center gap-2">
                     <span className="font-mono-tabular text-[11px]" style={{ color: 'rgba(226, 232, 240, 0.6)' }}>
-                      {totalTrackCount} tracks
+                      {t.tracksCount(totalTrackCount)}
                     </span>
                     {selectedLanguage === 'all' && (
                       <span
@@ -254,10 +266,12 @@ export function FrostedFilterBar({
                         color: active ? '#FFFFFF' : 'rgba(248, 250, 252, 0.9)',
                       }}
                     >
-                      <span className="font-medium">{language}</span>
+                      <span className={`font-medium ${uiLocale === 'hi' ? 'font-hindi' : ''}`}>
+                        {localizeLanguageName(language, uiLocale)}
+                      </span>
                       <span className="flex items-center gap-2">
                         <span className="font-mono-tabular text-[11px]" style={{ color: 'rgba(226, 232, 240, 0.6)' }}>
-                          {count} {count === 1 ? 'song' : 'songs'}
+                          {t.songsCount(count)}
                         </span>
                         {active && (
                           <span
@@ -284,9 +298,9 @@ export function FrostedFilterBar({
           onClick={() => setOpenMenu((prev) => (prev === 'mood' ? null : 'mood'))}
           aria-expanded={openMenu === 'mood'}
           aria-haspopup="listbox"
-          aria-label="Select mood dynamically"
+          aria-label={t.selectMoodAria}
           data-testid="mood-filter-button"
-          className="relative z-50 inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-full border text-xs sm:text-sm font-medium transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer backdrop-blur-xl focus-visible:outline-none focus-visible:ring-2"
+          className={`relative z-50 inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-full border text-xs sm:text-sm font-medium transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer backdrop-blur-xl focus-visible:outline-none focus-visible:ring-2 ${uiLocale === 'hi' ? 'font-hindi' : ''}`}
           style={{
             backgroundColor:
               openMenu === 'mood' || selectedMood !== 'all'
@@ -308,8 +322,8 @@ export function FrostedFilterBar({
           </span>
           <span>
             {selectedMood === 'all'
-              ? 'Mood: All Vibes'
-              : `Mood: ${MOOD_LABELS[selectedMood].label}`}
+              ? `${t.moodPrefix}: ${t.allVibes}`
+              : `${t.moodPrefix}: ${getLocalizedMood(selectedMood, uiLocale).label}`}
           </span>
           <ChevronDown
             className={`w-3.5 h-3.5 shrink-0 transition-transform duration-200 ${
@@ -324,7 +338,7 @@ export function FrostedFilterBar({
           {openMenu === 'mood' && (
             <motion.div
               role="listbox"
-              aria-label="Dynamic mood selector"
+              aria-label={t.moodSelectorAria}
               initial={{ opacity: 0, y: -8, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -6, scale: 0.97 }}
@@ -355,9 +369,9 @@ export function FrostedFilterBar({
                   }}
                 >
                   <div>
-                    <div className="font-semibold">All Vibes</div>
-                    <div className="text-[11px]" style={{ color: 'rgba(226, 232, 240, 0.56)' }}>
-                      Play complete {activeTheme.name} playlist
+                    <div className={`font-semibold ${uiLocale === 'hi' ? 'font-hindi' : ''}`}>{t.allVibes}</div>
+                    <div className={`text-[11px] ${uiLocale === 'hi' ? 'font-hindi' : ''}`} style={{ color: 'rgba(226, 232, 240, 0.56)' }}>
+                      {t.playCompletePlaylist(activeThemeCopy.displayName)}
                     </div>
                   </div>
                   {selectedMood === 'all' && (
@@ -371,14 +385,15 @@ export function FrostedFilterBar({
                 </button>
 
                 <div
-                  className="px-2.5 pt-2 pb-1 text-[11px] font-medium"
+                  className={`px-2.5 pt-2 pb-1 text-[11px] font-medium ${uiLocale === 'hi' ? 'font-hindi' : ''}`}
                   style={{ color: 'rgba(226, 232, 240, 0.55)' }}
                 >
-                  In {activeTheme.name}
+                  {t.inTheme(activeThemeCopy.displayName)}
                 </div>
 
                 {availableThemeMoods.map(({ mood, count }) => {
                   const active = selectedMood === mood;
+                  const moodCopy = getLocalizedMood(mood, uiLocale);
                   return (
                     <button
                       key={mood}
@@ -396,9 +411,9 @@ export function FrostedFilterBar({
                       }}
                     >
                       <div className="min-w-0">
-                        <div className="font-medium truncate">{MOOD_LABELS[mood].label}</div>
-                        <div className="text-[11px] truncate" style={{ color: 'rgba(226, 232, 240, 0.54)' }}>
-                          {MOOD_LABELS[mood].subtitle}
+                        <div className={`font-medium truncate ${uiLocale === 'hi' ? 'font-hindi' : ''}`}>{moodCopy.label}</div>
+                        <div className={`text-[11px] truncate ${uiLocale === 'hi' ? 'font-hindi' : ''}`} style={{ color: 'rgba(226, 232, 240, 0.54)' }}>
+                          {moodCopy.subtitle}
                         </div>
                       </div>
                       <span className="flex items-center gap-2 shrink-0">
@@ -421,10 +436,10 @@ export function FrostedFilterBar({
                 {otherMoods.length > 0 && (
                   <>
                     <div
-                      className="px-2.5 pt-2.5 pb-1 text-[11px] font-medium"
+                      className={`px-2.5 pt-2.5 pb-1 text-[11px] font-medium ${uiLocale === 'hi' ? 'font-hindi' : ''}`}
                       style={{ color: 'rgba(226, 232, 240, 0.55)' }}
                     >
-                      Switch Station by Mood
+                      {t.switchStationByMood}
                     </div>
                     {otherMoods.map((mood) => {
                       const targetId = findBestThemeForMood(
@@ -434,7 +449,9 @@ export function FrostedFilterBar({
                         activeTheme.id,
                         mood,
                       );
-                      const targetTheme = allThemes.find((t) => t.id === targetId) ?? activeTheme;
+                      const targetTheme = allThemes.find((tItem) => tItem.id === targetId) ?? activeTheme;
+                      const targetThemeCopy = getLocalizedThemeCopy(targetTheme, uiLocale);
+                      const moodCopy = getLocalizedMood(mood, uiLocale);
                       return (
                         <button
                           key={mood}
@@ -459,14 +476,14 @@ export function FrostedFilterBar({
                               <ThemeIcon themeId={targetTheme.id} className="w-3.5 h-3.5" />
                             </span>
                             <span className="min-w-0">
-                              <span className="block font-medium truncate">
-                                {MOOD_LABELS[mood].label}
+                              <span className={`block font-medium truncate ${uiLocale === 'hi' ? 'font-hindi' : ''}`}>
+                                {moodCopy.label}
                               </span>
                               <span
-                                className="flex items-center gap-1 text-[11px] truncate"
+                                className={`flex items-center gap-1 text-[11px] truncate ${uiLocale === 'hi' ? 'font-hindi' : ''}`}
                                 style={{ color: 'rgba(226, 232, 240, 0.56)' }}
                               >
-                                <span>{targetTheme.name}</span>
+                                <span>{targetThemeCopy.displayName}</span>
                               </span>
                             </span>
                           </span>

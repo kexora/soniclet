@@ -16,6 +16,7 @@ import {
   VolumeX,
 } from 'lucide-react';
 import type { ThemeConfig, TrackItem } from '../types/radio';
+import { getUiStrings, localizeLanguageName, type UiLocale } from '../utils/i18n';
 import { formatDurationSeconds, inferTrackLanguage } from '../utils/playlistParser';
 
 interface PlayerDockProps {
@@ -29,6 +30,7 @@ interface PlayerDockProps {
   shuffleEnabled: boolean;
   playlistSourceLabel: string;
   autoSwitchBanner: string | null;
+  uiLocale?: UiLocale;
   onTogglePlay: () => void;
   onPrev: () => void;
   onNext: () => void;
@@ -51,21 +53,17 @@ export function PlayerDock({
   shuffleEnabled,
   playlistSourceLabel,
   autoSwitchBanner,
+  uiLocale = 'en',
   onTogglePlay,
   onPrev,
   onNext,
-  onSelectTrack,
   onSeek,
   onVolumeChange,
-  onToggleShuffle,
-  onFeedback,
-  onOpenPlaylists,
 }: PlayerDockProps) {
-  const [queueOpen, setQueueOpen] = useState(false);
   const [thumbFailed, setThumbFailed] = useState(false);
-  const [likedTrackIds, setLikedTrackIds] = useState<Record<string, boolean>>({});
 
   const currentTrack = tracks[currentIndex] ?? tracks[0];
+  const t = getUiStrings(uiLocale);
 
   useEffect(() => {
     setThumbFailed(false);
@@ -80,7 +78,7 @@ export function PlayerDock({
 
   return (
     <section
-      aria-label="Music player"
+      aria-label={t.musicPlayerRegion}
       className="w-full max-w-[660px] mx-auto px-4 mt-5 pb-6"
     >
       {autoSwitchBanner && (
@@ -131,12 +129,14 @@ export function PlayerDock({
               style={{ color: palette.textPrimary }}
               data-testid="current-track-title"
             >
-              {currentTrack?.title ?? 'No tracks loaded'}
+              {currentTrack?.title ?? t.noTracksLoaded}
             </h2>
-            <p className="text-xs truncate mt-0.5" style={{ color: palette.textMuted }}>
+            <p className={`text-xs truncate mt-0.5 ${uiLocale === 'hi' ? 'font-hindi' : ''}`} style={{ color: palette.textMuted }}>
               {currentTrack?.artist ?? theme.name}
-              {currentTrack ? ` · ${currentTrack.language || inferTrackLanguage(currentTrack.title, currentTrack.artist)}` : ''} ·{' '}
-              {playlistSourceLabel}
+              {currentTrack
+                ? ` · ${localizeLanguageName(currentTrack.language || inferTrackLanguage(currentTrack.title, currentTrack.artist), uiLocale)}`
+                : ''}{' '}
+              · {playlistSourceLabel}
             </p>
           </div>
         </div>
@@ -152,7 +152,7 @@ export function PlayerDock({
             </span>
             <input
               type="range"
-              aria-label="Seek track position"
+              aria-label={t.seekTrack}
               min={0}
               max={Math.max(1, Math.floor(effectiveDuration))}
               value={Math.min(Math.floor(currentSec), Math.floor(effectiveDuration))}
@@ -180,7 +180,7 @@ export function PlayerDock({
             <button
               type="button"
               onClick={onPrev}
-              aria-label="Previous song"
+              aria-label={t.previousSong}
               className="p-2 rounded-full transition-colors cursor-pointer hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2"
               style={{ color: palette.textPrimary }}
             >
@@ -190,7 +190,7 @@ export function PlayerDock({
             <button
               type="button"
               onClick={onTogglePlay}
-              aria-label={isPlaying ? 'Pause radio' : 'Play radio'}
+              aria-label={isPlaying ? t.pauseRadio : t.playRadio}
               className="w-10 h-10 rounded-full flex items-center justify-center transition-transform active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2"
               style={{
                 backgroundColor: palette.accent,
@@ -207,7 +207,7 @@ export function PlayerDock({
             <button
               type="button"
               onClick={onNext}
-              aria-label="Next song"
+              aria-label={t.nextSong}
               className="p-2 rounded-full transition-colors cursor-pointer hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2"
               style={{ color: palette.textPrimary }}
             >
@@ -220,7 +220,7 @@ export function PlayerDock({
               <button
                 type="button"
                 onClick={() => onVolumeChange(volume === 0 ? 80 : 0)}
-                aria-label={volume === 0 ? 'Unmute' : 'Mute'}
+                aria-label={volume === 0 ? t.unmute : t.mute}
                 className="p-1.5 rounded cursor-pointer hover:bg-white/8"
                 style={{ color: palette.textMuted }}
               >
@@ -232,7 +232,7 @@ export function PlayerDock({
               </button>
               <input
                 type="range"
-                aria-label="Volume"
+                aria-label={t.volume}
                 min={0}
                 max={100}
                 value={volume}

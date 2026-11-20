@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { YouTubePlayerEngine } from './components/YouTubePlayerEngine';
-import { DEFAULT_PREFERENCES, MOOD_LABELS } from './data/themes';
+import { DEFAULT_PREFERENCES } from './data/themes';
+import { useThemePresence } from './hooks/useThemePresence';
 import {
   THEMES,
   THEME_MAP,
@@ -16,6 +17,15 @@ import type {
   UserPreferences,
   UserStationSession,
 } from './types/radio';
+import {
+  getLocalizedMood,
+  getLocalizedThemeCopy,
+  getUiStrings,
+  loadUiLocale,
+  localizeLanguageName,
+  saveUiLocale,
+  type UiLocale,
+} from './utils/i18n';
 import {
   buildPlaylistOverrideMap,
   clearLocalPagePlaylistConfig,
@@ -39,6 +49,14 @@ import {
 } from './utils/themeEngine';
 
 const PREFS_STORAGE_KEY = 'desi-radio-preferences-v1';
+const API_BASE = ((import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '').replace(
+  /\/+$/,
+  '',
+);
+
+function isJsonResponse(res: Response): boolean {
+  return res.ok && (res.headers.get('content-type') ?? '').includes('application/json');
+}
 
 function loadStoredPreferences(): UserPreferences {
   if (typeof window === 'undefined') return DEFAULT_PREFERENCES;
@@ -120,6 +138,7 @@ export default function App() {
   const [userSession, setUserSession] = useState<UserStationSession>(bootState.session);
   const [selectedLanguage, setSelectedLanguage] = useState<string | 'all'>(bootState.language);
   const [selectedMood, setSelectedMood] = useState<MoodTag | 'all'>(bootState.mood);
+  const [uiLocale, setUiLocale] = useState<UiLocale>(loadUiLocale);
 
   const [preferences, setPreferences] = useState<UserPreferences>(loadStoredPreferences);
   const [pagePlaylistConfigs, setPagePlaylistConfigs] = useState<
@@ -172,11 +191,18 @@ export default function App() {
   const effectiveMood = filteredResult.effectiveMood;
   const currentTrack = tracks[currentTrackIndex] ?? tracks[0];
 
-  // Deterministic listener count per station
-  const listenersAboard = useMemo(() => {
-    const idx = THEMES.findIndex((t) => t.id === activeTheme.id);
-    return 104 + idx * 17 + (isPlaying ? 3 : 0);
-  }, [activeTheme.id, isPlaying]);
+  // Real-time server-authoritative WebSocket listener count for this specific theme
+  const listenersAboard = useThemePresence(activeTheme.id);
+
+  // Persist website UI language (English / Hindi) and sync <html lang>
+  const handleChangeUiLocale = useCallback((nextLocale: UiLocale) => {
+    setUiLocale(nextLocale);
+    saveUiLocale(nextLocale);
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.lang = uiLocale;
+  }, [uiLocale]);
 
   // Persist user preferences
   useEffect(() => {
@@ -205,7 +231,7 @@ export default function App() {
     [],
   );
 
-  // Sync browser URL + document title whenever activeThemeId changes
+  // Sync browser URL + document title whenever activeThemeId or uiLocale changes
   const navigateToThemeUrl = useCallback((themeId: ThemeId, replace = false) => {
     if (typeof window === 'undefined') return;
     const nextPath = getThemeRoutePath(themeId);
@@ -219,8 +245,10 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    document.title = `${activeTheme.name} — Desi Radio`;
-  }, [activeTheme.name]);
+    const t = getUiStrings(uiLocale);
+    const copy = getLocalizedThemeCopy(activeTheme, uiLocale);
+    document.title = `${copy.displayName} — ${t.siteBrand}`;
+  }, [activeTheme, uiLocale]);
 
   // Browser Back / Forward navigation across station pages
   useEffect(() => {
@@ -246,38 +274,40 @@ export default function App() {
     return () => window.removeEventListener('popstate', handlePopState);
   }, [userSession, persistSessionForTheme]);
 
-  // Load saved per-page playlist configs & health from server on mount
+  // Load saved per-page playlist configs & health from server on mount (gracefully skipped on static GitHub Pages)
+  const hasLiveBackendRef = useRef(false);
   useEffect(() => {
     let active = true;
     async function loadServerState() {
       try {
-        const [healthRes, pagesRes] = await Promise.all([
-          fetch('/api/health'),
-          fetch('/api/pages/playlists'),
-        ]);
-        if (!active) return;
-        if (healthRes.ok) {
-          const h = (await healthRes.json()) as { hasYouTubeApiKey?: boolean };
-          setHasApiKeyOnServer(Boolean(h.hasYouTubeApiKey));
-        }
-        if (pagesRes.ok) {
-          const data = (await pagesRes.json()) as {
-            pages?: Partial<Record<ThemeId, ThemePagePlaylistConfig>>;
-          };
-          if (data.pages && Object.keys(data.pages).length > 0) {
-            setPagePlaylistConfigs((prev) => {
-              const merged = { ...prev };
-              for (const [id, cfg] of Object.entries(data.pages ?? {})) {
-                if (!cfg) continue;
-                merged[id as ThemeId] = cfg;
-                saveLocalPagePlaylistConfig(cfg);
-              }
-              return merged;
-            });
-          }
+        const healthRes = await fetch(`${API_BASE}/api/health`, {
+          headers: { Accept: 'application/json' },
+        });
+        if (!active || !isJsonResponse(healthRes)) return;
+        hasLiveBackendRef.current = true;
+        const h = (await healthRes.json()) as { hasYouTubeApiKey?: boolean };
+        setHasApiKeyOnServer(Boolean(h.hasYouTubeApiKey));
+
+        const pagesRes = await fetch(`${API_BASE}/api/pages/playlists`, {
+          headers: { Accept: 'application/json' },
+        });
+        if (!active || !isJsonResponse(pagesRes)) return;
+        const data = (await pagesRes.json()) as {
+          pages?: Partial<Record<ThemeId, ThemePagePlaylistConfig>>;
+        };
+        if (data.pages && Object.keys(data.pages).length > 0) {
+          setPagePlaylistConfigs((prev) => {
+            const merged = { ...prev };
+            for (const [id, cfg] of Object.entries(data.pages ?? {})) {
+              if (!cfg) continue;
+              merged[id as ThemeId] = cfg;
+              saveLocalPagePlaylistConfig(cfg);
+            }
+            return merged;
+          });
         }
       } catch {
-        // Offline / fallback to local + seed playlists
+        // Static host or offline — localStorage + bundled station playlists work seamlessly
       }
     }
     void loadServerState();
@@ -298,6 +328,8 @@ export default function App() {
         effectiveMood,
       );
       if (result) {
+        const t = getUiStrings(uiLocale);
+        const nextCopy = getLocalizedThemeCopy(THEME_MAP[result.nextThemeId], uiLocale);
         const savedFilter = getStoredThemeFilter(userSession, result.nextThemeId);
         setActiveThemeId(result.nextThemeId);
         setSelectedLanguage(savedFilter.language);
@@ -307,9 +339,7 @@ export default function App() {
         setCurrentSec(0);
         navigateToThemeUrl(result.nextThemeId, true);
         persistSessionForTheme(result.nextThemeId, savedFilter.language, savedFilter.mood);
-        setAutoSwitchBanner(
-          `Auto-switched to ${THEME_MAP[result.nextThemeId].name} (${result.reason})`,
-        );
+        setAutoSwitchBanner(t.bannerAutoSwitched(nextCopy.displayName, result.reason));
       }
     };
     const interval = window.setInterval(checkClock, 60_000);
@@ -319,6 +349,7 @@ export default function App() {
     activeThemeId,
     tracksPlayedInTheme,
     effectiveMood,
+    uiLocale,
     userSession,
     navigateToThemeUrl,
     persistSessionForTheme,
@@ -359,6 +390,8 @@ export default function App() {
 
   const handleSelectLanguage = useCallback(
     (lang: string | 'all') => {
+      const t = getUiStrings(uiLocale);
+      const themeCopy = getLocalizedThemeCopy(activeTheme, uiLocale);
       setSelectedLanguage(lang);
       setCurrentTrackIndex(0);
       setCurrentSec(0);
@@ -366,22 +399,28 @@ export default function App() {
       persistSessionForTheme(activeThemeId, lang, selectedMood);
       setAutoSwitchBanner(
         lang === 'all'
-          ? `Showing all languages in ${activeTheme.name}`
-          : `${activeTheme.name} filtered to ${lang} songs`,
+          ? t.bannerAllLanguages(themeCopy.displayName)
+          : t.bannerFilteredLanguage(
+              themeCopy.displayName,
+              localizeLanguageName(lang, uiLocale),
+            ),
       );
     },
-    [activeTheme.name, activeThemeId, selectedMood, persistSessionForTheme],
+    [activeTheme, activeThemeId, selectedMood, uiLocale, persistSessionForTheme],
   );
 
   const handleSelectMood = useCallback(
     (mood: MoodTag | 'all') => {
+      const t = getUiStrings(uiLocale);
+      const currentCopy = getLocalizedThemeCopy(activeTheme, uiLocale);
+
       if (mood === 'all') {
         setSelectedMood('all');
         setCurrentTrackIndex(0);
         setCurrentSec(0);
         setDurationSec(0);
         persistSessionForTheme(activeThemeId, selectedLanguage, 'all');
-        setAutoSwitchBanner(`Playing all moods in ${activeTheme.name}`);
+        setAutoSwitchBanner(t.bannerAllMoods(currentCopy.displayName));
         return;
       }
 
@@ -405,29 +444,29 @@ export default function App() {
       setCurrentSec(0);
       setDurationSec(0);
 
+      const moodLabel = getLocalizedMood(mood, uiLocale).label;
+
       if (bestThemeId !== activeThemeId) {
         const savedLang = getStoredThemeFilter(userSession, bestThemeId).language;
+        const targetCopy = getLocalizedThemeCopy(THEME_MAP[bestThemeId], uiLocale);
         setActiveThemeId(bestThemeId);
         setSelectedLanguage(savedLang);
         setTracksPlayedInTheme(1);
         navigateToThemeUrl(bestThemeId, false);
         persistSessionForTheme(bestThemeId, savedLang, mood);
-        setAutoSwitchBanner(
-          `Switched to ${THEME_MAP[bestThemeId].name} for ${MOOD_LABELS[mood].label} mood`,
-        );
+        setAutoSwitchBanner(t.bannerSwitchedMoodTheme(targetCopy.displayName, moodLabel));
       } else {
         persistSessionForTheme(activeThemeId, selectedLanguage, mood);
-        setAutoSwitchBanner(
-          `${activeTheme.name} tuned to ${MOOD_LABELS[mood].label} songs`,
-        );
+        setAutoSwitchBanner(t.bannerTunedMood(currentCopy.displayName, moodLabel));
       }
     },
     [
-      activeTheme.name,
+      activeTheme,
       activeThemeId,
       playlistOverrides,
       preferences,
       selectedLanguage,
+      uiLocale,
       userSession,
       navigateToThemeUrl,
       persistSessionForTheme,
@@ -451,7 +490,9 @@ export default function App() {
           nextCount > preferences.tracksPerSwitch ||
           preferences.autoSwitchMode === 'smart-clock')
       ) {
+        const t = getUiStrings(uiLocale);
         const nextTheme = THEME_MAP[autoResult.nextThemeId];
+        const nextCopy = getLocalizedThemeCopy(nextTheme, uiLocale);
         const savedFilter = getStoredThemeFilter(userSession, autoResult.nextThemeId);
         setActiveThemeId(autoResult.nextThemeId);
         setSelectedLanguage(savedFilter.language);
@@ -462,7 +503,7 @@ export default function App() {
         setDurationSec(0);
         navigateToThemeUrl(autoResult.nextThemeId, true);
         persistSessionForTheme(autoResult.nextThemeId, savedFilter.language, savedFilter.mood);
-        setAutoSwitchBanner(`Auto-switched to ${nextTheme.name} — ${autoResult.reason}`);
+        setAutoSwitchBanner(t.bannerAutoSwitched(nextCopy.displayName, autoResult.reason));
         return;
       }
 
@@ -489,6 +530,7 @@ export default function App() {
       preferences,
       activeThemeId,
       effectiveMood,
+      uiLocale,
       tracks,
       currentTrackIndex,
       userSession,
@@ -510,10 +552,12 @@ export default function App() {
       if (action === 'skip') {
         advanceTrack(false);
       } else {
-        setAutoSwitchBanner(`Boosted ${activeTheme.name} preference`);
+        const t = getUiStrings(uiLocale);
+        const copy = getLocalizedThemeCopy(activeTheme, uiLocale);
+        setAutoSwitchBanner(t.bannerBoostedTheme(copy.displayName));
       }
     },
-    [activeThemeId, activeTheme.name, advanceTrack],
+    [activeThemeId, activeTheme, uiLocale, advanceTrack],
   );
 
   const handleSavePageSlot = useCallback(
@@ -542,8 +586,9 @@ export default function App() {
       setCurrentTrackIndex(0);
       setCurrentSec(0);
 
+      if (!hasLiveBackendRef.current) return;
       try {
-        await fetch(`/api/pages/${encodeURIComponent(activeTheme.id)}/playlists`, {
+        await fetch(`${API_BASE}/api/pages/${encodeURIComponent(activeTheme.id)}/playlists`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(slot),
@@ -571,9 +616,10 @@ export default function App() {
       saveLocalPagePlaylistConfig(nextCfg);
       setCurrentTrackIndex(0);
 
+      if (!hasLiveBackendRef.current) return;
       try {
         await fetch(
-          `/api/pages/${encodeURIComponent(activeTheme.id)}/playlists?slotKey=${encodeURIComponent(slotKey)}`,
+          `${API_BASE}/api/pages/${encodeURIComponent(activeTheme.id)}/playlists?slotKey=${encodeURIComponent(slotKey)}`,
           { method: 'DELETE' },
         );
       } catch {
@@ -592,8 +638,9 @@ export default function App() {
     clearLocalPagePlaylistConfig(activeTheme.id);
     setCurrentTrackIndex(0);
 
+    if (!hasLiveBackendRef.current) return;
     try {
-      await fetch(`/api/pages/${encodeURIComponent(activeTheme.id)}/playlists`, {
+      await fetch(`${API_BASE}/api/pages/${encodeURIComponent(activeTheme.id)}/playlists`, {
         method: 'DELETE',
       });
     } catch {
@@ -647,6 +694,7 @@ export default function App() {
         theme={activeTheme}
         allThemes={THEMES}
         listenersAboard={listenersAboard}
+        uiLocale={uiLocale}
         pageConfig={activePageConfig}
         allOverrides={playlistOverrides}
         preferences={preferences}
@@ -657,7 +705,11 @@ export default function App() {
         availableThemeMoods={availableThemeMoods}
         effectiveLanguage={effectiveLanguage}
         effectiveMood={effectiveMood}
-        playlistSourceLabel={resolvedPlaylist.activeLabel}
+        playlistSourceLabel={
+          resolvedPlaylist.customSlots.length === 0
+            ? getLocalizedThemeCopy(activeTheme, uiLocale).playlistSourceDefault
+            : resolvedPlaylist.activeLabel
+        }
         isPlaying={isPlaying}
         currentSec={currentSec}
         durationSec={durationSec}
@@ -669,6 +721,7 @@ export default function App() {
         onSelectTheme={switchThemeManually}
         onSelectLanguage={handleSelectLanguage}
         onSelectMood={handleSelectMood}
+        onChangeUiLocale={handleChangeUiLocale}
         onSfxClick={handleSfxClick}
         onTogglePlay={() => setIsPlaying((p) => !p)}
         onPrev={handlePrev}

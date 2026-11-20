@@ -43,19 +43,42 @@ for (const theme of THEMES) {
   }
 }
 
-export function getThemeRoutePath(themeId: ThemeId): string {
+function getBasePrefix(explicitBase?: string): string {
+  const raw =
+    explicitBase ??
+    (typeof import.meta !== 'undefined'
+      ? (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL
+      : undefined) ??
+    '/';
+  const trimmed = raw.trim().replace(/^\/+|\/+$/g, '');
+  return trimmed ? `/${trimmed}` : '';
+}
+
+export function getThemeRoutePath(themeId: ThemeId, basePath?: string): string {
   const theme = THEME_MAP[themeId] ?? THEME_MAP['bus-driver'];
-  return `/${theme.slug}`;
+  const prefix = getBasePrefix(basePath);
+  return `${prefix}/${theme.slug}`;
 }
 
 /**
- * Resolves a ThemeId from the browser pathname (e.g. /deluxe-salon, /delux%20saloon)
- * or optional ?theme= query param. Returns null on root path '/'.
+ * Resolves a ThemeId from the browser pathname (e.g. /deluxe-salon, /delux%20saloon,
+ * or /soniclet/deluxe-salon on GitHub Pages) or optional ?theme= query param.
+ * Returns null on root path '/'.
  */
-export function parseThemeIdFromLocation(pathname: string, search = ''): ThemeId | null {
-  const cleanSegment = pathname.replace(/^\/+|\/+$/g, '').split('/')[0] ?? '';
-  if (cleanSegment) {
-    const token = normalizeRouteToken(cleanSegment);
+export function parseThemeIdFromLocation(
+  pathname: string,
+  search = '',
+  basePath?: string,
+): ThemeId | null {
+  const prefix = getBasePrefix(basePath);
+  let relativePath = pathname;
+  if (prefix && (relativePath === prefix || relativePath.startsWith(`${prefix}/`))) {
+    relativePath = relativePath.slice(prefix.length) || '/';
+  }
+
+  const segments = relativePath.replace(/^\/+|\/+$/g, '').split('/').filter(Boolean);
+  for (let i = 0; i < segments.length; i += 1) {
+    const token = normalizeRouteToken(segments[i]);
     const matched = SLUG_ALIAS_TO_ID.get(token);
     if (matched) return matched;
   }

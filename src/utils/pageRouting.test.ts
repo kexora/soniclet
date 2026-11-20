@@ -20,6 +20,9 @@ test('parseThemeIdFromLocation resolves canonical URLs and friendly aliases clea
   assert.equal(parseThemeIdFromLocation('/corporate-majdoor'), 'corporate-majdoor');
   assert.equal(parseThemeIdFromLocation('/', '?theme=corporate-majdoor'), 'corporate-majdoor');
   assert.equal(getThemeRoutePath('deluxe-salon'), '/deluxe-salon');
+  assert.equal(getThemeRoutePath('raju-mistri', '/soniclet/'), '/soniclet/raju-mistri');
+  assert.equal(parseThemeIdFromLocation('/soniclet/raju-mistri', '', '/soniclet/'), 'raju-mistri');
+  assert.equal(parseThemeIdFromLocation('/soniclet/', '', '/soniclet/'), null);
 });
 
 test('resolveThemeEffectivePlaylist stores and merges Language x Mood custom slots independently per page', () => {

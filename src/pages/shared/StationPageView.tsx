@@ -16,11 +16,13 @@ import type {
   TrackItem,
   UserPreferences,
 } from '../../types/radio';
+import { getLocalizedThemeCopy, getUiStrings, type UiLocale } from '../../utils/i18n';
 
 export interface StationPageProps {
   theme: ThemeConfig;
   allThemes: ThemeConfig[];
   listenersAboard: number;
+  uiLocale: UiLocale;
   pageConfig: ThemePagePlaylistConfig;
   allOverrides: Partial<Record<ThemeId, ThemePlaylistOverride>>;
   preferences: UserPreferences;
@@ -43,6 +45,7 @@ export interface StationPageProps {
   onSelectTheme: (themeId: ThemeId) => void;
   onSelectLanguage: (lang: string | 'all') => void;
   onSelectMood: (mood: MoodTag | 'all') => void;
+  onChangeUiLocale: (locale: UiLocale) => void;
   onSfxClick: () => void;
   onTogglePlay: () => void;
   onPrev: () => void;
@@ -62,6 +65,7 @@ export function StationPageView({
   theme,
   allThemes,
   listenersAboard,
+  uiLocale,
   pageConfig,
   allOverrides,
   preferences,
@@ -77,13 +81,13 @@ export function StationPageView({
   currentSec,
   durationSec,
   volume,
-  tracksPlayedInTheme,
   autoSwitchBanner,
   sfxPulse,
   hasApiKeyOnServer,
   onSelectTheme,
   onSelectLanguage,
   onSelectMood,
+  onChangeUiLocale,
   onSfxClick,
   onTogglePlay,
   onPrev,
@@ -102,6 +106,8 @@ export function StationPageView({
   const [playlistsOpen, setPlaylistsOpen] = useState(false);
   const [infoTab, setInfoTab] = useState<'about' | 'faq' | 'support' | null>(null);
   const { palette } = theme;
+  const t = getUiStrings(uiLocale);
+  const localizedTheme = getLocalizedThemeCopy(theme, uiLocale);
 
   return (
     <div
@@ -126,6 +132,7 @@ export function StationPageView({
           themes={allThemes}
           activeTheme={theme}
           listenersAboard={listenersAboard}
+          uiLocale={uiLocale}
           overrides={allOverrides}
           preferences={preferences}
           availableLanguages={availableLanguages}
@@ -136,6 +143,7 @@ export function StationPageView({
           onSelectTheme={onSelectTheme}
           onSelectLanguage={onSelectLanguage}
           onSelectMood={onSelectMood}
+          onChangeUiLocale={onChangeUiLocale}
           onOpenInfo={setInfoTab}
         />
       </div>
@@ -144,27 +152,39 @@ export function StationPageView({
       <main className="relative z-10 flex-1 flex flex-col items-center justify-center px-4 py-6 sm:py-10">
         <div className="w-full max-w-[780px] mx-auto text-center">
           <p
-            className="text-[11px] sm:text-xs font-mono-tabular tracking-[0.22em] uppercase"
+            data-testid="hero-top-kicker"
+            className={`text-[11px] sm:text-xs uppercase ${
+              uiLocale === 'hi'
+                ? 'font-hindi tracking-[0.12em] font-semibold'
+                : 'font-mono-tabular tracking-[0.22em]'
+            }`}
             style={{
               color: palette.textPrimary,
               opacity: 0.9,
               textShadow: '0 2px 10px rgba(0,0,0,0.9)',
             }}
           >
-            {theme.topKicker}
+            {localizedTheme.topKicker}
           </p>
 
           <h1
-            className="mt-2 sm:mt-3 font-hindi font-black tracking-tight leading-[1.08] select-none"
+            className={`mt-2 sm:mt-3 tracking-tight leading-[1.06] select-none ${
+              uiLocale === 'hi'
+                ? 'font-hindi font-black'
+                : 'font-display font-extrabold uppercase'
+            }`}
             style={{
-              fontSize: 'clamp(3rem, 8vw, 5.75rem)',
+              fontSize:
+                uiLocale === 'hi'
+                  ? 'clamp(3rem, 8vw, 5.75rem)'
+                  : 'clamp(2.5rem, 7vw, 5.15rem)',
               color: '#FFFFFF',
               textShadow: `0 4px 0 ${palette.heroShadow}, 0 14px 36px rgba(0,0,0,0.75)`,
               textWrap: 'balance',
             }}
-            data-testid="hero-hindi-title"
+            data-testid="hero-title"
           >
-            {theme.hindiTitle}
+            {localizedTheme.heroTitle}
           </h1>
 
           <div className="mt-2.5 sm:mt-3 flex items-center justify-center gap-3 sm:gap-4">
@@ -174,14 +194,19 @@ export function StationPageView({
               aria-hidden="true"
             />
             <span
-              className="text-[11px] sm:text-xs font-mono-tabular tracking-[0.24em] uppercase"
+              data-testid="hero-sub-kicker"
+              className={`text-[11px] sm:text-xs uppercase ${
+                uiLocale === 'hi'
+                  ? 'font-hindi tracking-[0.12em] font-semibold'
+                  : 'font-mono-tabular tracking-[0.24em]'
+              }`}
               style={{
                 color: palette.textPrimary,
                 opacity: 0.92,
                 textShadow: '0 2px 10px rgba(0,0,0,0.9)',
               }}
             >
-              {theme.subKicker}
+              {localizedTheme.subKicker}
             </span>
             <span
               className="h-px w-10 sm:w-16 shadow"
@@ -194,6 +219,7 @@ export function StationPageView({
             <button
               type="button"
               onClick={onSfxClick}
+              data-testid="hero-sfx-button"
               className={`inline-flex items-center gap-3 px-5 py-2.5 rounded-full border backdrop-blur-xl transition-transform duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 shadow-xl ${
                 sfxPulse ? 'scale-95' : 'hover:scale-[1.02]'
               }`}
@@ -202,7 +228,7 @@ export function StationPageView({
                 borderColor: palette.accent,
                 color: palette.textPrimary,
               }}
-              aria-label={`Play ${theme.sfxEnglishLabel} sound effect`}
+              aria-label={t.playSfxAria(localizedTheme.sfxPrimaryLabel)}
             >
               <span
                 className="w-8 h-8 rounded-full flex items-center justify-center shrink-0"
@@ -211,14 +237,22 @@ export function StationPageView({
                 <Volume2 className="w-4 h-4" aria-hidden="true" />
               </span>
               <span className="text-left leading-tight">
-                <span className="block text-sm font-hindi font-bold">
-                  {theme.sfxHindiLabel}
+                <span
+                  className={`block text-sm font-bold ${
+                    uiLocale === 'hi' ? 'font-hindi' : 'font-sans'
+                  }`}
+                >
+                  {localizedTheme.sfxPrimaryLabel}
                 </span>
                 <span
-                  className="block text-[10px] font-mono-tabular tracking-[0.16em]"
+                  className={`block text-[10px] ${
+                    uiLocale === 'hi'
+                      ? 'font-hindi tracking-[0.06em]'
+                      : 'font-mono-tabular tracking-[0.16em]'
+                  }`}
                   style={{ color: palette.textMuted }}
                 >
-                  {theme.sfxEnglishLabel}
+                  {localizedTheme.sfxSecondaryLabel}
                 </span>
               </span>
             </button>
@@ -236,6 +270,7 @@ export function StationPageView({
           shuffleEnabled={preferences.shuffleEnabled}
           playlistSourceLabel={playlistSourceLabel}
           autoSwitchBanner={autoSwitchBanner}
+          uiLocale={uiLocale}
           onTogglePlay={onTogglePlay}
           onPrev={onPrev}
           onNext={() => onNext(false)}
