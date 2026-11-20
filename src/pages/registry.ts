@@ -7,17 +7,32 @@ import { CorporateMajdoorPage } from './corporate-majdoor/CorporateMajdoorPage';
 import { DeluxeSalonPage } from './deluxe-salon/DeluxeSalonPage';
 import { PapaKeGaanePage } from './papa-ke-gaane/PapaKeGaanePage';
 import { RajuMistriPage } from './raju-mistri/RajuMistriPage';
-import { THEMES, THEME_MAP, getThemeRoutePath, parseThemeIdFromLocation } from './routes';
-import type { StationPageProps } from './shared/StationPageView';
+import {
+  THEMES,
+  THEME_MAP,
+  getAdminRoutePath,
+  getThemeRoutePath,
+  isAdminRoutePath,
+  parseThemeIdFromLocation,
+} from './routes';
+import { StationPageView, type StationPageProps } from './shared/StationPageView';
 
-export { THEMES, THEME_MAP, getThemeRoutePath, parseThemeIdFromLocation };
+export {
+  THEMES,
+  THEME_MAP,
+  StationPageView,
+  getAdminRoutePath,
+  getThemeRoutePath,
+  isAdminRoutePath,
+  parseThemeIdFromLocation,
+};
 
 export interface ThemePageDefinition {
   theme: ThemeConfig;
   Component: ComponentType<StationPageProps>;
 }
 
-const COMPONENT_BY_ID: Record<ThemeId, ComponentType<StationPageProps>> = {
+const COMPONENT_BY_ID: Record<string, ComponentType<StationPageProps>> = {
   'deluxe-salon': DeluxeSalonPage,
   'bus-driver': BusDriverPage,
   'bhojpuri-bangers': BhojpuriBangersPage,
@@ -29,9 +44,9 @@ const COMPONENT_BY_ID: Record<ThemeId, ComponentType<StationPageProps>> = {
 
 export const THEME_PAGE_LIST: ThemePageDefinition[] = THEMES.map((theme) => ({
   theme,
-  Component: COMPONENT_BY_ID[theme.id],
+  Component: COMPONENT_BY_ID[theme.id] ?? StationPageView,
 }));
 
-export const THEME_PAGE_MAP: Record<ThemeId, ThemePageDefinition> = Object.fromEntries(
+export const THEME_PAGE_MAP: Record<string, ThemePageDefinition> = Object.fromEntries(
   THEME_PAGE_LIST.map((entry) => [entry.theme.id, entry]),
-) as Record<ThemeId, ThemePageDefinition>;
+);

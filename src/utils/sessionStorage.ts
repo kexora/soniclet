@@ -24,7 +24,8 @@ const VALID_MOODS = new Set<MoodTag>([
 ]);
 
 export function isValidThemeId(value: string | null | undefined): value is ThemeId {
-  return Boolean(value && VALID_THEME_IDS.includes(value as ThemeId));
+  if (!value) return false;
+  return VALID_THEME_IDS.includes(value as ThemeId) || /^[a-z0-9-]{2,64}$/.test(value);
 }
 
 export function normalizeStoredMood(value: unknown): MoodTag | 'all' {

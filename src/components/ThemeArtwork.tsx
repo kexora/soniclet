@@ -8,7 +8,78 @@ interface ThemeArtworkProps {
   variant?: 'background' | 'card';
 }
 
-function ArtworkSceneById({ themeId, isPlaying }: { themeId: ThemeId; isPlaying: boolean }) {
+const BUILTIN_ARTWORK_IDS = new Set([
+  'bus-driver',
+  'deluxe-salon',
+  'bhojpuri-bangers',
+  'bartan-time',
+  'raju-mistri',
+  'papa-ke-gaane',
+  'corporate-majdoor',
+]);
+
+function CustomStationScene({ accent, isPlaying }: { accent: string; isPlaying: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 440 248"
+      preserveAspectRatio="xMidYMid slice"
+      className="w-full h-full block"
+      role="img"
+      aria-label="Custom Soniclet radio station ambience"
+    >
+      <defs>
+        <radialGradient id="custom-ambient-glow" cx="50%" cy="38%" r="65%">
+          <stop offset="0%" stopColor={accent} stopOpacity="0.34" />
+          <stop offset="55%" stopColor="#14110f" stopOpacity="0.88" />
+          <stop offset="100%" stopColor="#090807" stopOpacity="1" />
+        </radialGradient>
+      </defs>
+      <rect width="440" height="248" fill="#0c0a09" />
+      <rect width="440" height="248" fill="url(#custom-ambient-glow)" />
+      <circle
+        cx="220"
+        cy="128"
+        r="74"
+        fill="none"
+        stroke={accent}
+        strokeOpacity={isPlaying ? '0.28' : '0.16'}
+        strokeWidth="1.2"
+      />
+      <circle
+        cx="220"
+        cy="128"
+        r="112"
+        fill="none"
+        stroke={accent}
+        strokeOpacity="0.12"
+        strokeWidth="1"
+      />
+      <circle
+        cx="220"
+        cy="128"
+        r="152"
+        fill="none"
+        stroke="#ffffff"
+        strokeOpacity="0.06"
+        strokeWidth="0.9"
+      />
+      <rect x="0" y="198" width="440" height="50" fill="#090807" fillOpacity="0.65" />
+    </svg>
+  );
+}
+
+function ArtworkSceneById({
+  themeId,
+  isPlaying,
+  accent,
+}: {
+  themeId: ThemeId;
+  isPlaying: boolean;
+  accent: string;
+}) {
+  if (!BUILTIN_ARTWORK_IDS.has(themeId)) {
+    return <CustomStationScene accent={accent} isPlaying={isPlaying} />;
+  }
   return (
     <>
       {themeId === 'bus-driver' && <BusDriverScene isPlaying={isPlaying} />}
@@ -50,11 +121,11 @@ export function ThemeArtwork({
             transition={{ duration: 0.78, ease: [0.22, 1, 0.36, 1] }}
             className="absolute inset-0 w-full h-full will-change-[opacity,transform,filter]"
           >
-            <ArtworkSceneById themeId={themeId} isPlaying={isPlaying} />
+            <ArtworkSceneById themeId={themeId} isPlaying={isPlaying} accent={accent} />
           </motion.div>
         </AnimatePresence>
       ) : (
-        <ArtworkSceneById themeId={themeId} isPlaying={isPlaying} />
+        <ArtworkSceneById themeId={themeId} isPlaying={isPlaying} accent={accent} />
       )}
 
       {/* Measured contrast scrim so overlaid hero typography & controls stay crisp */}

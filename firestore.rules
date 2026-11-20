@@ -1,0 +1,276 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default-deny everything not explicitly authorized
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Phase 3: Global Hardened Primitives
+    // -------------------------------------------------------------------------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidSlugId(id) {
+      return id is string && id.size() >= 2 && id.size() <= 64 && id.matches('^[a-z0-9\\-]+$');
+    }
+
+    function isValidSessionId(id) {
+      return id is string && id.size() >= 12 && id.size() <= 64 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidHexColor(val) {
+      return val is string && val.size() == 7 && val.matches('^#[0-9a-fA-F]{6}$');
+    }
+
+    function isValidMoodList(moods) {
+      return moods is list
+        && moods.size() >= 1
+        && moods.size() <= 7
+        && moods[0] is string
+        && moods.hasOnly([
+          'night-drive',
+          'nostalgia',
+          'chill',
+          'high-energy',
+          'morning',
+          'focus',
+          'desi-hustle'
+        ]);
+    }
+
+    function isValidSfxKind(val) {
+      return val is string && val in ['snip', 'horn', 'dholak', 'whistle', 'hammer', 'radio', 'ping'];
+    }
+
+    function isValidTimePeriod(val) {
+      return val is string && val in ['morning', 'workday', 'evening', 'lateNight'];
+    }
+
+    // Bootstrapped owner + trusted /admins/{uid} lookup (strictly requires verified email)
+    function isAdmin() {
+      return isVerifiedEmail() && (
+        request.auth.token.email == 'kexorastudio@gmail.com' ||
+        (
+          exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
+          get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.isActive == true
+        )
+      );
+    }
+
+    // -------------------------------------------------------------------------
+    // Entity Validation Blueprints (Anti-Update-Gap)
+    // -------------------------------------------------------------------------
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'isActive', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'isActive', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 254
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.role is string && data.role in ['superadmin', 'admin']
+        && data.isActive is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTheme(data) {
+      return data.keys().hasAll([
+          'id', 'slug', 'name', 'hindiTitle', 'topKicker', 'subKicker', 'description',
+          'sfxKind', 'sfxEnglishLabel', 'sfxHindiLabel', 'moods', 'bestTimePeriod',
+          'accentColor', 'bgColor', 'heroShadow', 'isBuiltIn', 'isBlocked', 'sortOrder',
+          'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'slug', 'name', 'hindiTitle', 'topKicker', 'subKicker', 'description',
+          'sfxKind', 'sfxEnglishLabel', 'sfxHindiLabel', 'moods', 'bestTimePeriod',
+          'accentColor', 'bgColor', 'heroShadow', 'isBuiltIn', 'isBlocked', 'sortOrder',
+          'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && isValidSlugId(data.id)
+        && isValidSlugId(data.slug)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.hindiTitle is string && data.hindiTitle.size() >= 1 && data.hindiTitle.size() <= 80
+        && data.topKicker is string && data.topKicker.size() <= 100
+        && data.subKicker is string && data.subKicker.size() <= 120
+        && data.description is string && data.description.size() <= 300
+        && isValidSfxKind(data.sfxKind)
+        && data.sfxEnglishLabel is string && data.sfxEnglishLabel.size() >= 1 && data.sfxEnglishLabel.size() <= 60
+        && data.sfxHindiLabel is string && data.sfxHindiLabel.size() >= 1 && data.sfxHindiLabel.size() <= 60
+        && isValidMoodList(data.moods)
+        && isValidTimePeriod(data.bestTimePeriod)
+        && isValidHexColor(data.accentColor)
+        && isValidHexColor(data.bgColor)
+        && isValidHexColor(data.heroShadow)
+        && data.isBuiltIn is bool
+        && data.isBlocked is bool
+        && data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 1000
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSong(data) {
+      return data.keys().hasAll([
+          'id', 'themeId', 'videoId', 'title', 'artist', 'language', 'moods',
+          'durationSec', 'durationLabel', 'thumbnail', 'isBlocked', 'sortOrder',
+          'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'themeId', 'videoId', 'title', 'artist', 'language', 'moods',
+          'durationSec', 'durationLabel', 'thumbnail', 'isBlocked', 'sortOrder',
+          'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidSlugId(data.themeId)
+        && data.videoId is string && data.videoId.size() >= 6 && data.videoId.size() <= 32 && data.videoId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+        && data.artist is string && data.artist.size() >= 1 && data.artist.size() <= 120
+        && data.language is string && data.language.size() >= 2 && data.language.size() <= 40
+        && isValidMoodList(data.moods)
+        && data.durationSec is number && data.durationSec >= 0 && data.durationSec <= 7200
+        && data.durationLabel is string && data.durationLabel.size() >= 1 && data.durationLabel.size() <= 16
+        && data.thumbnail is string && data.thumbnail.size() <= 500
+        && data.isBlocked is bool
+        && data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 10000
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPresence(data) {
+      return data.keys().hasAll(['sessionId', 'themeId', 'isActive', 'isPlaying', 'updatedAt'])
+        && data.keys().hasOnly(['sessionId', 'themeId', 'isActive', 'isPlaying', 'updatedAt'])
+        && isValidSessionId(data.sessionId)
+        && isValidSlugId(data.themeId)
+        && data.isActive is bool
+        && data.isPlaying is bool
+        && data.updatedAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection Rules
+    // -------------------------------------------------------------------------
+
+    // Startup Firestore connection check doc (read-only)
+    match /test/connection {
+      allow get: if true;
+      allow list, create, update, delete: if false;
+    }
+
+    // Trusted RBAC Admin Registry (strict PII isolation — admin-only read/write)
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isVerifiedEmail()
+        && isValidId(adminUid)
+        && isValidAdminUser(incoming())
+        && incoming().uid == adminUid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isVerifiedEmail()
+        && isValidId(adminUid)
+        && isValidAdminUser(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'role', 'isActive', 'updatedAt'])
+        && isAdmin();
+      allow delete: if isValidId(adminUid) && isAdmin() && adminUid != request.auth.uid;
+    }
+
+    // Radio Station Themes (Public read unblocked only; Admin full CRUD)
+    match /themes/{themeId} {
+      allow get: if isValidSlugId(themeId) && ((resource != null && existing().isBlocked == false) || isAdmin());
+      allow list: if existing().isBlocked == false || isAdmin();
+      allow create: if isVerifiedEmail()
+        && isValidSlugId(themeId)
+        && isValidTheme(incoming())
+        && incoming().id == themeId
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isVerifiedEmail()
+        && isValidSlugId(themeId)
+        && isValidTheme(incoming())
+        && incoming().id == existing().id
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'slug', 'name', 'hindiTitle', 'topKicker', 'subKicker', 'description',
+            'sfxKind', 'sfxEnglishLabel', 'sfxHindiLabel', 'moods', 'bestTimePeriod',
+            'accentColor', 'bgColor', 'heroShadow', 'isBlocked', 'sortOrder', 'updatedAt'
+          ])
+        );
+      allow delete: if isValidSlugId(themeId) && isAdmin();
+    }
+
+    // Songs Catalog (Public read unblocked only; Admin full CRUD with Master Gate theme check)
+    match /songs/{songId} {
+      allow get: if isValidId(songId) && ((resource != null && existing().isBlocked == false) || isAdmin());
+      allow list: if existing().isBlocked == false || isAdmin();
+      allow create: if isVerifiedEmail()
+        && isValidId(songId)
+        && isValidSong(incoming())
+        && incoming().id == songId
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && exists(/databases/$(database)/documents/themes/$(incoming().themeId));
+      allow update: if isVerifiedEmail()
+        && isValidId(songId)
+        && isValidSong(incoming())
+        && incoming().id == existing().id
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'themeId', 'videoId', 'title', 'artist', 'language', 'moods',
+            'durationSec', 'durationLabel', 'thumbnail', 'isBlocked', 'sortOrder', 'updatedAt'
+          ])
+        )
+        && exists(/databases/$(database)/documents/themes/$(incoming().themeId));
+      allow delete: if isValidId(songId) && isAdmin();
+    }
+
+    // Dynamic Live Listener Presence (Zero PII; ephemeral session heartbeats)
+    match /livePresence/{sessionId} {
+      allow get: if isValidSessionId(sessionId) && ((resource != null && existing().isActive == true) || isAdmin());
+      allow list: if existing().isActive == true || isAdmin();
+      allow create: if isValidSessionId(sessionId)
+        && isValidPresence(incoming())
+        && incoming().sessionId == sessionId
+        && incoming().updatedAt == request.time;
+      allow update: if isValidSessionId(sessionId)
+        && isValidPresence(incoming())
+        && incoming().sessionId == existing().sessionId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['themeId', 'isActive', 'isPlaying', 'updatedAt']);
+      allow delete: if isValidSessionId(sessionId) && isAdmin();
+    }
+  }
+}

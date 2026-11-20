@@ -94,6 +94,17 @@ function StormBoltIcon({ className = 'w-4 h-4' }: { className?: string }) {
   );
 }
 
+function splitHeroTitleLines(title: string): [string, string | null] {
+  const parts = title.trim().split(/\s+/);
+  if (parts.length <= 1) return [title, null];
+  const lastWord = parts.pop()!;
+  return [parts.join(' '), lastWord];
+}
+
+function getVisualGlyphLength(text: string): number {
+  return text.replace(/\p{M}/gu, '').length;
+}
+
 export function StationPageView({
   theme,
   uiLocale,
@@ -116,31 +127,45 @@ export function StationPageView({
   const { palette } = theme;
   const t = getUiStrings(uiLocale);
   const localizedTheme = getLocalizedThemeCopy(theme, uiLocale);
+  const [titleLine1, titleLine2] = splitHeroTitleLines(localizedTheme.heroTitle);
+  const longestLineChars = Math.max(
+    getVisualGlyphLength(titleLine1),
+    titleLine2 ? getVisualGlyphLength(titleLine2) : 0
+  );
+  const heroFontSize =
+    uiLocale === 'hi'
+      ? longestLineChars > 6
+        ? 'clamp(3.9rem, 16.5vw, 8.0rem)'
+        : 'clamp(4.65rem, 19.5vw, 9.2rem)'
+      : longestLineChars > 7
+        ? 'clamp(3.2rem, 12.6vw, 7.4rem)'
+        : 'clamp(4.5rem, 19vw, 8.8rem)';
 
   return (
     <>
-      <div className="w-full max-w-[780px] mx-auto text-center">
-        <h1
-          className={`tracking-tight leading-[1.04] select-none ${
-            uiLocale === 'hi'
-              ? 'font-hindi font-black'
-              : 'font-display font-extrabold uppercase'
-          }`}
-          style={{
-            fontSize:
+      <div className="w-full max-w-[900px] mx-auto flex-1 min-h-0 flex flex-col items-center justify-between text-center">
+        {/* Centered Oversized 2-Line Stacked Hero Title */}
+        <div className="flex-1 min-h-0 w-full flex items-center justify-center py-2">
+          <h1
+            className={`tracking-tight select-none ${
               uiLocale === 'hi'
-                ? 'clamp(2.55rem, 8.2vw, 5.75rem)'
-                : 'clamp(2.25rem, 7.2vw, 5.15rem)',
-            color: '#FFFFFF',
-            textShadow: `0 4px 0 ${palette.heroShadow}, 0 14px 36px rgba(0,0,0,0.75)`,
-            textWrap: 'balance',
-          }}
-          data-testid="hero-title"
-        >
-          {localizedTheme.heroTitle}
-        </h1>
+                ? 'font-hindi font-black leading-[1.06]'
+                : 'font-display font-extrabold uppercase leading-[0.94]'
+            }`}
+            style={{
+              fontSize: heroFontSize,
+              color: '#FFFFFF',
+              textShadow: `0 5px 0 ${palette.heroShadow}, 0 18px 42px rgba(0,0,0,0.78)`,
+            }}
+            data-testid="hero-title"
+          >
+            <span className="block">{titleLine1}</span>
+            {titleLine2 && <span className="block">{titleLine2}</span>}
+          </h1>
+        </div>
 
-        <div className="mt-5 sm:mt-7 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
+        {/* Bottom-Anchored Action Buttons (Horn/SFX + Rain) sitting cleanly above PlayerDock */}
+        <div className="shrink-0 pt-2 pb-1 sm:pb-2 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
           <button
             type="button"
             onClick={onSfxClick}

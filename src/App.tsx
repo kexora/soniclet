@@ -1,27 +1,35 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
+import { AdminRouteContainer } from './components/admin/AdminRouteContainer';
 import { PlayerDock } from './components/PlayerDock';
 import { RainAtmosphere } from './components/RainAtmosphere';
 import { ThemeArtwork } from './components/ThemeArtwork';
 import { TopBar } from './components/TopBar';
 import { YouTubePlayerEngine } from './components/YouTubePlayerEngine';
 import { DEFAULT_PREFERENCES } from './data/themes';
+import { subscribePublicSongs, subscribePublicThemes } from './firebase/catalogService';
 import { useThemePresence } from './hooks/useThemePresence';
 import {
   THEMES,
   THEME_MAP,
   THEME_PAGE_MAP,
+  StationPageView,
+  getAdminRoutePath,
   getThemeRoutePath,
+  isAdminRoutePath,
   parseThemeIdFromLocation,
 } from './pages/registry';
+import type { FirestoreSongDoc, FirestoreThemeDoc } from './types/firebase';
 import type {
   MoodTag,
+  ThemeConfig,
   ThemeId,
   ThemePagePlaylistConfig,
   ThemePlaylistSlot,
   UserPreferences,
   UserStationSession,
 } from './types/radio';
+import { mergePublicCatalog } from './utils/firebaseCatalog';
 import {
   getLocalizedMood,
   getLocalizedThemeCopy,
@@ -98,6 +106,7 @@ function loadInitialPageConfigs(): Partial<Record<ThemeId, ThemePagePlaylistConf
 }
 
 function resolveInitialBootState(): {
+  isAdmin: boolean;
   themeId: ThemeId;
   session: UserStationSession;
   language: string | 'all';
@@ -107,10 +116,22 @@ function resolveInitialBootState(): {
   if (typeof window === 'undefined') {
     const filter = getStoredThemeFilter(session, session.lastThemeId);
     return {
+      isAdmin: false,
       themeId: session.lastThemeId,
       session,
       language: filter.language,
       mood: filter.mood,
+    };
+  }
+
+  if (isAdminRoutePath(window.location.pathname)) {
+    const savedFilter = getStoredThemeFilter(session, session.lastThemeId);
+    return {
+      isAdmin: true,
+      themeId: session.lastThemeId,
+      session,
+      language: savedFilter.language,
+      mood: savedFilter.mood,
     };
   }
 
@@ -130,6 +151,7 @@ function resolveInitialBootState(): {
 
   const savedFilter = getStoredThemeFilter(nextSession, initialThemeId);
   return {
+    isAdmin: false,
     themeId: initialThemeId,
     session: nextSession,
     language: savedFilter.language,
@@ -139,11 +161,16 @@ function resolveInitialBootState(): {
 
 export default function App() {
   const [bootState] = useState(resolveInitialBootState);
+  const [isAdminRoute, setIsAdminRoute] = useState<boolean>(bootState.isAdmin);
   const [activeThemeId, setActiveThemeId] = useState<ThemeId>(bootState.themeId);
   const [userSession, setUserSession] = useState<UserStationSession>(bootState.session);
   const [selectedLanguage, setSelectedLanguage] = useState<string | 'all'>(bootState.language);
   const [selectedMood, setSelectedMood] = useState<MoodTag | 'all'>(bootState.mood);
   const [uiLocale, setUiLocale] = useState<UiLocale>(loadUiLocale);
+
+  // Real-time Firebase Firestore catalog (themes + songs + moods + languages + block status)
+  const [firestoreThemes, setFirestoreThemes] = useState<FirestoreThemeDoc[]>([]);
+  const [firestoreSongs, setFirestoreSongs] = useState<FirestoreSongDoc[]>([]);
 
   const [preferences, setPreferences] = useState<UserPreferences>(loadStoredPreferences);
   const [pagePlaylistConfigs, setPagePlaylistConfigs] = useState<
@@ -164,15 +191,52 @@ export default function App() {
   const [sfxPulse, setSfxPulse] = useState(false);
   const [rainEnabled, setRainEnabled] = useState(false);
 
-  const activeTheme = THEME_MAP[activeThemeId] ?? THEME_MAP['bus-driver'];
+  // Subscribe to public active Firestore themes & songs
+  useEffect(() => {
+    const unsubThemes = subscribePublicThemes((rows) => {
+      setFirestoreThemes(rows);
+    });
+    const unsubSongs = subscribePublicSongs((rows) => {
+      setFirestoreSongs(rows);
+    });
+    return () => {
+      unsubThemes();
+      unsubSongs();
+    };
+  }, []);
+
+  const catalogResult = useMemo(
+    () => mergePublicCatalog(THEMES, firestoreThemes, firestoreSongs),
+    [firestoreThemes, firestoreSongs],
+  );
+  const catalogThemes = catalogResult.themes;
+  const catalogThemeMap = useMemo<Record<string, ThemeConfig>>(
+    () => Object.fromEntries(catalogThemes.map((t) => [t.id, t])),
+    [catalogThemes],
+  );
+
+  const activeTheme =
+    catalogThemeMap[activeThemeId] ?? catalogThemes[0] ?? THEME_MAP['bus-driver'];
+
+  // If the currently open theme gets blocked by an admin, smoothly switch to the first active theme
+  useEffect(() => {
+    if (catalogThemes.length === 0) return;
+    if (!catalogThemeMap[activeThemeId]) {
+      const fallbackId = catalogThemes[0].id;
+      setActiveThemeId(fallbackId);
+      setCurrentTrackIndex(0);
+      setCurrentSec(0);
+    }
+  }, [catalogThemes, catalogThemeMap, activeThemeId]);
+
   const activePageConfig: ThemePagePlaylistConfig = pagePlaylistConfigs[activeTheme.id] ?? {
     themeId: activeTheme.id,
     slots: {},
   };
 
   const playlistOverrides = useMemo(
-    () => buildPlaylistOverrideMap(THEMES, pagePlaylistConfigs),
-    [pagePlaylistConfigs],
+    () => buildPlaylistOverrideMap(catalogThemes, pagePlaylistConfigs),
+    [catalogThemes, pagePlaylistConfigs],
   );
 
   const resolvedPlaylist = useMemo(
@@ -197,8 +261,12 @@ export default function App() {
   const effectiveMood = filteredResult.effectiveMood;
   const currentTrack = tracks[currentTrackIndex] ?? tracks[0];
 
-  // Real-time server-authoritative WebSocket listener count for this specific theme
-  const listenersAboard = useThemePresence(activeTheme.id);
+  // Dynamic Firebase Firestore live listener presence across all themes
+  const presence = useThemePresence(activeTheme.id, {
+    isPlaying: isPlaying && !isAdminRoute,
+    trackSelf: !isAdminRoute,
+  });
+  const listenersAboard = presence.activeCount;
 
   // Persist website UI language (English / Hindi) and sync <html lang>
   const handleChangeUiLocale = useCallback((nextLocale: UiLocale) => {
@@ -257,31 +325,74 @@ export default function App() {
     [],
   );
 
-  // Sync browser URL + document title whenever activeThemeId or uiLocale changes
-  const navigateToThemeUrl = useCallback((themeId: ThemeId, replace = false) => {
-    if (typeof window === 'undefined') return;
-    const nextPath = getThemeRoutePath(themeId);
-    if (window.location.pathname !== nextPath) {
-      if (replace) {
-        window.history.replaceState({ themeId }, '', nextPath);
-      } else {
-        window.history.pushState({ themeId }, '', nextPath);
+  // Sync browser URL + document title whenever activeThemeId, uiLocale, or admin route changes
+  const navigateToThemeUrl = useCallback(
+    (themeId: ThemeId, replace = false) => {
+      if (typeof window === 'undefined') return;
+      const nextPath = getThemeRoutePath(themeId, undefined, catalogThemes);
+      if (window.location.pathname !== nextPath) {
+        if (replace) {
+          window.history.replaceState({ themeId }, '', nextPath);
+        } else {
+          window.history.pushState({ themeId }, '', nextPath);
+        }
+      }
+    },
+    [catalogThemes],
+  );
+
+  const openAdminRoute = useCallback(() => {
+    setIsPlaying(false);
+    setIsAdminRoute(true);
+    if (typeof window !== 'undefined') {
+      const adminPath = getAdminRoutePath();
+      if (window.location.pathname !== adminPath) {
+        window.history.pushState({ admin: true }, '', adminPath);
       }
     }
   }, []);
 
+  const closeAdminRoute = useCallback(
+    (targetThemeId?: ThemeId) => {
+      const nextId = targetThemeId && catalogThemeMap[targetThemeId] ? targetThemeId : activeTheme.id;
+      setIsAdminRoute(false);
+      if (nextId !== activeThemeId) {
+        const saved = getStoredThemeFilter(userSession, nextId);
+        setActiveThemeId(nextId);
+        setSelectedLanguage(saved.language);
+        setSelectedMood(saved.mood);
+        setCurrentTrackIndex(0);
+        setCurrentSec(0);
+      }
+      navigateToThemeUrl(nextId, false);
+    },
+    [activeTheme.id, activeThemeId, catalogThemeMap, userSession, navigateToThemeUrl],
+  );
+
   useEffect(() => {
+    if (isAdminRoute) {
+      document.title = 'Admin Console — Soniclet by Kexora';
+      return;
+    }
     const t = getUiStrings(uiLocale);
     const copy = getLocalizedThemeCopy(activeTheme, uiLocale);
     document.title = `${copy.displayName} — ${t.siteBrand} ${t.poweredByLabel}`;
-  }, [activeTheme, uiLocale]);
+  }, [activeTheme, uiLocale, isAdminRoute]);
 
-  // Browser Back / Forward navigation across station pages
+  // Browser Back / Forward navigation across station pages and /admin
   useEffect(() => {
     const handlePopState = () => {
+      if (isAdminRoutePath(window.location.pathname)) {
+        setIsPlaying(false);
+        setIsAdminRoute(true);
+        return;
+      }
+      setIsAdminRoute(false);
       const routeThemeId = parseThemeIdFromLocation(
         window.location.pathname,
         window.location.search,
+        undefined,
+        catalogThemes,
       );
       if (!routeThemeId) return;
       const saved = getStoredThemeFilter(userSession, routeThemeId);
@@ -298,7 +409,7 @@ export default function App() {
 
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
-  }, [userSession, persistSessionForTheme]);
+  }, [userSession, persistSessionForTheme, catalogThemes]);
 
   // Load saved per-page playlist configs & health from server on mount (gracefully skipped on static GitHub Pages)
   const hasLiveBackendRef = useRef(false);
@@ -354,8 +465,10 @@ export default function App() {
         effectiveMood,
       );
       if (result) {
+        const nextThemeObj = catalogThemeMap[result.nextThemeId] ?? THEME_MAP[result.nextThemeId];
+        if (!nextThemeObj) return;
         const t = getUiStrings(uiLocale);
-        const nextCopy = getLocalizedThemeCopy(THEME_MAP[result.nextThemeId], uiLocale);
+        const nextCopy = getLocalizedThemeCopy(nextThemeObj, uiLocale);
         const savedFilter = getStoredThemeFilter(userSession, result.nextThemeId);
         setActiveThemeId(result.nextThemeId);
         setSelectedLanguage(savedFilter.language);
@@ -458,7 +571,7 @@ export default function App() {
       );
 
       const bestThemeId = findBestThemeForMood(
-        THEMES,
+        catalogThemes,
         playlistOverrides,
         preferences,
         activeThemeId,
@@ -472,9 +585,9 @@ export default function App() {
 
       const moodLabel = getLocalizedMood(mood, uiLocale).label;
 
-      if (bestThemeId !== activeThemeId) {
+      if (bestThemeId !== activeThemeId && catalogThemeMap[bestThemeId]) {
         const savedLang = getStoredThemeFilter(userSession, bestThemeId).language;
-        const targetCopy = getLocalizedThemeCopy(THEME_MAP[bestThemeId], uiLocale);
+        const targetCopy = getLocalizedThemeCopy(catalogThemeMap[bestThemeId], uiLocale);
         setActiveThemeId(bestThemeId);
         setSelectedLanguage(savedLang);
         setTracksPlayedInTheme(1);
@@ -489,6 +602,8 @@ export default function App() {
     [
       activeTheme,
       activeThemeId,
+      catalogThemes,
+      catalogThemeMap,
       playlistOverrides,
       preferences,
       selectedLanguage,
@@ -516,8 +631,10 @@ export default function App() {
           nextCount > preferences.tracksPerSwitch ||
           preferences.autoSwitchMode === 'smart-clock')
       ) {
+        const nextTheme =
+          catalogThemeMap[autoResult.nextThemeId] ?? THEME_MAP[autoResult.nextThemeId];
+        if (!nextTheme) return;
         const t = getUiStrings(uiLocale);
-        const nextTheme = THEME_MAP[autoResult.nextThemeId];
         const nextCopy = getLocalizedThemeCopy(nextTheme, uiLocale);
         const savedFilter = getStoredThemeFilter(userSession, autoResult.nextThemeId);
         setActiveThemeId(autoResult.nextThemeId);
@@ -701,13 +818,23 @@ export default function App() {
     window.setTimeout(() => setSfxPulse(false), 260);
   }, [activeTheme.sfxKind]);
 
-  const ActivePageComponent = THEME_PAGE_MAP[activeTheme.id].Component;
+  const ActivePageComponent = THEME_PAGE_MAP[activeTheme.id]?.Component ?? StationPageView;
   const uiStrings = getUiStrings(uiLocale);
   const { palette } = activeTheme;
   const playlistSourceLabel =
     resolvedPlaylist.customSlots.length === 0
       ? getLocalizedThemeCopy(activeTheme, uiLocale).playlistSourceDefault
       : resolvedPlaylist.activeLabel;
+
+  if (isAdminRoute) {
+    return (
+      <AdminRouteContainer
+        liveCountsByTheme={presence.countsByTheme}
+        totalLiveListeners={presence.totalListeners}
+        onBackToRadio={closeAdminRoute}
+      />
+    );
+  }
 
   return (
     <>
@@ -744,7 +871,7 @@ export default function App() {
         {/* Persistent Top Navigation — smoothly transitions accent colors across themes */}
         <div className="relative shrink-0">
           <TopBar
-            themes={THEMES}
+            themes={catalogThemes}
             activeTheme={activeTheme}
             listenersAboard={listenersAboard}
             uiLocale={uiLocale}
@@ -763,7 +890,7 @@ export default function App() {
         </div>
 
         {/* Main Centered Hero Stage with cinematic blur-morph transition between themes */}
-        <main className="relative z-10 flex-1 min-h-0 flex flex-col items-center justify-center px-3 sm:px-4 py-2 sm:py-8">
+        <main className="relative z-10 flex-1 min-h-0 flex flex-col items-center px-3 sm:px-4 pt-2 pb-1 sm:py-4">
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={`${activeTheme.id}-${uiLocale}`}
@@ -771,11 +898,11 @@ export default function App() {
               animate={{ opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }}
               exit={{ opacity: 0, y: -10, scale: 1.03, filter: 'blur(16px)' }}
               transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
-              className="w-full will-change-[opacity,transform,filter]"
+              className="w-full flex-1 min-h-0 flex flex-col will-change-[opacity,transform,filter]"
             >
               <ActivePageComponent
                 theme={activeTheme}
-                allThemes={THEMES}
+                allThemes={catalogThemes}
                 listenersAboard={listenersAboard}
                 uiLocale={uiLocale}
                 pageConfig={activePageConfig}
@@ -866,7 +993,7 @@ export default function App() {
             onFeedback={handleFeedback}
           />
 
-          {/* Minimal Brand Attribution Footer */}
+          {/* Minimal Brand Attribution Footer with discrete Admin link */}
           <footer
             data-testid="brand-footer"
             className="pt-1 pb-1 px-4 text-center select-none"
@@ -882,6 +1009,16 @@ export default function App() {
               </span>
               <span aria-hidden="true">·</span>
               <span>{uiStrings.poweredByLabel}</span>
+              <span aria-hidden="true">·</span>
+              <button
+                type="button"
+                onClick={openAdminRoute}
+                data-testid="footer-admin-link"
+                className="hover:underline focus-visible:outline-none focus-visible:underline cursor-pointer"
+                style={{ color: palette.textMuted }}
+              >
+                {uiLocale === 'hi' ? 'एडमिन' : 'Admin'}
+              </button>
             </p>
           </footer>
         </div>

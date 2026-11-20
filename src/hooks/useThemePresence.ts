@@ -1,185 +1,137 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  markPresenceInactive,
+  subscribeLivePresence,
+  upsertPresenceHeartbeat,
+} from '../firebase/catalogService';
+import type { FirestorePresenceDoc } from '../types/firebase';
 import type { ThemeId } from '../types/radio';
+import { aggregateActivePresence, presenceDocToMillis } from '../utils/firebaseCatalog';
 
-type PresenceCounts = Partial<Record<ThemeId, number>>;
+const SESSION_STORAGE_KEY = 'soniclet-live-presence-session-id';
+const HEARTBEAT_INTERVAL_MS = 22_000;
+const ACTIVE_WINDOW_TTL_MS = 55_000;
 
-interface PresenceMessage {
-  type?: string;
-  counts?: PresenceCounts;
-  total?: number;
+function getOrCreateSessionId(): string {
+  if (typeof window === 'undefined') return 'sess_server_preview';
+  try {
+    const existing = window.sessionStorage.getItem(SESSION_STORAGE_KEY);
+    if (existing && /^[a-zA-Z0-9_-]{12,64}$/.test(existing)) {
+      return existing;
+    }
+    const randomPart =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID().replace(/-/g, '')
+        : `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12)}`;
+    const nextId = `sess_${randomPart}`.slice(0, 48);
+    window.sessionStorage.setItem(SESSION_STORAGE_KEY, nextId);
+    return nextId;
+  } catch {
+    return `sess_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+  }
 }
 
-const API_BASE = ((import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '').replace(
-  /\/+$/,
-  '',
-);
-const WS_BASE = ((import.meta.env.VITE_WS_BASE_URL as string | undefined) ?? '').replace(
-  /\/+$/,
-  '',
-);
-
-function buildPresenceWsUrl(themeId: ThemeId): string {
-  const query = `?theme=${encodeURIComponent(themeId)}`;
-  if (WS_BASE) {
-    return `${WS_BASE}/ws/presence${query}`;
-  }
-  if (API_BASE) {
-    const wsFromApi = API_BASE.replace(/^http:/i, 'ws:').replace(/^https:/i, 'wss:');
-    return `${wsFromApi}/ws/presence${query}`;
-  }
-  const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-  return `${protocol}//${window.location.host}/ws/presence${query}`;
+export interface LivePresenceSnapshot {
+  activeCount: number;
+  countsByTheme: Record<string, number>;
+  totalListeners: number;
 }
 
 /**
- * Maintains a real WebSocket presence connection to /ws/presence so every user
- * sees the live server-authoritative listener count for the active theme.
- * On static hosts like GitHub Pages (without a WebSocket backend configured),
- * gracefully avoids noisy reconnect errors while showing the active listener.
+ * Dynamically links live listener counts to Firebase Firestore (`livePresence`),
+ * publishing this tab's active theme heartbeat and subscribing to real-time counts
+ * across every theme so both the public TopBar and Admin Panel stay synchronized.
  */
-export function useThemePresence(activeThemeId: ThemeId): number {
-  const [counts, setCounts] = useState<PresenceCounts>({});
-  const activeThemeRef = useRef<ThemeId>(activeThemeId);
-  const wsRef = useRef<WebSocket | null>(null);
+export function useThemePresence(
+  activeThemeId: ThemeId,
+  options?: { isPlaying?: boolean; trackSelf?: boolean },
+): LivePresenceSnapshot {
+  const isPlaying = Boolean(options?.isPlaying);
+  const trackSelf = options?.trackSelf ?? true;
+
+  const [sessions, setSessions] = useState<FirestorePresenceDoc[]>([]);
+  const [tickNow, setTickNow] = useState(() => Date.now());
+  const sessionIdRef = useRef<string>(getOrCreateSessionId());
+  const activeThemeRef = useRef<string>(activeThemeId);
+  const isPlayingRef = useRef<boolean>(isPlaying);
 
   activeThemeRef.current = activeThemeId;
+  isPlayingRef.current = isPlaying;
 
+  // Subscribe to all active livePresence documents from Firestore
   useEffect(() => {
     if (typeof window === 'undefined') return;
-
-    let disposed = false;
-    let reconnectTimer: number | null = null;
-    let reconnectAttempt = 0;
-
-    const connect = () => {
-      if (disposed) return;
-
-      const wsUrl = buildPresenceWsUrl(activeThemeRef.current);
-
-      let socket: WebSocket;
-      try {
-        socket = new WebSocket(wsUrl);
-      } catch {
-        scheduleReconnect();
-        return;
-      }
-
-      wsRef.current = socket;
-
-      socket.addEventListener('open', () => {
-        reconnectAttempt = 0;
-        if (socket.readyState === WebSocket.OPEN) {
-          socket.send(
-            JSON.stringify({
-              type: 'presence:join',
-              themeId: activeThemeRef.current,
-            }),
-          );
-        }
-      });
-
-      socket.addEventListener('message', (event) => {
-        try {
-          const data = JSON.parse(String(event.data)) as PresenceMessage;
-          if (data.type === 'presence:sync' && data.counts) {
-            setCounts(data.counts);
-          }
-        } catch {
-          // Ignore malformed payloads
-        }
-      });
-
-      socket.addEventListener('close', () => {
-        if (wsRef.current === socket) {
-          wsRef.current = null;
-        }
-        if (!disposed) {
-          scheduleReconnect();
-        }
-      });
-
-      socket.addEventListener('error', () => {
-        try {
-          socket.close();
-        } catch {
-          // Ignore
-        }
-      });
-    };
-
-    const scheduleReconnect = () => {
-      if (disposed || reconnectTimer !== null || reconnectAttempt >= 6) return;
-      const delay = Math.min(5000, 1000 * Math.pow(1.6, reconnectAttempt));
-      reconnectAttempt += 1;
-      reconnectTimer = window.setTimeout(() => {
-        reconnectTimer = null;
-        connect();
-      }, delay);
-    };
-
-    // Check if live presence backend is available before opening WebSocket
-    // (prevents console errors on static hosts such as GitHub Pages).
-    const presenceApiUrl = `${API_BASE}/api/presence`;
-    if (WS_BASE) {
-      connect();
-    } else {
-      fetch(presenceApiUrl, { headers: { Accept: 'application/json' } })
-        .then(async (res) => {
-          const contentType = res.headers.get('content-type') ?? '';
-          if (!res.ok || !contentType.includes('application/json')) {
-            return null;
-          }
-          return (await res.json()) as { counts?: PresenceCounts };
-        })
-        .then((data) => {
-          if (disposed || !data?.counts) return;
-          setCounts((prev) => (Object.keys(prev).length === 0 ? data.counts! : prev));
-          connect();
-        })
-        .catch(() => {
-          // Static host or offline — stay cleanly on local listener count
-        });
-    }
-
-    const handleBeforeUnload = () => {
-      try {
-        wsRef.current?.close();
-      } catch {
-        // Ignore
-      }
-    };
-    window.addEventListener('beforeunload', handleBeforeUnload);
-
+    const unsubscribe = subscribeLivePresence((docs) => {
+      setSessions(docs);
+      setTickNow(Date.now());
+    });
+    const refreshTimer = window.setInterval(() => {
+      setTickNow(Date.now());
+    }, 15_000);
     return () => {
-      disposed = true;
-      window.removeEventListener('beforeunload', handleBeforeUnload);
-      if (reconnectTimer !== null) {
-        window.clearTimeout(reconnectTimer);
-      }
-      if (wsRef.current) {
-        try {
-          wsRef.current.close();
-        } catch {
-          // Ignore
-        }
-        wsRef.current = null;
-      }
+      unsubscribe();
+      window.clearInterval(refreshTimer);
     };
   }, []);
 
-  // Notify server immediately whenever the user switches to a different theme page
+  // Publish heartbeats for this listener tab while on a station page
   useEffect(() => {
-    const socket = wsRef.current;
-    if (socket && socket.readyState === WebSocket.OPEN) {
-      socket.send(
-        JSON.stringify({
-          type: 'presence:join',
-          themeId: activeThemeId,
-        }),
-      );
-    }
-  }, [activeThemeId]);
+    if (typeof window === 'undefined' || !trackSelf) return;
 
-  const rawCount = counts[activeThemeId];
-  return typeof rawCount === 'number' && rawCount > 0 ? rawCount : 1;
+    const sessionId = sessionIdRef.current;
+
+    const pushHeartbeat = () => {
+      if (document.visibilityState === 'hidden') return;
+      void upsertPresenceHeartbeat(sessionId, activeThemeRef.current, isPlayingRef.current);
+    };
+
+    pushHeartbeat();
+    const intervalId = window.setInterval(pushHeartbeat, HEARTBEAT_INTERVAL_MS);
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        pushHeartbeat();
+      }
+    };
+
+    const handleUnload = () => {
+      void markPresenceInactive(sessionId, activeThemeRef.current);
+    };
+
+    document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener('pagehide', handleUnload);
+    window.addEventListener('beforeunload', handleUnload);
+
+    return () => {
+      window.clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('pagehide', handleUnload);
+      window.removeEventListener('beforeunload', handleUnload);
+    };
+  }, [trackSelf]);
+
+  // Immediately update Firestore heartbeat when user switches theme or play state
+  useEffect(() => {
+    if (typeof window === 'undefined' || !trackSelf) return;
+    void upsertPresenceHeartbeat(sessionIdRef.current, activeThemeId, isPlaying);
+  }, [activeThemeId, isPlaying, trackSelf]);
+
+  return useMemo(() => {
+    const normalized = sessions.map((doc) => ({
+      sessionId: doc.sessionId,
+      themeId: doc.themeId,
+      isActive: doc.isActive,
+      updatedAtMs: presenceDocToMillis(doc),
+    }));
+    const aggregated = aggregateActivePresence(normalized, tickNow, ACTIVE_WINDOW_TTL_MS);
+
+    const rawActive = aggregated.countsByTheme[activeThemeId] ?? 0;
+    const activeCount = trackSelf ? Math.max(1, rawActive) : rawActive;
+
+    return {
+      activeCount,
+      countsByTheme: aggregated.countsByTheme,
+      totalListeners: trackSelf ? Math.max(1, aggregated.totalListeners) : aggregated.totalListeners,
+    };
+  }, [sessions, tickNow, activeThemeId, trackSelf]);
 }

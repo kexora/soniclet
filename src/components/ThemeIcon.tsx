@@ -111,5 +111,18 @@ export function ThemeIcon({ themeId, className = 'w-4 h-4', color = 'currentColo
           <path d="M8 9.5H13.5M8 12.5H16" stroke={color} strokeWidth="1.5" strokeLinecap="round" />
         </svg>
       );
+
+    default:
+      return (
+        <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+          <circle cx="12" cy="12" r="2.2" fill={color} />
+          <path
+            d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.5 5.5a9.2 9.2 0 0 0 0 13M18.5 5.5a9.2 9.2 0 0 1 0 13"
+            stroke={color}
+            strokeWidth="1.65"
+            strokeLinecap="round"
+          />
+        </svg>
+      );
   }
 }

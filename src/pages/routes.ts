@@ -54,32 +54,63 @@ function getBasePrefix(explicitBase?: string): string {
   return trimmed ? `/${trimmed}` : '';
 }
 
-export function getThemeRoutePath(themeId: ThemeId, basePath?: string): string {
-  const theme = THEME_MAP[themeId] ?? THEME_MAP['bus-driver'];
+export function getAdminRoutePath(basePath?: string): string {
   const prefix = getBasePrefix(basePath);
-  return `${prefix}/${theme.slug}`;
+  return `${prefix}/admin`;
+}
+
+export function isAdminRoutePath(pathname: string, basePath?: string): boolean {
+  const prefix = getBasePrefix(basePath);
+  let relativePath = pathname;
+  if (prefix && (relativePath === prefix || relativePath.startsWith(`${prefix}/`))) {
+    relativePath = relativePath.slice(prefix.length) || '/';
+  }
+  const firstSegment = relativePath.replace(/^\/+|\/+$/g, '').split('/')[0]?.toLowerCase() ?? '';
+  return firstSegment === 'admin';
+}
+
+export function getThemeRoutePath(
+  themeId: ThemeId,
+  basePath?: string,
+  allThemes?: ThemeConfig[],
+): string {
+  const dynamicMatch = allThemes?.find((t) => t.id === themeId || t.slug === themeId);
+  const theme = dynamicMatch ?? THEME_MAP[themeId];
+  const slug = theme?.slug ?? themeId;
+  const prefix = getBasePrefix(basePath);
+  return `${prefix}/${slug}`;
 }
 
 /**
  * Resolves a ThemeId from the browser pathname (e.g. /deluxe-salon, /delux%20saloon,
- * or /soniclet/deluxe-salon on GitHub Pages) or optional ?theme= query param.
- * Returns null on root path '/'.
+ * /custom-theme, or /soniclet/deluxe-salon on GitHub Pages) or optional ?theme= query param.
+ * Returns null on root path '/' or '/admin'.
  */
 export function parseThemeIdFromLocation(
   pathname: string,
   search = '',
   basePath?: string,
+  dynamicThemes?: ThemeConfig[],
 ): ThemeId | null {
+  if (isAdminRoutePath(pathname, basePath)) return null;
+
   const prefix = getBasePrefix(basePath);
   let relativePath = pathname;
   if (prefix && (relativePath === prefix || relativePath.startsWith(`${prefix}/`))) {
     relativePath = relativePath.slice(prefix.length) || '/';
   }
 
+  const lookupMap = new Map<string, ThemeId>(SLUG_ALIAS_TO_ID);
+  for (const theme of dynamicThemes ?? []) {
+    lookupMap.set(normalizeRouteToken(theme.id), theme.id);
+    lookupMap.set(normalizeRouteToken(theme.slug), theme.id);
+    lookupMap.set(normalizeRouteToken(theme.name), theme.id);
+  }
+
   const segments = relativePath.replace(/^\/+|\/+$/g, '').split('/').filter(Boolean);
   for (let i = 0; i < segments.length; i += 1) {
     const token = normalizeRouteToken(segments[i]);
-    const matched = SLUG_ALIAS_TO_ID.get(token);
+    const matched = lookupMap.get(token);
     if (matched) return matched;
   }
 
@@ -87,7 +118,7 @@ export function parseThemeIdFromLocation(
     const params = new URLSearchParams(search);
     const queryTheme = params.get('theme');
     if (queryTheme) {
-      const matched = SLUG_ALIAS_TO_ID.get(normalizeRouteToken(queryTheme));
+      const matched = lookupMap.get(normalizeRouteToken(queryTheme));
       if (matched) return matched;
     }
   }

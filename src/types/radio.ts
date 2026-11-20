@@ -1,4 +1,4 @@
-export type ThemeId =
+export type BuiltInThemeId =
   | 'deluxe-salon'
   | 'bus-driver'
   | 'bhojpuri-bangers'
@@ -6,6 +6,8 @@ export type ThemeId =
   | 'raju-mistri'
   | 'papa-ke-gaane'
   | 'corporate-majdoor';
+
+export type ThemeId = BuiltInThemeId | (string & {});
 
 export type MoodTag =
   | 'night-drive'

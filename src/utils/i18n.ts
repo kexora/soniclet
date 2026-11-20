@@ -325,27 +325,27 @@ const THEME_HI_COPY: Record<
 
 export function getLocalizedThemeCopy(theme: ThemeConfig, locale: UiLocale) {
   if (locale === 'hi') {
-    const hi = THEME_HI_COPY[theme.id];
+    const hi = THEME_HI_COPY[theme.id as keyof typeof THEME_HI_COPY];
     return {
-      displayName: theme.hindiTitle,
-      heroTitle: theme.hindiTitle,
-      dropdownSubtitle: hi.subKicker,
-      topKicker: hi.topKicker,
-      subKicker: hi.subKicker,
-      sfxPrimaryLabel: theme.sfxHindiLabel,
-      sfxSecondaryLabel: hi.sfxSubLabel,
-      playlistSourceDefault: `${theme.hindiTitle} वाईटी म्यूज़िक`,
+      displayName: theme.hindiTitle || theme.name,
+      heroTitle: theme.hindiTitle || theme.name,
+      dropdownSubtitle: hi?.subKicker ?? theme.subKicker ?? '',
+      topKicker: hi?.topKicker ?? theme.topKicker ?? '',
+      subKicker: hi?.subKicker ?? theme.subKicker ?? '',
+      sfxPrimaryLabel: theme.sfxHindiLabel || theme.sfxEnglishLabel,
+      sfxSecondaryLabel: hi?.sfxSubLabel ?? 'साउंड इफेक्ट',
+      playlistSourceDefault: `${theme.hindiTitle || theme.name} वाईटी म्यूज़िक`,
     };
   }
-  const en = THEME_EN_COPY[theme.id];
+  const en = THEME_EN_COPY[theme.id as keyof typeof THEME_EN_COPY];
   return {
     displayName: theme.name,
-    heroTitle: en.heroTitle,
-    dropdownSubtitle: en.dropdownSubtitle,
+    heroTitle: en?.heroTitle ?? theme.name.toUpperCase(),
+    dropdownSubtitle: en?.dropdownSubtitle ?? theme.subKicker ?? '',
     topKicker: theme.topKicker,
     subKicker: theme.subKicker,
-    sfxPrimaryLabel: en.sfxPrimaryLabel,
-    sfxSecondaryLabel: en.sfxSecondaryLabel,
+    sfxPrimaryLabel: en?.sfxPrimaryLabel ?? theme.sfxEnglishLabel,
+    sfxSecondaryLabel: en?.sfxSecondaryLabel ?? 'STATION SOUND FX',
     playlistSourceDefault: `${theme.name} YT Music`,
   };
 }
