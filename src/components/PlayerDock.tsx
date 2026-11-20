@@ -1,17 +1,11 @@
 import { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
-  ChevronDown,
-  ChevronUp,
-  ListMusic,
   Music2,
   Pause,
   Play,
-  ShieldCheck,
-  Shuffle,
   SkipBack,
   SkipForward,
-  ThumbsDown,
-  ThumbsUp,
   Volume2,
   VolumeX,
 } from 'lucide-react';
@@ -50,7 +44,6 @@ export function PlayerDock({
   currentSec,
   durationSec,
   volume,
-  shuffleEnabled,
   playlistSourceLabel,
   autoSwitchBanner,
   uiLocale = 'en',
@@ -79,11 +72,11 @@ export function PlayerDock({
   return (
     <section
       aria-label={t.musicPlayerRegion}
-      className="w-full max-w-[660px] mx-auto px-4 mt-5 pb-6"
+      className="w-full max-w-[660px] mx-auto px-4 mt-5 pb-4"
     >
       {autoSwitchBanner && (
         <div
-          className="mb-2.5 px-3.5 py-1.5 rounded-lg border text-xs flex items-center justify-between gap-2"
+          className="mb-2.5 px-3.5 py-1.5 rounded-lg border text-xs flex items-center justify-between gap-2 transition-colors duration-500"
           style={{
             backgroundColor: palette.surfaceElevated,
             borderColor: palette.accent,
@@ -95,51 +88,63 @@ export function PlayerDock({
       )}
 
       <div
-        className="rounded-2xl border p-3.5 sm:p-4 shadow-xl transition-colors duration-300"
+        className="rounded-2xl border p-3.5 sm:p-4 shadow-xl backdrop-blur-xl transition-colors duration-500 ease-out"
         style={{
           backgroundColor: palette.surface,
           borderColor: palette.border,
         }}
       >
-        {/* Top Row: Thumbnail + Title + Feedback */}
-        <div className="flex items-center gap-3.5">
-          <div
-            className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl overflow-hidden shrink-0 flex items-center justify-center border"
-            style={{
-              backgroundColor: palette.surfaceElevated,
-              borderColor: palette.border,
-            }}
+        {/* Top Row: Thumbnail + Title with smooth blur-fade transition */}
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={`${theme.id}-${currentTrack?.id ?? 'empty'}`}
+            initial={{ opacity: 0, filter: 'blur(8px)', y: 4 }}
+            animate={{ opacity: 1, filter: 'blur(0px)', y: 0 }}
+            exit={{ opacity: 0, filter: 'blur(8px)', y: -4 }}
+            transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+            className="flex items-center gap-3.5"
           >
-            {thumbUrl && !thumbFailed ? (
-              <img
-                src={thumbUrl}
-                alt={currentTrack?.title ?? 'Track artwork'}
-                referrerPolicy="no-referrer"
-                onError={() => setThumbFailed(true)}
-                className="w-full h-full object-cover"
-              />
-            ) : (
-              <Music2 className="w-6 h-6" style={{ color: palette.accent }} aria-hidden="true" />
-            )}
-          </div>
-
-          <div className="min-w-0 flex-1">
-            <h2
-              className="text-sm sm:text-base font-semibold truncate"
-              style={{ color: palette.textPrimary }}
-              data-testid="current-track-title"
+            <div
+              className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl overflow-hidden shrink-0 flex items-center justify-center border transition-colors duration-500"
+              style={{
+                backgroundColor: palette.surfaceElevated,
+                borderColor: palette.border,
+              }}
             >
-              {currentTrack?.title ?? t.noTracksLoaded}
-            </h2>
-            <p className={`text-xs truncate mt-0.5 ${uiLocale === 'hi' ? 'font-hindi' : ''}`} style={{ color: palette.textMuted }}>
-              {currentTrack?.artist ?? theme.name}
-              {currentTrack
-                ? ` · ${localizeLanguageName(currentTrack.language || inferTrackLanguage(currentTrack.title, currentTrack.artist), uiLocale)}`
-                : ''}{' '}
-              · {playlistSourceLabel}
-            </p>
-          </div>
-        </div>
+              {thumbUrl && !thumbFailed ? (
+                <img
+                  src={thumbUrl}
+                  alt={currentTrack?.title ?? 'Track artwork'}
+                  referrerPolicy="no-referrer"
+                  onError={() => setThumbFailed(true)}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <Music2 className="w-6 h-6" style={{ color: palette.accent }} aria-hidden="true" />
+              )}
+            </div>
+
+            <div className="min-w-0 flex-1">
+              <h2
+                className="text-sm sm:text-base font-semibold truncate"
+                style={{ color: palette.textPrimary }}
+                data-testid="current-track-title"
+              >
+                {currentTrack?.title ?? t.noTracksLoaded}
+              </h2>
+              <p
+                className={`text-xs truncate mt-0.5 ${uiLocale === 'hi' ? 'font-hindi' : ''}`}
+                style={{ color: palette.textMuted }}
+              >
+                {currentTrack?.artist ?? theme.name}
+                {currentTrack
+                  ? ` · ${localizeLanguageName(currentTrack.language || inferTrackLanguage(currentTrack.title, currentTrack.artist), uiLocale)}`
+                  : ''}{' '}
+                · {playlistSourceLabel}
+              </p>
+            </div>
+          </motion.div>
+        </AnimatePresence>
 
         {/* Progress Bar */}
         <div className="mt-3.5">

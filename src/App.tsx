@@ -1,4 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { PlayerDock } from './components/PlayerDock';
+import { ThemeArtwork } from './components/ThemeArtwork';
+import { TopBar } from './components/TopBar';
 import { YouTubePlayerEngine } from './components/YouTubePlayerEngine';
 import { DEFAULT_PREFERENCES } from './data/themes';
 import { useThemePresence } from './hooks/useThemePresence';
@@ -247,7 +251,7 @@ export default function App() {
   useEffect(() => {
     const t = getUiStrings(uiLocale);
     const copy = getLocalizedThemeCopy(activeTheme, uiLocale);
-    document.title = `${copy.displayName} — ${t.siteBrand}`;
+    document.title = `${copy.displayName} — ${t.siteBrand} ${t.poweredByLabel}`;
   }, [activeTheme, uiLocale]);
 
   // Browser Back / Forward navigation across station pages
@@ -676,6 +680,12 @@ export default function App() {
   }, [activeTheme.sfxKind]);
 
   const ActivePageComponent = THEME_PAGE_MAP[activeTheme.id].Component;
+  const uiStrings = getUiStrings(uiLocale);
+  const { palette } = activeTheme;
+  const playlistSourceLabel =
+    resolvedPlaylist.customSlots.length === 0
+      ? getLocalizedThemeCopy(activeTheme, uiLocale).playlistSourceDefault
+      : resolvedPlaylist.activeLabel;
 
   return (
     <>
@@ -690,61 +700,159 @@ export default function App() {
         onPlaybackReadyChange={setYtReady}
       />
 
-      <ActivePageComponent
-        theme={activeTheme}
-        allThemes={THEMES}
-        listenersAboard={listenersAboard}
-        uiLocale={uiLocale}
-        pageConfig={activePageConfig}
-        allOverrides={playlistOverrides}
-        preferences={preferences}
-        rawTrackCount={rawTracks.length}
-        tracks={tracks}
-        currentTrackIndex={currentTrackIndex}
-        availableLanguages={availableLanguages}
-        availableThemeMoods={availableThemeMoods}
-        effectiveLanguage={effectiveLanguage}
-        effectiveMood={effectiveMood}
-        playlistSourceLabel={
-          resolvedPlaylist.customSlots.length === 0
-            ? getLocalizedThemeCopy(activeTheme, uiLocale).playlistSourceDefault
-            : resolvedPlaylist.activeLabel
-        }
-        isPlaying={isPlaying}
-        currentSec={currentSec}
-        durationSec={durationSec}
-        volume={volume}
-        tracksPlayedInTheme={tracksPlayedInTheme}
-        autoSwitchBanner={autoSwitchBanner}
-        sfxPulse={sfxPulse}
-        hasApiKeyOnServer={hasApiKeyOnServer}
-        onSelectTheme={switchThemeManually}
-        onSelectLanguage={handleSelectLanguage}
-        onSelectMood={handleSelectMood}
-        onChangeUiLocale={handleChangeUiLocale}
-        onSfxClick={handleSfxClick}
-        onTogglePlay={() => setIsPlaying((p) => !p)}
-        onPrev={handlePrev}
-        onNext={advanceTrack}
-        onSelectTrack={(idx) => {
-          setCurrentTrackIndex(idx);
-          setCurrentSec(0);
-          setIsPlaying(true);
+      <div
+        className="min-h-screen flex flex-col relative transition-colors duration-700 ease-out"
+        style={{
+          backgroundColor: palette.bg,
+          color: palette.textPrimary,
         }}
-        onSeek={(sec) => {
-          setCurrentSec(sec);
-          setSeekTargetSec(sec);
-        }}
-        onVolumeChange={setVolume}
-        onToggleShuffle={() =>
-          setPreferences((p) => ({ ...p, shuffleEnabled: !p.shuffleEnabled }))
-        }
-        onFeedback={handleFeedback}
-        onChangePreferences={setPreferences}
-        onSavePageSlot={handleSavePageSlot}
-        onDeletePageSlot={handleDeletePageSlot}
-        onResetPagePlaylists={handleResetPagePlaylists}
-      />
+        data-station-page={activeTheme.slug}
+      >
+        {/* Full-bleed Responsive Artwork Backdrop with smooth blur crossfade */}
+        <ThemeArtwork
+          themeId={activeTheme.id}
+          isPlaying={isPlaying}
+          accent={palette.accent}
+          variant="background"
+        />
+
+        {/* Persistent Top Navigation — smoothly transitions accent colors across themes */}
+        <div className="relative z-20">
+          <TopBar
+            themes={THEMES}
+            activeTheme={activeTheme}
+            listenersAboard={listenersAboard}
+            uiLocale={uiLocale}
+            overrides={playlistOverrides}
+            preferences={preferences}
+            availableLanguages={availableLanguages}
+            availableThemeMoods={availableThemeMoods}
+            selectedLanguage={effectiveLanguage}
+            selectedMood={effectiveMood}
+            totalTrackCount={rawTracks.length}
+            onSelectTheme={switchThemeManually}
+            onSelectLanguage={handleSelectLanguage}
+            onSelectMood={handleSelectMood}
+            onChangeUiLocale={handleChangeUiLocale}
+          />
+        </div>
+
+        {/* Main Centered Hero Stage with cinematic blur-morph transition between themes */}
+        <main className="relative z-10 flex-1 flex flex-col items-center justify-center px-4 py-6 sm:py-10">
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={`${activeTheme.id}-${uiLocale}`}
+              initial={{ opacity: 0, y: 14, scale: 0.96, filter: 'blur(18px)' }}
+              animate={{ opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }}
+              exit={{ opacity: 0, y: -10, scale: 1.03, filter: 'blur(16px)' }}
+              transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+              className="w-full will-change-[opacity,transform,filter]"
+            >
+              <ActivePageComponent
+                theme={activeTheme}
+                allThemes={THEMES}
+                listenersAboard={listenersAboard}
+                uiLocale={uiLocale}
+                pageConfig={activePageConfig}
+                allOverrides={playlistOverrides}
+                preferences={preferences}
+                rawTrackCount={rawTracks.length}
+                tracks={tracks}
+                currentTrackIndex={currentTrackIndex}
+                availableLanguages={availableLanguages}
+                availableThemeMoods={availableThemeMoods}
+                effectiveLanguage={effectiveLanguage}
+                effectiveMood={effectiveMood}
+                playlistSourceLabel={playlistSourceLabel}
+                isPlaying={isPlaying}
+                currentSec={currentSec}
+                durationSec={durationSec}
+                volume={volume}
+                tracksPlayedInTheme={tracksPlayedInTheme}
+                autoSwitchBanner={autoSwitchBanner}
+                sfxPulse={sfxPulse}
+                hasApiKeyOnServer={hasApiKeyOnServer}
+                onSelectTheme={switchThemeManually}
+                onSelectLanguage={handleSelectLanguage}
+                onSelectMood={handleSelectMood}
+                onChangeUiLocale={handleChangeUiLocale}
+                onSfxClick={handleSfxClick}
+                onTogglePlay={() => setIsPlaying((p) => !p)}
+                onPrev={handlePrev}
+                onNext={advanceTrack}
+                onSelectTrack={(idx) => {
+                  setCurrentTrackIndex(idx);
+                  setCurrentSec(0);
+                  setIsPlaying(true);
+                }}
+                onSeek={(sec) => {
+                  setCurrentSec(sec);
+                  setSeekTargetSec(sec);
+                }}
+                onVolumeChange={setVolume}
+                onToggleShuffle={() =>
+                  setPreferences((p) => ({ ...p, shuffleEnabled: !p.shuffleEnabled }))
+                }
+                onFeedback={handleFeedback}
+                onChangePreferences={setPreferences}
+                onSavePageSlot={handleSavePageSlot}
+                onDeletePageSlot={handleDeletePageSlot}
+                onResetPagePlaylists={handleResetPagePlaylists}
+              />
+            </motion.div>
+          </AnimatePresence>
+
+          <PlayerDock
+            theme={activeTheme}
+            tracks={tracks}
+            currentIndex={currentTrackIndex}
+            isPlaying={isPlaying}
+            currentSec={currentSec}
+            durationSec={durationSec}
+            volume={volume}
+            shuffleEnabled={preferences.shuffleEnabled}
+            playlistSourceLabel={playlistSourceLabel}
+            autoSwitchBanner={autoSwitchBanner}
+            uiLocale={uiLocale}
+            onTogglePlay={() => setIsPlaying((p) => !p)}
+            onPrev={handlePrev}
+            onNext={() => advanceTrack(false)}
+            onSelectTrack={(idx) => {
+              setCurrentTrackIndex(idx);
+              setCurrentSec(0);
+              setIsPlaying(true);
+            }}
+            onSeek={(sec) => {
+              setCurrentSec(sec);
+              setSeekTargetSec(sec);
+            }}
+            onVolumeChange={setVolume}
+            onToggleShuffle={() =>
+              setPreferences((p) => ({ ...p, shuffleEnabled: !p.shuffleEnabled }))
+            }
+            onFeedback={handleFeedback}
+          />
+        </main>
+
+        {/* Minimal Brand Attribution Footer */}
+        <footer
+          data-testid="brand-footer"
+          className="relative z-10 pb-3.5 pt-1 px-4 text-center select-none"
+        >
+          <p
+            className={`inline-flex items-center gap-1.5 text-[11px] tracking-[0.14em] uppercase transition-colors duration-500 ${
+              uiLocale === 'hi' ? 'font-hindi tracking-[0.06em]' : 'font-mono-tabular'
+            }`}
+            style={{ color: palette.textMuted, opacity: 0.72 }}
+          >
+            <span className="font-semibold" style={{ color: palette.textPrimary }}>
+              {uiStrings.siteBrand}
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>{uiStrings.poweredByLabel}</span>
+          </p>
+        </footer>
+      </div>
     </>
   );
 }

@@ -1,3 +1,4 @@
+import { AnimatePresence, motion } from 'motion/react';
 import type { ThemeId } from '../types/radio';
 
 interface ThemeArtworkProps {
@@ -5,6 +6,20 @@ interface ThemeArtworkProps {
   isPlaying: boolean;
   accent: string;
   variant?: 'background' | 'card';
+}
+
+function ArtworkSceneById({ themeId, isPlaying }: { themeId: ThemeId; isPlaying: boolean }) {
+  return (
+    <>
+      {themeId === 'bus-driver' && <BusDriverScene isPlaying={isPlaying} />}
+      {themeId === 'deluxe-salon' && <DeluxeSalonScene isPlaying={isPlaying} />}
+      {themeId === 'bhojpuri-bangers' && <BhojpuriScene isPlaying={isPlaying} />}
+      {themeId === 'bartan-time' && <BartanScene isPlaying={isPlaying} />}
+      {themeId === 'raju-mistri' && <RajuMistriScene isPlaying={isPlaying} />}
+      {themeId === 'papa-ke-gaane' && <PapaRadioScene isPlaying={isPlaying} />}
+      {themeId === 'corporate-majdoor' && <CorporateScene isPlaying={isPlaying} />}
+    </>
+  );
 }
 
 export function ThemeArtwork({
@@ -20,18 +35,27 @@ export function ThemeArtwork({
       className={
         isBg
           ? 'fixed inset-0 w-full h-full overflow-hidden pointer-events-none select-none z-0'
-          : 'relative mx-auto w-full max-w-[440px] aspect-[16/9] rounded-xl overflow-hidden shadow-2xl border transition-colors duration-300'
+          : 'relative mx-auto w-full max-w-[440px] aspect-[16/9] rounded-xl overflow-hidden shadow-2xl border transition-colors duration-500'
       }
       style={isBg ? undefined : { borderColor: 'rgba(255,255,255,0.08)' }}
       data-testid={`artwork-${themeId}`}
     >
-      {themeId === 'bus-driver' && <BusDriverScene isPlaying={isPlaying} />}
-      {themeId === 'deluxe-salon' && <DeluxeSalonScene isPlaying={isPlaying} />}
-      {themeId === 'bhojpuri-bangers' && <BhojpuriScene isPlaying={isPlaying} />}
-      {themeId === 'bartan-time' && <BartanScene isPlaying={isPlaying} />}
-      {themeId === 'raju-mistri' && <RajuMistriScene isPlaying={isPlaying} />}
-      {themeId === 'papa-ke-gaane' && <PapaRadioScene isPlaying={isPlaying} />}
-      {themeId === 'corporate-majdoor' && <CorporateScene isPlaying={isPlaying} />}
+      {isBg ? (
+        <AnimatePresence mode="sync" initial={false}>
+          <motion.div
+            key={themeId}
+            initial={{ opacity: 0, scale: 1.08, filter: 'blur(28px)' }}
+            animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
+            exit={{ opacity: 0, scale: 0.96, filter: 'blur(24px)' }}
+            transition={{ duration: 0.78, ease: [0.22, 1, 0.36, 1] }}
+            className="absolute inset-0 w-full h-full will-change-[opacity,transform,filter]"
+          >
+            <ArtworkSceneById themeId={themeId} isPlaying={isPlaying} />
+          </motion.div>
+        </AnimatePresence>
+      ) : (
+        <ArtworkSceneById themeId={themeId} isPlaying={isPlaying} />
+      )}
 
       {/* Measured contrast scrim so overlaid hero typography & controls stay crisp */}
       {isBg && (
@@ -41,7 +65,7 @@ export function ThemeArtwork({
             aria-hidden="true"
           />
           <div
-            className="absolute inset-0"
+            className="absolute inset-0 transition-opacity duration-700"
             style={{
               background:
                 'radial-gradient(ellipse at 50% 42%, rgba(0,0,0,0.42) 0%, rgba(0,0,0,0.08) 72%)',
@@ -59,7 +83,7 @@ export function ThemeArtwork({
         {[0, 1, 2, 3].map((bar) => (
           <span
             key={bar}
-            className="w-0.5 rounded-full origin-bottom transition-transform"
+            className="w-0.5 rounded-full origin-bottom transition-all duration-500"
             style={{
               height: '100%',
               backgroundColor: accent,

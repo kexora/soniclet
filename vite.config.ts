@@ -5,13 +5,13 @@ import path from 'path';
 import {defineConfig} from 'vite';
 
 const STATION_PAGES: Array<{slug: string; title: string}> = [
-  {slug: 'deluxe-salon', title: 'Deluxe Salon — Desi Radio'},
-  {slug: 'bus-driver', title: 'Bus Driver — Desi Radio'},
-  {slug: 'bhojpuri-bangers', title: 'Bhojpuri Bangers — Desi Radio'},
-  {slug: 'bartan-time', title: 'Bartan Time — Desi Radio'},
-  {slug: 'raju-mistri', title: 'Raju Mistri — Desi Radio'},
-  {slug: 'papa-ke-gaane', title: 'Papa Ke Gaane — Desi Radio'},
-  {slug: 'corporate-majdoor', title: 'Corporate Majdoor — Desi Radio'},
+  {slug: 'deluxe-salon', title: 'Deluxe Salon — Soniclet by Kexora'},
+  {slug: 'bus-driver', title: 'Bus Driver — Soniclet by Kexora'},
+  {slug: 'bhojpuri-bangers', title: 'Bhojpuri Bangers — Soniclet by Kexora'},
+  {slug: 'bartan-time', title: 'Bartan Time — Soniclet by Kexora'},
+  {slug: 'raju-mistri', title: 'Raju Mistri — Soniclet by Kexora'},
+  {slug: 'papa-ke-gaane', title: 'Papa Ke Gaane — Soniclet by Kexora'},
+  {slug: 'corporate-majdoor', title: 'Corporate Majdoor — Soniclet by Kexora'},
 ];
 
 function normalizeBasePath(raw?: string): string {

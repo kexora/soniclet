@@ -47,7 +47,7 @@ export function InfoModal({ tab, theme, onClose, onOpenPlaylists }: InfoModalPro
       >
         <div className="flex items-center justify-between gap-4 pb-3 border-b" style={{ borderColor: palette.border }}>
           <h2 id="info-modal-title" className="text-lg font-bold font-display">
-            {tab === 'about' && 'About Desi Radio'}
+            {tab === 'about' && 'About Soniclet'}
             {tab === 'faq' && 'Frequently Asked Questions'}
             {tab === 'support' && 'Support & Playlist Setup'}
           </h2>
@@ -66,7 +66,7 @@ export function InfoModal({ tab, theme, onClose, onOpenPlaylists }: InfoModalPro
           {tab === 'about' && (
             <>
               <p style={{ color: palette.textPrimary }}>
-                Desi Radio turns your curated YouTube Music playlists into 7 atmospheric radio stations — from all-night NH 48 bus rides to vintage Sunday mornings and late-night office sprints.
+                Soniclet by Kexora turns curated YouTube Music playlists into 7 atmospheric radio stations — from all-night NH 48 bus rides to vintage Sunday mornings and late-night office sprints.
               </p>
               <p>
                 Enable Auto-Switch Preferences to let the station automatically rotate themes based on your time-of-day schedule, song intervals, or mood &amp; skip/like affinity.

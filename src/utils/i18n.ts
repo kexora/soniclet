@@ -65,6 +65,8 @@ export interface UiStrings {
   bannerAutoSwitched: (themeName: string, reason: string) => string;
   bannerBoostedTheme: (themeName: string) => string;
   siteBrand: string;
+  companyName: string;
+  poweredByLabel: string;
 }
 
 const EN_STRINGS: UiStrings = {
@@ -110,7 +112,9 @@ const EN_STRINGS: UiStrings = {
   bannerTunedMood: (themeName, moodLabel) => `${themeName} tuned to ${moodLabel} songs`,
   bannerAutoSwitched: (themeName, reason) => `Auto-switched to ${themeName} — ${reason}`,
   bannerBoostedTheme: (themeName) => `Boosted ${themeName} preference`,
-  siteBrand: 'Desi Radio',
+  siteBrand: 'Soniclet',
+  companyName: 'Kexora',
+  poweredByLabel: 'by Kexora',
 };
 
 const HI_STRINGS: UiStrings = {
@@ -156,7 +160,9 @@ const HI_STRINGS: UiStrings = {
   bannerTunedMood: (themeName, moodLabel) => `${themeName} अब ${moodLabel} मूड पर सेट है`,
   bannerAutoSwitched: (themeName, reason) => `ऑटो-स्विच: ${themeName} — ${reason}`,
   bannerBoostedTheme: (themeName) => `${themeName} की प्राथमिकता बढ़ाई गई`,
-  siteBrand: 'देसी रेडियो',
+  siteBrand: 'सॉनिकलेट',
+  companyName: 'केक्सोरा',
+  poweredByLabel: 'केक्सोरा द्वारा',
 };
 
 export function getUiStrings(locale: UiLocale): UiStrings {
