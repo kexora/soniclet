@@ -4,6 +4,7 @@ import { DEFAULT_PREFERENCES, THEMES, THEME_MAP } from '../data/themes';
 import {
   filterTracksDynamically,
   findBestThemeForMood,
+  getAvailableMoodsForTracks,
   getTimePeriod,
   recordThemeFeedback,
   selectNextAutoTheme,
@@ -120,3 +121,38 @@ test('findBestThemeForMood keeps matching theme or dynamically switches to best 
     'corporate-majdoor',
   );
 });
+
+test('getAvailableMoodsForTracks strictly returns moods present in the active theme songs without leaking other moods', () => {
+  assert.deepEqual(getAvailableMoodsForTracks([], ['night-drive', 'chill']), []);
+
+  const scopedTracks = [
+    {
+      id: 's1',
+      videoId: 'abc123def45',
+      title: 'Saat Samundar Paar',
+      artist: 'Sadhana Sargam',
+      durationSec: 385,
+      durationLabel: '6:25',
+      language: 'Hindi',
+      moods: ['high-energy' as const, 'nostalgia' as const],
+    },
+    {
+      id: 's2',
+      videoId: 'xyz987uvw65',
+      title: 'Tip Tip Barsa Paani',
+      artist: 'Alka Yagnik',
+      durationSec: 360,
+      durationLabel: '6:00',
+      language: 'Hindi',
+      moods: ['high-energy' as const],
+    },
+  ];
+
+  const moods = getAvailableMoodsForTracks(scopedTracks, ['chill', 'focus']);
+  assert.deepEqual(moods, [
+    { mood: 'high-energy', count: 2 },
+    { mood: 'nostalgia', count: 1 },
+  ]);
+  assert.equal(moods.some((item) => item.mood === 'chill' || item.mood === 'focus'), false);
+});
+

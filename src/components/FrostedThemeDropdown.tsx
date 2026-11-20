@@ -97,25 +97,22 @@ export function FrostedThemeDropdown({
         aria-label={isTopbar ? t.changeTheme : ariaLabel}
         className={
           isTopbar
-            ? `relative ${open ? 'z-50' : 'z-10'} inline-flex items-center gap-1.5 sm:gap-2.5 px-3 sm:px-5 py-1.5 sm:py-2 rounded-full border text-xs sm:text-sm font-medium transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer backdrop-blur-xl focus-visible:outline-none focus-visible:ring-2`
+            ? `relative ${open ? 'z-50' : 'z-10'} inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-1.5 rounded-full border text-xs font-medium transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer backdrop-blur-xl focus-visible:outline-none focus-visible:ring-2`
             : `relative ${open ? 'z-50' : 'z-10'} w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-xs font-medium transition-all duration-150 cursor-pointer backdrop-blur-xl focus-visible:outline-none focus-visible:ring-2`
         }
         style={{
           backgroundColor: open ? 'rgba(255, 255, 255, 0.1)' : 'rgba(255, 255, 255, 0.05)',
-          borderColor: open ? activePalette.accent : 'rgba(255, 255, 255, 0.16)',
+          borderColor: open ? activePalette.accent : 'rgba(255, 255, 255, 0.15)',
           boxShadow: open
-            ? `0 8px 24px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.16)`
-            : `inset 0 1px 0 rgba(255, 255, 255, 0.08)`,
+            ? '0 6px 18px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.14)'
+            : 'inset 0 1px 0 rgba(255, 255, 255, 0.08)',
           color: activePalette.textPrimary,
         }}
       >
-        <span className="flex items-center gap-1.5 sm:gap-2 truncate">
+        <span className="flex items-center gap-1.5 truncate">
           <span
-            className="w-5 h-5 rounded-full flex items-center justify-center shrink-0"
-            style={{
-              backgroundColor: `${selectedTheme.palette.accent}22`,
-              color: selectedTheme.palette.accent,
-            }}
+            className="flex items-center justify-center shrink-0"
+            style={{ color: selectedTheme.palette.accent }}
           >
             <ThemeIcon themeId={selectedTheme.id} className="w-3.5 h-3.5" />
           </span>
@@ -124,7 +121,7 @@ export function FrostedThemeDropdown({
           </span>
         </span>
         <ChevronDown
-          className={`w-3.5 h-3.5 shrink-0 transition-transform duration-200 ${
+          className={`w-3.5 h-3.5 shrink-0 transition-transform duration-150 ${
             open ? 'rotate-180' : ''
           }`}
           style={{ color: activePalette.textMuted }}
@@ -137,26 +134,29 @@ export function FrostedThemeDropdown({
           <motion.div
             role="listbox"
             aria-label={ariaLabel}
-            initial={{ opacity: 0, y: -8, scale: 0.96 }}
+            data-testid="theme-dropdown-menu"
+            initial={{ opacity: 0, y: -6, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -6, scale: 0.97 }}
-            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-            className={`z-50 p-1.5 rounded-2xl border backdrop-blur-2xl backdrop-saturate-150 overflow-y-auto overscroll-contain touch-pan-y no-scrollbar ${
+            exit={{ opacity: 0, y: -4, scale: 0.98 }}
+            transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
+            className={`z-50 p-1 rounded-xl border backdrop-blur-2xl backdrop-saturate-150 overflow-y-auto overscroll-contain touch-pan-y no-scrollbar ${
               isTopbar
-                ? 'fixed inset-x-3 top-[108px] mx-auto w-auto max-w-[380px] max-h-[min(60dvh,400px)] sm:absolute sm:inset-x-auto sm:top-auto sm:left-1/2 sm:-translate-x-1/2 sm:mt-2.5 sm:w-68 sm:max-w-[calc(100vw-1.5rem)] sm:max-h-[min(70vh,420px)]'
-                : 'absolute mt-2.5 left-0 right-0 w-full min-w-[220px] max-h-[min(60dvh,380px)]'
+                ? 'fixed inset-x-0 top-[96px] mx-auto w-[232px] max-w-[calc(100vw-2rem)] max-h-[min(52dvh,320px)] sm:absolute sm:inset-x-auto sm:top-auto sm:left-1/2 sm:-translate-x-1/2 sm:mt-2 sm:w-[216px] sm:max-h-[min(55vh,320px)]'
+                : 'absolute mt-2 left-0 right-0 w-full min-w-[200px] max-h-[min(52dvh,300px)]'
             }`}
             style={{
-              backgroundColor: 'rgba(18, 15, 14, 0.86)',
-              borderColor: 'rgba(255, 255, 255, 0.18)',
+              backgroundColor: 'rgba(16, 13, 12, 0.92)',
+              borderColor: 'rgba(255, 255, 255, 0.14)',
               boxShadow:
-                '0 24px 64px rgba(0, 0, 0, 0.72), 0 4px 16px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.18)',
+                '0 18px 44px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.1)',
             }}
           >
             <div className="space-y-0.5">
               {themes.map((themeItem, idx) => {
                 const isSelected = themeItem.id === selectedTheme.id;
                 const isFocused = idx === focusedIndex;
+                const itemCopy = getLocalizedThemeCopy(themeItem, uiLocale);
+                const songCount = themeItem.seedTracks.length;
 
                 return (
                   <button
@@ -169,65 +169,47 @@ export function FrostedThemeDropdown({
                       onSelect(themeItem.id);
                       setOpen(false);
                     }}
-                    className="w-full min-h-[44px] sm:min-h-0 flex items-center justify-between gap-3 px-3 sm:px-2.5 py-2.5 sm:py-2 rounded-xl text-left transition-all duration-150 cursor-pointer focus-visible:outline-none"
+                    className="w-full min-h-[36px] sm:min-h-0 flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-left transition-colors duration-100 cursor-pointer focus-visible:outline-none"
                     style={{
                       backgroundColor: isSelected
-                        ? 'rgba(255, 255, 255, 0.12)'
+                        ? 'rgba(255, 255, 255, 0.11)'
                         : isFocused
-                          ? 'rgba(255, 255, 255, 0.07)'
+                          ? 'rgba(255, 255, 255, 0.06)'
                           : 'transparent',
-                      boxShadow: isSelected
-                        ? 'inset 0 1px 0 rgba(255, 255, 255, 0.12)'
-                        : 'none',
                     }}
                   >
-                    <span className="flex items-center gap-2.5 min-w-0">
+                    <span className="flex items-center gap-2 min-w-0">
                       <span
-                        className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 border"
+                        className="flex items-center justify-center shrink-0"
+                        style={{ color: themeItem.palette.accent }}
+                      >
+                        <ThemeIcon themeId={themeItem.id} className="w-3.5 h-3.5" />
+                      </span>
+                      <span
+                        className={`text-xs font-medium truncate ${uiLocale === 'hi' ? 'font-hindi' : ''}`}
                         style={{
-                          backgroundColor: `${themeItem.palette.accent}1E`,
-                          borderColor: `${themeItem.palette.accent}45`,
-                          color: themeItem.palette.accent,
+                          color: isSelected ? '#FFFFFF' : 'rgba(248, 250, 252, 0.86)',
                         }}
                       >
-                        <ThemeIcon themeId={themeItem.id} className="w-4 h-4" />
-                      </span>
-                      <span className="min-w-0">
-                        {(() => {
-                          const itemCopy = getLocalizedThemeCopy(themeItem, uiLocale);
-                          return (
-                            <>
-                              <span
-                                className={`block text-xs sm:text-sm font-semibold truncate ${uiLocale === 'hi' ? 'font-hindi' : ''}`}
-                                style={{
-                                  color: isSelected ? '#FFFFFF' : 'rgba(248, 250, 252, 0.9)',
-                                }}
-                              >
-                                {itemCopy.displayName}
-                              </span>
-                              <span
-                                className={`block text-[11px] truncate ${uiLocale === 'hi' ? 'font-hindi' : ''}`}
-                                style={{ color: 'rgba(226, 232, 240, 0.56)' }}
-                              >
-                                {itemCopy.dropdownSubtitle}
-                              </span>
-                            </>
-                          );
-                        })()}
+                        {itemCopy.displayName}
                       </span>
                     </span>
 
-                    {isSelected && (
+                    <span className="flex items-center gap-1.5 shrink-0">
                       <span
-                        className="w-5 h-5 rounded-full flex items-center justify-center shrink-0"
-                        style={{
-                          backgroundColor: themeItem.palette.accent,
-                          color: themeItem.palette.accentText,
-                        }}
+                        className="font-mono-tabular text-[10px]"
+                        style={{ color: 'rgba(226, 232, 240, 0.48)' }}
                       >
-                        <Check className="w-3 h-3 stroke-[2.75]" aria-hidden="true" />
+                        {songCount}
                       </span>
-                    )}
+                      {isSelected && (
+                        <Check
+                          className="w-3.5 h-3.5 stroke-[2.5]"
+                          style={{ color: themeItem.palette.accent }}
+                          aria-hidden="true"
+                        />
+                      )}
+                    </span>
                   </button>
                 );
               })}
