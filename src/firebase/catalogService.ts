@@ -27,7 +27,6 @@ import {
   buildDefaultSeedThemes,
   clampString,
   DOC_ID_REGEX,
-  extractBuiltInSongsForTheme,
   sanitizeSongPayload,
   sanitizeThemePayload,
 } from '../utils/firebaseCatalog';
@@ -263,15 +262,13 @@ export async function markPresenceInactive(sessionId: string, themeId: string): 
 }
 
 /**
- * Seeds all 7 built-in Soniclet themes and all their existing built-in songs into Firestore.
- * Skips any theme/song document that already exists so admin edits/blocks are never overwritten.
+ * Syncs all 7 built-in Soniclet station themes into Firestore (zero embedded songs).
+ * Skips any theme document that already exists so admin edits/blocks are never overwritten.
  */
-export async function seedBuiltInLibraryToFirestore(adminUid: string): Promise<{
+export async function seedBuiltInThemesToFirestore(adminUid: string): Promise<{
   themesAdded: number;
-  songsAdded: number;
 }> {
   let themesAdded = 0;
-  let songsAdded = 0;
 
   try {
     const existingThemesSnap = await getDocs(collection(db, 'themes'));
@@ -296,35 +293,94 @@ export async function seedBuiltInLibraryToFirestore(adminUid: string): Promise<{
     handleFirestoreError(error, OperationType.WRITE, 'themes');
   }
 
-  // Step 2: Seed songs AFTER themes are committed so exists(/themes/$(themeId)) passes
+  return { themesAdded };
+}
+
+/**
+ * Batch-imports an entire playlist of songs into Firestore under a verified existing theme.
+ * Safely chunks writes into batches of 200 docs and skips duplicates when requested.
+ */
+export async function bulkImportSongsToFirestore(
+  adminUid: string,
+  themeId: string,
+  inputs: SongFormInput[],
+  options: { skipExistingDuplicates?: boolean } = { skipExistingDuplicates: true },
+): Promise<{
+  addedCount: number;
+  skippedCount: number;
+}> {
+  if (inputs.length === 0) {
+    return { addedCount: 0, skippedCount: 0 };
+  }
+
+  let existingVideoIds = new Set<string>();
+  if (options.skipExistingDuplicates) {
+    try {
+      const existingSnap = await getDocs(
+        query(collection(db, 'songs'), where('themeId', '==', themeId)),
+      );
+      existingVideoIds = new Set(
+        existingSnap.docs.map((d) => String((d.data() as FirestoreSongDoc).videoId ?? '')),
+      );
+    } catch (error) {
+      handleFirestoreError(error, OperationType.LIST, 'songs');
+    }
+  }
+
+  const seenInBatch = new Set<string>();
+  const sanitizedDocs: Array<Omit<FirestoreSongDoc, 'createdAt' | 'updatedAt'>> = [];
+  let skippedCount = 0;
+  const stamp = Date.now().toString(36);
+
+  for (let i = 0; i < inputs.length; i++) {
+    const raw = inputs[i];
+    try {
+      const payload = sanitizeSongPayload(
+        {
+          ...raw,
+          themeId,
+          id: `${themeId}_${raw.videoId}_${stamp}_${i}`
+            .replace(/[^a-zA-Z0-9_-]/g, '')
+            .slice(0, 128),
+        },
+        adminUid,
+      );
+
+      if (
+        (options.skipExistingDuplicates && existingVideoIds.has(payload.videoId)) ||
+        seenInBatch.has(payload.videoId)
+      ) {
+        skippedCount += 1;
+        continue;
+      }
+
+      seenInBatch.add(payload.videoId);
+      sanitizedDocs.push(payload);
+    } catch {
+      skippedCount += 1;
+    }
+  }
+
+  let addedCount = 0;
   try {
-    const existingSongsSnap = await getDocs(collection(db, 'songs'));
-    const existingSongIds = new Set(existingSongsSnap.docs.map((d) => d.id));
-
-    const allBuiltInSongs = BUILTIN_THEMES.flatMap((theme) =>
-      extractBuiltInSongsForTheme(theme, adminUid),
-    );
-    const missingSongs = allBuiltInSongs.filter((s) => !existingSongIds.has(s.id));
-
-    // Firestore batch limit is 500 operations; chunk safely at 300
-    for (let i = 0; i < missingSongs.length; i += 300) {
-      const chunk = missingSongs.slice(i, i + 300);
-      const songBatch = writeBatch(db);
+    for (let i = 0; i < sanitizedDocs.length; i += 200) {
+      const chunk = sanitizedDocs.slice(i, i + 200);
+      const batch = writeBatch(db);
       for (const song of chunk) {
-        songBatch.set(doc(db, 'songs', song.id), {
+        batch.set(doc(db, 'songs', song.id), {
           ...song,
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         });
       }
-      await songBatch.commit();
-      songsAdded += chunk.length;
+      await batch.commit();
+      addedCount += chunk.length;
     }
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, 'songs');
   }
 
-  return { themesAdded, songsAdded };
+  return { addedCount, skippedCount };
 }
 
 export async function createThemeInFirestore(
@@ -481,6 +537,25 @@ export async function deleteSongFromFirestore(songId: string): Promise<void> {
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
   }
+}
+
+export async function deleteSongsBatchFromFirestore(songIds: string[]): Promise<number> {
+  if (songIds.length === 0) return 0;
+  let deleted = 0;
+  try {
+    for (let i = 0; i < songIds.length; i += 200) {
+      const chunk = songIds.slice(i, i + 200);
+      const batch = writeBatch(db);
+      for (const songId of chunk) {
+        batch.delete(doc(db, 'songs', songId));
+      }
+      await batch.commit();
+      deleted += chunk.length;
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, 'songs');
+  }
+  return deleted;
 }
 
 export async function addAdminInFirestore(

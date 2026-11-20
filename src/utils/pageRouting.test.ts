@@ -60,6 +60,6 @@ test('resolveThemeEffectivePlaylist stores and merges Language x Mood custom slo
   assert.ok(customTrack);
   assert.equal(customTrack.language, 'Punjabi');
   assert.ok(customTrack.moods?.includes('nostalgia'));
-  // Built-in Hindi tracks from Deluxe Salon's playlists.ts remain intact alongside the new Language x Mood slot
-  assert.ok(resolved.tracks.some((t) => t.videoId === 'eKIpHujNdX0'));
+  // Embedded playlists have been removed, so only the custom slot track is present
+  assert.equal(resolved.tracks.length, 1);
 });

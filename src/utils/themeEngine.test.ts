@@ -75,13 +75,35 @@ test('recordThemeFeedback adjusts theme affinity within bounds [1, 20]', () => {
 
 test('filterTracksDynamically filters by language & mood with graceful non-empty fallback', () => {
   const busTheme = THEME_MAP['bus-driver'];
-  const punjabiOnly = filterTracksDynamically(busTheme.seedTracks, busTheme.moods, 'Punjabi', 'all');
+  const sampleTracks = [
+    {
+      id: 't1',
+      videoId: 'VNs_cCtdbPc',
+      title: 'Brown Munde',
+      artist: 'AP Dhillon',
+      durationSec: 254,
+      durationLabel: '4:14',
+      language: 'Punjabi',
+      moods: ['night-drive' as const, 'high-energy' as const],
+    },
+    {
+      id: 't2',
+      videoId: 'T94PHkuydcw',
+      title: 'Kun Faya Kun',
+      artist: 'A.R. Rahman',
+      durationSec: 470,
+      durationLabel: '7:50',
+      language: 'Hindi',
+      moods: ['night-drive' as const, 'chill' as const],
+    },
+  ];
+  const punjabiOnly = filterTracksDynamically(sampleTracks, busTheme.moods, 'Punjabi', 'all');
   assert.equal(punjabiOnly.effectiveLanguage, 'Punjabi');
   assert.equal(punjabiOnly.usedFallback, false);
   assert.ok(punjabiOnly.tracks.every((t) => t.language === 'Punjabi'));
 
   // Impossible combination (Bhojpuri + nostalgia) gracefully falls back rather than returning 0 tracks
-  const combo = filterTracksDynamically(busTheme.seedTracks, busTheme.moods, 'Bhojpuri', 'nostalgia');
+  const combo = filterTracksDynamically(sampleTracks, busTheme.moods, 'Bhojpuri', 'nostalgia');
   assert.ok(combo.tracks.length > 0);
   assert.equal(combo.usedFallback, true);
 });

@@ -1,5 +1,4 @@
 import type { ThemeConfig } from '../../types/radio';
-import { BHOJPURI_PLAYLIST_BUCKETS, BHOJPURI_SEED_TRACKS } from './playlists';
 
 export const bhojpuriBangersConfig: ThemeConfig = {
   id: 'bhojpuri-bangers',
@@ -15,8 +14,8 @@ export const bhojpuriBangersConfig: ThemeConfig = {
   sfxEnglishLabel: 'DHOLAK DROP',
   moods: ['high-energy', 'desi-hustle'],
   bestTimePeriod: 'evening',
-  defaultPlaylistUrl: BHOJPURI_PLAYLIST_BUCKETS[0].playlistUrl,
-  defaultPlaylistId: BHOJPURI_PLAYLIST_BUCKETS[0].playlistId,
+  defaultPlaylistUrl: '',
+  defaultPlaylistId: '',
   palette: {
     bg: '#160B18',
     bgGradient: 'radial-gradient(circle at 50% 25%, rgba(244, 63, 94, 0.16), transparent 62%)',
@@ -29,6 +28,5 @@ export const bhojpuriBangersConfig: ThemeConfig = {
     accentText: '#2A0712',
     heroShadow: '#E11D48',
   },
-  playlistBuckets: BHOJPURI_PLAYLIST_BUCKETS,
-  seedTracks: BHOJPURI_SEED_TRACKS,
+  seedTracks: [],
 };

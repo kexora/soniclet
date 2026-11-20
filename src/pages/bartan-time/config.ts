@@ -1,5 +1,4 @@
 import type { ThemeConfig } from '../../types/radio';
-import { BARTAN_TIME_PLAYLIST_BUCKETS, BARTAN_TIME_SEED_TRACKS } from './playlists';
 
 export const bartanTimeConfig: ThemeConfig = {
   id: 'bartan-time',
@@ -16,8 +15,8 @@ export const bartanTimeConfig: ThemeConfig = {
   sfxEnglishLabel: 'COOKER WHISTLE',
   moods: ['morning', 'chill'],
   bestTimePeriod: 'morning',
-  defaultPlaylistUrl: BARTAN_TIME_PLAYLIST_BUCKETS[0].playlistUrl,
-  defaultPlaylistId: BARTAN_TIME_PLAYLIST_BUCKETS[0].playlistId,
+  defaultPlaylistUrl: '',
+  defaultPlaylistId: '',
   palette: {
     bg: '#0E1713',
     bgGradient: 'radial-gradient(circle at 50% 25%, rgba(52, 211, 153, 0.14), transparent 62%)',
@@ -30,6 +29,5 @@ export const bartanTimeConfig: ThemeConfig = {
     accentText: '#052E1E',
     heroShadow: '#059669',
   },
-  playlistBuckets: BARTAN_TIME_PLAYLIST_BUCKETS,
-  seedTracks: BARTAN_TIME_SEED_TRACKS,
+  seedTracks: [],
 };

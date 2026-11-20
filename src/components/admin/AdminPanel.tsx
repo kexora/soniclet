@@ -7,7 +7,10 @@ import {
   CheckCircle2,
   Database,
   ExternalLink,
+  Filter,
+  Globe2,
   Layers,
+  ListMusic,
   LogOut,
   Music2,
   Pencil,
@@ -15,18 +18,21 @@ import {
   RefreshCw,
   Search,
   ShieldCheck,
+  Sparkles,
   Trash2,
   UserPlus,
 } from 'lucide-react';
 import { MOOD_LABELS } from '../../data/themes';
 import {
   addAdminInFirestore,
+  bulkImportSongsToFirestore,
   createSongInFirestore,
   createThemeInFirestore,
   deleteSongFromFirestore,
+  deleteSongsBatchFromFirestore,
   deleteThemeFromFirestore,
   removeAdminInFirestore,
-  seedBuiltInLibraryToFirestore,
+  seedBuiltInThemesToFirestore,
   subscribeAdminSongs,
   subscribeAdminThemes,
   subscribeAdminUsers,
@@ -46,10 +52,12 @@ import type {
   ThemeFormInput,
 } from '../../types/firebase';
 import type { MoodTag, ThemeId } from '../../types/radio';
-import { extractBuiltInSongsForTheme, VALID_MOODS } from '../../utils/firebaseCatalog';
+import { VALID_MOODS } from '../../utils/firebaseCatalog';
 import { ThemeIcon } from '../ThemeIcon';
+import { AdminPlaylistImportModal } from './AdminPlaylistImportModal';
 import { AdminSongModal } from './AdminSongModal';
 import { AdminThemeModal } from './AdminThemeModal';
+import { ModernSelect, type ModernSelectOption } from './ModernSelect';
 
 type AdminTab = 'overview' | 'themes' | 'songs' | 'security';
 
@@ -94,8 +102,12 @@ export function AdminPanel({
   const [editingTheme, setEditingTheme] = useState<FirestoreThemeDoc | null>(null);
   const [songModalOpen, setSongModalOpen] = useState(false);
   const [editingSong, setEditingSong] = useState<FirestoreSongDoc | null>(null);
+  const [importModalOpen, setImportModalOpen] = useState(false);
+  const [importDefaultThemeId, setImportDefaultThemeId] = useState<string>('');
   const [confirmDeleteThemeId, setConfirmDeleteThemeId] = useState<string | null>(null);
   const [confirmDeleteSongId, setConfirmDeleteSongId] = useState<string | null>(null);
+  const [confirmBulkClearSongs, setConfirmBulkClearSongs] = useState(false);
+  const [bulkClearingSongs, setBulkClearingSongs] = useState(false);
 
   // Add Admin form
   const [newAdminUid, setNewAdminUid] = useState('');
@@ -149,11 +161,6 @@ export function AdminPanel({
       unsubAdmins();
     };
   }, []);
-
-  const builtInTotalSongs = useMemo(
-    () => BUILTIN_THEMES.reduce((acc, t) => acc + extractBuiltInSongsForTheme(t, user.uid).length, 0),
-    [user.uid],
-  );
 
   const missingBuiltInThemeCount = useMemo(() => {
     const existingIds = new Set(themes.map((t) => t.id));
@@ -222,23 +229,54 @@ export function AdminPanel({
   const activeSongsCount = songs.filter((s) => !s.isBlocked).length;
   const blockedSongsCount = songs.filter((s) => s.isBlocked).length;
 
-  const handleSeedBuiltInLibrary = async () => {
+  const handleSeedBuiltInThemes = async () => {
     setSeeding(true);
     try {
-      const res = await seedBuiltInLibraryToFirestore(user.uid);
-      if (res.themesAdded === 0 && res.songsAdded === 0) {
-        showToast('ok', 'All existing built-in themes and songs are already synced in Firebase.');
+      const res = await seedBuiltInThemesToFirestore(user.uid);
+      if (res.themesAdded === 0) {
+        showToast('ok', 'All default station themes are already synced in Firebase.');
       } else {
         showToast(
           'ok',
-          `Synced ${res.themesAdded} themes and ${res.songsAdded} songs into Firebase Firestore.`,
+          `Synced ${res.themesAdded} default station themes into Firebase. Import a playlist or add songs to go live.`,
         );
       }
     } catch (err) {
-      showToast('err', err instanceof Error ? err.message : 'Failed to sync built-in library.');
+      showToast('err', err instanceof Error ? err.message : 'Failed to sync default themes.');
     } finally {
       setSeeding(false);
     }
+  };
+
+  const openPlaylistImporter = (preferredThemeId?: string) => {
+    setImportDefaultThemeId(
+      preferredThemeId ||
+        (songThemeFilter !== 'all' ? songThemeFilter : '') ||
+        themes[0]?.id ||
+        '',
+    );
+    setImportModalOpen(true);
+  };
+
+  const handleBulkImportSongs = async (
+    themeId: string,
+    inputs: SongFormInput[],
+    skipDuplicates: boolean,
+  ) => {
+    const res = await bulkImportSongsToFirestore(user.uid, themeId, inputs, {
+      skipExistingDuplicates: skipDuplicates,
+    });
+    const themeLabel = themeNameById[themeId] ?? themeId;
+    if (res.addedCount === 0 && res.skippedCount > 0) {
+      showToast('ok', `All ${res.skippedCount} songs were already in "${themeLabel}".`);
+    } else {
+      const skippedText = res.skippedCount > 0 ? ` (${res.skippedCount} duplicates skipped)` : '';
+      showToast(
+        'ok',
+        `Imported ${res.addedCount} ${res.addedCount === 1 ? 'song' : 'songs'} into "${themeLabel}"${skippedText}.`,
+      );
+    }
+    return res;
   };
 
   const handleSaveTheme = async (input: ThemeFormInput, isEdit: boolean) => {
@@ -309,6 +347,23 @@ export function AdminPanel({
     }
   };
 
+  const handleBulkClearFilteredSongs = async () => {
+    if (filteredSongs.length === 0) return;
+    setBulkClearingSongs(true);
+    try {
+      const count = await deleteSongsBatchFromFirestore(filteredSongs.map((s) => s.id));
+      setConfirmBulkClearSongs(false);
+      showToast(
+        'ok',
+        `Cleared ${count} ${count === 1 ? 'song' : 'songs'} from Firebase Firestore.`,
+      );
+    } catch (err) {
+      showToast('err', err instanceof Error ? err.message : 'Failed to clear songs.');
+    } finally {
+      setBulkClearingSongs(false);
+    }
+  };
+
   const handleAddAdmin = async (e: FormEvent) => {
     e.preventDefault();
     setAddingAdmin(true);
@@ -325,12 +380,74 @@ export function AdminPanel({
     }
   };
 
-  const navItems: Array<{ id: AdminTab; label: string; icon: typeof Activity; badge?: number }> = [
-    { id: 'overview', label: 'Live Overview', icon: Activity },
-    { id: 'themes', label: 'Themes', icon: Layers, badge: themes.length },
-    { id: 'songs', label: 'Songs Catalog', icon: Music2, badge: songs.length },
-    { id: 'security', label: 'Admin & Rules', icon: ShieldCheck },
+  const navItems: Array<{
+    id: AdminTab;
+    label: string;
+    mobileLabel: string;
+    icon: typeof Activity;
+    badge?: number;
+  }> = [
+    { id: 'overview', label: 'Live Overview', mobileLabel: 'Live', icon: Activity },
+    { id: 'themes', label: 'Themes', mobileLabel: 'Themes', icon: Layers, badge: themes.length },
+    { id: 'songs', label: 'Songs Catalog', mobileLabel: 'Songs', icon: Music2, badge: songs.length },
+    { id: 'security', label: 'Admin & Rules', mobileLabel: 'Rules', icon: ShieldCheck },
   ];
+
+  // Modern dropdown options for Songs Catalog & Themes
+  const themeStatusOptions: Array<ModernSelectOption<'all' | 'active' | 'blocked'>> = useMemo(
+    () => [
+      { value: 'all', label: 'All Status', badge: String(themes.length) },
+      { value: 'active', label: 'Active Only', badge: String(activeThemesCount) },
+      { value: 'blocked', label: 'Blocked Only', badge: String(blockedThemesCount) },
+    ],
+    [themes.length, activeThemesCount, blockedThemesCount],
+  );
+
+  const songThemeOptions: Array<ModernSelectOption<string>> = useMemo(
+    () => [
+      { value: 'all', label: 'All Themes', badge: String(themes.length) },
+      ...themes.map((t) => ({
+        value: t.id,
+        label: t.name,
+        sublabel: t.hindiTitle,
+        accentColor: t.accentColor,
+        badge: String(songsCountByTheme[t.id]?.total ?? 0),
+      })),
+    ],
+    [themes, songsCountByTheme],
+  );
+
+  const songLanguageOptions: Array<ModernSelectOption<string>> = useMemo(
+    () => [
+      { value: 'all', label: 'All Languages', badge: String(allLanguages.length) },
+      ...allLanguages.map((lang) => ({ value: lang, label: lang })),
+    ],
+    [allLanguages],
+  );
+
+  const songMoodOptions: Array<ModernSelectOption<MoodTag | 'all'>> = useMemo(
+    () => [
+      { value: 'all', label: 'All Moods' },
+      ...VALID_MOODS.map((m) => ({ value: m, label: MOOD_LABELS[m].label })),
+    ],
+    [],
+  );
+
+  const songStatusOptions: Array<ModernSelectOption<'all' | 'active' | 'blocked'>> = useMemo(
+    () => [
+      { value: 'all', label: 'All Status', badge: String(songs.length) },
+      { value: 'active', label: 'Active Only', badge: String(activeSongsCount) },
+      { value: 'blocked', label: 'Blocked Only', badge: String(blockedSongsCount) },
+    ],
+    [songs.length, activeSongsCount, blockedSongsCount],
+  );
+
+  const hasActiveSongFilters =
+    songSearch.trim().length > 0 ||
+    songThemeFilter !== 'all' ||
+    songLanguageFilter !== 'all' ||
+    songMoodFilter !== 'all' ||
+    songStatusFilter !== 'all';
 
   // Combine Firestore themes + built-in fallback list for the Live Listener Monitor
   const monitorThemes = useMemo(() => {
@@ -424,46 +541,64 @@ export function AdminPanel({
 
       {/* Main Content Area */}
       <div className="flex-1 min-w-0 flex flex-col">
-        {/* Top Header */}
-        <header className="sticky top-0 z-20 border-b border-white/10 bg-[#0c0a09]/92 backdrop-blur-xl px-4 sm:px-6 py-3.5 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 min-w-0">
+        {/* Top Header — compact on mobile, full action bar on desktop */}
+        <header className="sticky top-0 z-20 border-b border-white/10 bg-[#0c0a09]/92 backdrop-blur-xl px-3.5 sm:px-6 h-14 sm:h-auto sm:py-3.5 flex items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <button
               type="button"
               onClick={() => onBackToRadio()}
-              className="lg:hidden p-2 rounded-lg border border-white/10 text-stone-300 hover:text-white cursor-pointer"
+              className="lg:hidden min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl border border-white/10 bg-white/[0.03] text-stone-300 hover:text-white cursor-pointer shrink-0"
               aria-label="Back to Radio"
             >
               <ArrowLeft className="w-4 h-4" />
             </button>
             <div className="min-w-0">
-              <div className="text-xs text-stone-400 flex items-center gap-1.5">
+              <div className="hidden sm:flex text-xs text-stone-400 items-center gap-1.5">
                 <span>Soniclet</span>
                 <span aria-hidden="true">/</span>
                 <span className="text-stone-200">
                   {navItems.find((n) => n.id === activeTab)?.label}
                 </span>
               </div>
-              <h1 className="text-base sm:text-lg font-display font-bold text-white truncate">
-                {activeTab === 'overview' && 'Live Broadcast Overview'}
-                {activeTab === 'themes' && 'Station Themes Manager'}
-                {activeTab === 'songs' && 'Songs, Languages & Moods Catalog'}
-                {activeTab === 'security' && 'Admin Access & Security Rules'}
+              <h1 className="text-sm sm:text-lg font-display font-bold text-white truncate">
+                {activeTab === 'overview' && 'Live Overview'}
+                {activeTab === 'themes' && 'Station Themes'}
+                {activeTab === 'songs' && 'Songs Catalog'}
+                {activeTab === 'security' && 'Admin & Security'}
               </h1>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
+            {missingBuiltInThemeCount > 0 && (
+              <button
+                type="button"
+                onClick={handleSeedBuiltInThemes}
+                disabled={seeding}
+                className="hidden sm:inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-white/12 bg-white/[0.03] text-xs font-medium text-stone-200 hover:bg-white/[0.07] transition-colors cursor-pointer whitespace-nowrap disabled:opacity-50"
+              >
+                <RefreshCw
+                  className={`w-3.5 h-3.5 ${seeding ? 'animate-spin' : ''}`}
+                  aria-hidden="true"
+                />
+                <span>{seeding ? 'Syncing...' : 'Sync Default Themes'}</span>
+              </button>
+            )}
+
             <button
               type="button"
-              onClick={handleSeedBuiltInLibrary}
-              disabled={seeding}
-              className="inline-flex items-center gap-2 px-3 sm:px-3.5 py-2 rounded-xl border border-white/12 bg-white/[0.03] text-xs font-medium text-stone-200 hover:bg-white/[0.07] transition-colors cursor-pointer whitespace-nowrap disabled:opacity-50"
+              onClick={() => openPlaylistImporter()}
+              disabled={themes.length === 0}
+              data-testid="open-playlist-import-button"
+              title={
+                themes.length === 0
+                  ? 'Sync or create a theme first'
+                  : 'Import full YouTube playlist'
+              }
+              className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-amber-500/35 bg-amber-500/10 text-amber-300 text-xs font-semibold hover:bg-amber-500/20 transition-colors cursor-pointer whitespace-nowrap disabled:opacity-45"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${seeding ? 'animate-spin' : ''}`} aria-hidden="true" />
-              <span className="hidden sm:inline">
-                {seeding ? 'Syncing...' : 'Sync Built-in Library'}
-              </span>
-              <span className="sm:hidden">{seeding ? '...' : 'Sync'}</span>
+              <ListMusic className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Import Playlist</span>
             </button>
 
             {activeTab === 'themes' ? (
@@ -473,7 +608,7 @@ export function AdminPanel({
                   setEditingTheme(null);
                   setThemeModalOpen(true);
                 }}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 text-stone-950 text-xs font-semibold hover:bg-amber-400 transition-colors cursor-pointer whitespace-nowrap"
+                className="min-h-[40px] sm:min-h-0 inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl bg-amber-500 text-stone-950 text-xs font-semibold hover:bg-amber-400 transition-colors cursor-pointer whitespace-nowrap"
               >
                 <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Add Theme</span>
@@ -487,44 +622,27 @@ export function AdminPanel({
                 }}
                 disabled={themes.length === 0}
                 title={themes.length === 0 ? 'Sync or create a theme first' : 'Add new song'}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 text-stone-950 text-xs font-semibold hover:bg-amber-400 transition-colors cursor-pointer whitespace-nowrap disabled:opacity-45"
+                className="min-h-[40px] sm:min-h-0 inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl bg-amber-500 text-stone-950 text-xs font-semibold hover:bg-amber-400 transition-colors cursor-pointer whitespace-nowrap disabled:opacity-45"
               >
                 <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Add Song</span>
               </button>
             )}
+
+            <button
+              type="button"
+              onClick={onSignOut}
+              aria-label="Sign Out"
+              className="lg:hidden min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl border border-white/10 bg-white/[0.03] text-stone-400 hover:text-rose-300 cursor-pointer shrink-0"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
           </div>
         </header>
 
-        {/* Mobile Tab Strip */}
-        <div className="lg:hidden flex items-center gap-1 px-3 py-2 border-b border-white/10 bg-[#110e0c] overflow-x-auto no-scrollbar">
-          {navItems.map((item) => {
-            const active = activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setActiveTab(item.id)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer ${
-                  active ? 'bg-amber-500 text-stone-950 font-semibold' : 'text-stone-400 hover:text-white'
-                }`}
-              >
-                {item.label}
-              </button>
-            );
-          })}
-          <button
-            type="button"
-            onClick={onSignOut}
-            className="ml-auto px-2.5 py-1.5 rounded-lg text-xs text-rose-300 whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            Sign Out
-          </button>
-        </div>
-
         {/* Toast feedback */}
         {toast && (
-          <div className="px-4 sm:px-6 pt-4">
+          <div className="px-3.5 sm:px-6 pt-3.5">
             <div
               role="status"
               className={`rounded-xl border px-4 py-3 text-xs font-medium flex items-center justify-between gap-3 ${
@@ -537,7 +655,7 @@ export function AdminPanel({
               <button
                 type="button"
                 onClick={() => setToast(null)}
-                className="text-current opacity-70 hover:opacity-100 cursor-pointer"
+                className="text-current opacity-70 hover:opacity-100 cursor-pointer shrink-0"
               >
                 Dismiss
               </button>
@@ -545,30 +663,56 @@ export function AdminPanel({
           </div>
         )}
 
-        {/* Workspace Viewport */}
-        <main className="flex-1 p-4 sm:p-6 max-w-[1280px] w-full mx-auto space-y-6">
-          {/* Prompt to seed built-in library if Firestore is empty or missing built-ins */}
+        {/* Workspace Viewport — bottom clearance for mobile bottom nav */}
+        <main className="flex-1 px-3.5 py-4 sm:p-6 pb-24 lg:pb-8 max-w-[1280px] w-full mx-auto space-y-5 sm:space-y-6">
+          {/* Prompt to seed default station themes if Firestore has none or missing themes */}
           {!loadingCatalog && (themes.length === 0 || missingBuiltInThemeCount > 0) && (
-            <div className="rounded-2xl border border-amber-500/30 bg-amber-500/[0.07] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="rounded-2xl border border-amber-500/30 bg-amber-500/[0.07] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
               <div className="space-y-1">
                 <div className="text-sm font-semibold text-white flex items-center gap-2">
-                  <Database className="w-4 h-4 text-amber-400" aria-hidden="true" />
-                  <span>Import All Existing Soniclet Themes &amp; Songs into Firebase</span>
+                  <Database className="w-4 h-4 text-amber-400 shrink-0" aria-hidden="true" />
+                  <span>Sync {BUILTIN_THEMES.length} Default Station Themes to Firebase</span>
                 </div>
                 <p className="text-xs text-stone-300 leading-relaxed">
-                  Push all {BUILTIN_THEMES.length} existing stations and {builtInTotalSongs} songs
-                  (with language &amp; mood tags) into Firestore so you can edit, block, or delete any
-                  existing track live. Existing edits are never overwritten.
+                  All embedded playlists have been removed. Sync the station themes first, then
+                  import your own YouTube / YT Music playlists or individual songs directly into
+                  Firebase Firestore.
                 </p>
               </div>
               <button
                 type="button"
-                onClick={handleSeedBuiltInLibrary}
+                onClick={handleSeedBuiltInThemes}
                 disabled={seeding}
-                className="px-4 py-2.5 rounded-xl bg-amber-500 text-stone-950 text-xs font-semibold hover:bg-amber-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
+                className="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-xl bg-amber-500 text-stone-950 text-xs font-semibold hover:bg-amber-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
               >
-                {seeding ? 'Syncing Library...' : 'Sync Existing Library Now'}
+                {seeding ? 'Syncing Themes...' : 'Sync Default Themes'}
               </button>
+            </div>
+          )}
+
+          {/* Quick action banner when themes exist but catalog has 0 songs */}
+          {!loadingCatalog && themes.length > 0 && songs.length === 0 && (
+            <div className="rounded-2xl border border-white/12 bg-[#14110f] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
+              <div className="space-y-1">
+                <div className="text-sm font-semibold text-white flex items-center gap-2">
+                  <ListMusic className="w-4 h-4 text-amber-400 shrink-0" aria-hidden="true" />
+                  <span>Your Firebase Catalog Is Clean — Ready for Playlists</span>
+                </div>
+                <p className="text-xs text-stone-400 leading-relaxed">
+                  Import a complete YouTube / YouTube Music playlist in one click, or paste
+                  multiple song links to populate any station theme.
+                </p>
+              </div>
+              <div className="flex items-center gap-2.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => openPlaylistImporter()}
+                  className="flex-1 sm:flex-none min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 text-stone-950 text-xs font-semibold hover:bg-amber-400 transition-colors whitespace-nowrap cursor-pointer"
+                >
+                  <ListMusic className="w-4 h-4" aria-hidden="true" />
+                  <span>Import Full Playlist</span>
+                </button>
+              </div>
             </div>
           )}
 
@@ -699,10 +843,10 @@ export function AdminPanel({
           {/* TAB 2: THEMES MANAGER */}
           {activeTab === 'themes' && (
             <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="relative flex-1 min-w-[220px] max-w-sm">
+              <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center justify-between gap-2.5 sm:gap-3">
+                <div className="relative flex-1 min-w-0 sm:max-w-sm">
                   <Search
-                    className="w-4 h-4 text-stone-500 absolute left-3 top-1/2 -translate-y-1/2"
+                    className="w-4 h-4 text-stone-500 absolute left-3.5 top-1/2 -translate-y-1/2"
                     aria-hidden="true"
                   />
                   <input
@@ -710,189 +854,359 @@ export function AdminPanel({
                     value={themeSearch}
                     onChange={(e) => setThemeSearch(e.target.value)}
                     placeholder="Search themes..."
-                    className="w-full pl-9 pr-3 py-2 rounded-xl bg-[#14110f] border border-white/12 text-xs text-white placeholder:text-stone-500 focus:outline-none focus:border-amber-500"
+                    className="w-full min-h-[44px] sm:min-h-[40px] pl-10 pr-3.5 py-2 rounded-xl bg-[#14110f] border border-white/12 text-sm sm:text-xs text-white placeholder:text-stone-500 focus:outline-none focus:border-amber-500"
                   />
                 </div>
 
-                <div className="inline-flex items-center p-1 rounded-xl bg-[#14110f] border border-white/10 text-xs">
-                  {(['all', 'active', 'blocked'] as const).map((status) => (
-                    <button
-                      key={status}
-                      type="button"
-                      onClick={() => setThemeStatusFilter(status)}
-                      className={`px-3 py-1.5 rounded-lg capitalize cursor-pointer transition-colors ${
-                        themeStatusFilter === status
-                          ? 'bg-amber-500 text-stone-950 font-semibold'
-                          : 'text-stone-400 hover:text-white'
-                      }`}
-                    >
-                      {status}
-                    </button>
-                  ))}
+                <div className="sm:w-44">
+                  <ModernSelect
+                    value={themeStatusFilter}
+                    options={themeStatusOptions}
+                    onChange={setThemeStatusFilter}
+                    ariaLabel="Filter themes by status"
+                    sheetTitle="Filter Themes by Status"
+                    icon={<Filter className="w-3.5 h-3.5" />}
+                    compact
+                    testId="themes-status-filter"
+                  />
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-white/10 bg-[#14110f] overflow-x-auto">
-                {loadingCatalog ? (
-                  <div className="p-8 text-center text-sm text-stone-400">
-                    Loading themes from Firestore...
-                  </div>
-                ) : filteredThemes.length === 0 ? (
-                  <div className="p-10 text-center space-y-3">
-                    <p className="text-sm text-stone-300">No themes found in Firebase matching your filter.</p>
-                    <p className="text-xs text-stone-500">
-                      Click &ldquo;Sync Built-in Library&rdquo; to import all 7 existing stations or create a new theme.
-                    </p>
-                  </div>
-                ) : (
-                  <table className="w-full text-left border-collapse min-w-[760px]">
-                    <thead>
-                      <tr className="border-b border-white/10 text-[11px] font-medium text-stone-400">
-                        <th className="py-3 px-4">Station Theme</th>
-                        <th className="py-3 px-4">Live</th>
-                        <th className="py-3 px-4">Songs</th>
-                        <th className="py-3 px-4">Moods</th>
-                        <th className="py-3 px-4">Status</th>
-                        <th className="py-3 px-4 text-right">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-white/[0.06] text-xs">
-                      {filteredThemes.map((t) => {
-                        const liveCount = liveCountsByTheme[t.id] ?? 0;
-                        const sCount = songsCountByTheme[t.id] ?? { total: 0, active: 0, blocked: 0 };
-                        const confirmingDelete = confirmDeleteThemeId === t.id;
-                        return (
-                          <tr key={t.id} className="hover:bg-white/[0.02]">
-                            <td className="py-3 px-4">
-                              <div className="flex items-center gap-3">
-                                <span
-                                  className="w-8 h-8 rounded-lg border flex items-center justify-center shrink-0"
-                                  style={{
-                                    backgroundColor: `${t.accentColor}1E`,
-                                    borderColor: `${t.accentColor}44`,
-                                    color: t.accentColor,
-                                  }}
-                                >
-                                  <ThemeIcon themeId={t.id} className="w-4 h-4" />
-                                </span>
-                                <div>
-                                  <div className="font-semibold text-white">
-                                    {t.name}{' '}
-                                    <span className="font-hindi font-normal text-stone-400">
-                                      · {t.hindiTitle}
-                                    </span>
-                                  </div>
-                                  <div className="text-[11px] font-mono-tabular text-stone-500">
-                                    /{t.slug} · {t.isBuiltIn ? 'Built-in' : 'Custom'}
-                                  </div>
+              {loadingCatalog ? (
+                <div className="rounded-2xl border border-white/10 bg-[#14110f] p-8 text-center text-sm text-stone-400">
+                  Loading themes from Firestore...
+                </div>
+              ) : filteredThemes.length === 0 ? (
+                <div className="rounded-2xl border border-white/10 bg-[#14110f] p-8 sm:p-10 text-center space-y-3">
+                  <p className="text-sm text-stone-300">
+                    No themes found in Firebase matching your filter.
+                  </p>
+                  <p className="text-xs text-stone-500">
+                    Click &ldquo;Sync Default Themes&rdquo; to register the 7 station themes or
+                    create a custom theme.
+                  </p>
+                </div>
+              ) : (
+                <>
+                  {/* Mobile Card List (< md) */}
+                  <div className="md:hidden space-y-3" data-testid="themes-mobile-list">
+                    {filteredThemes.map((t) => {
+                      const liveCount = liveCountsByTheme[t.id] ?? 0;
+                      const sCount = songsCountByTheme[t.id] ?? { total: 0, active: 0, blocked: 0 };
+                      const confirmingDelete = confirmDeleteThemeId === t.id;
+                      return (
+                        <div
+                          key={t.id}
+                          className="rounded-2xl border border-white/10 bg-[#14110f] p-4 space-y-3"
+                        >
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="flex items-center gap-3 min-w-0">
+                              <span
+                                className="w-10 h-10 rounded-xl border flex items-center justify-center shrink-0"
+                                style={{
+                                  backgroundColor: `${t.accentColor}1E`,
+                                  borderColor: `${t.accentColor}44`,
+                                  color: t.accentColor,
+                                }}
+                              >
+                                <ThemeIcon themeId={t.id} className="w-4 h-4" />
+                              </span>
+                              <div className="min-w-0">
+                                <div className="text-sm font-semibold text-white truncate">
+                                  {t.name}
+                                </div>
+                                <div className="text-xs text-stone-400 truncate">
+                                  <span className="font-hindi">{t.hindiTitle}</span>
+                                  <span className="mx-1.5" aria-hidden="true">·</span>
+                                  <span className="font-mono-tabular text-stone-500">/{t.slug}</span>
                                 </div>
                               </div>
-                            </td>
-                            <td className="py-3 px-4 font-mono-tabular text-emerald-400 font-semibold">
-                              {liveCount}
-                            </td>
-                            <td className="py-3 px-4 font-mono-tabular text-stone-300">
-                              {sCount.active} active
-                              {sCount.blocked > 0 && (
-                                <span className="text-rose-400"> · {sCount.blocked} blocked</span>
-                              )}
-                            </td>
-                            <td className="py-3 px-4 text-stone-400 max-w-[200px] truncate">
-                              {t.moods.map((m) => MOOD_LABELS[m]?.label ?? m).join(' · ')}
-                            </td>
-                            <td className="py-3 px-4">
-                              {t.isBlocked ? (
-                                <span className="inline-flex items-center gap-1.5 text-rose-400 font-medium">
-                                  <Ban className="w-3.5 h-3.5" aria-hidden="true" />
-                                  Blocked
-                                </span>
-                              ) : (
-                                <span className="inline-flex items-center gap-1.5 text-emerald-400 font-medium">
-                                  <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
-                                  Active
-                                </span>
-                              )}
-                            </td>
-                            <td className="py-3 px-4 text-right whitespace-nowrap">
-                              {confirmingDelete ? (
-                                <div className="inline-flex items-center gap-2">
-                                  <button
-                                    type="button"
-                                    onClick={() => handleDeleteTheme(t.id)}
-                                    className="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-semibold cursor-pointer"
-                                  >
-                                    Confirm Delete
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => setConfirmDeleteThemeId(null)}
-                                    className="px-2.5 py-1 rounded-lg border border-white/15 text-stone-300 text-[11px] cursor-pointer"
-                                  >
-                                    Cancel
-                                  </button>
-                                </div>
-                              ) : (
-                                <div className="inline-flex items-center gap-1.5">
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setSongThemeFilter(t.id);
-                                      setActiveTab('songs');
+                            </div>
+                            {t.isBlocked ? (
+                              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-rose-400 shrink-0">
+                                <Ban className="w-3.5 h-3.5" aria-hidden="true" />
+                                Blocked
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-400 shrink-0">
+                                <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                                Active
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="grid grid-cols-2 gap-2 text-xs font-mono-tabular bg-white/[0.025] border border-white/[0.06] rounded-xl px-3 py-2">
+                            <div>
+                              <span className="text-stone-500 block text-[10px]">LIVE NOW</span>
+                              <span className="text-emerald-400 font-semibold">{liveCount}</span>
+                            </div>
+                            <div>
+                              <span className="text-stone-500 block text-[10px]">SONGS</span>
+                              <span className="text-stone-200 font-semibold">
+                                {sCount.active} active
+                                {sCount.blocked > 0 ? ` · ${sCount.blocked} blk` : ''}
+                              </span>
+                            </div>
+                          </div>
+
+                          {confirmingDelete ? (
+                            <div className="flex items-center gap-2 pt-1">
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteTheme(t.id)}
+                                className="flex-1 min-h-[42px] px-3 py-2 rounded-xl bg-rose-600 text-white text-xs font-semibold cursor-pointer"
+                              >
+                                Confirm Delete
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteThemeId(null)}
+                                className="flex-1 min-h-[42px] px-3 py-2 rounded-xl border border-white/15 text-stone-300 text-xs cursor-pointer"
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                          ) : (
+                            <div className="flex flex-wrap items-center gap-2 pt-1">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSongThemeFilter(t.id);
+                                  setActiveTab('songs');
+                                }}
+                                className="flex-1 min-h-[40px] px-3 py-2 rounded-xl border border-white/12 bg-white/[0.03] text-xs font-medium text-stone-200 cursor-pointer"
+                              >
+                                Songs ({sCount.total})
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => openPlaylistImporter(t.id)}
+                                className="min-h-[40px] px-3 py-2 rounded-xl border border-amber-500/35 bg-amber-500/10 text-xs font-medium text-amber-300 cursor-pointer inline-flex items-center gap-1.5"
+                              >
+                                <ListMusic className="w-3.5 h-3.5" aria-hidden="true" />
+                                <span>Import</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleToggleThemeBlock(t)}
+                                className={`min-h-[40px] px-3 py-2 rounded-xl border text-xs font-medium cursor-pointer ${
+                                  t.isBlocked
+                                    ? 'border-emerald-500/40 text-emerald-300'
+                                    : 'border-amber-500/35 text-amber-300'
+                                }`}
+                              >
+                                {t.isBlocked ? 'Unblock' : 'Block'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingTheme(t);
+                                  setThemeModalOpen(true);
+                                }}
+                                aria-label={`Edit ${t.name}`}
+                                className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl border border-white/12 text-stone-300 cursor-pointer"
+                              >
+                                <Pencil className="w-4 h-4" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteThemeId(t.id)}
+                                aria-label={`Delete ${t.name}`}
+                                className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl border border-white/12 text-stone-400 hover:text-rose-400 cursor-pointer"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Desktop Table (>= md) */}
+                  <div className="hidden md:block rounded-2xl border border-white/10 bg-[#14110f] overflow-x-auto">
+                    <table className="w-full text-left border-collapse min-w-[760px]">
+                      <thead>
+                        <tr className="border-b border-white/10 text-[11px] font-medium text-stone-400">
+                          <th className="py-3 px-4">Station Theme</th>
+                          <th className="py-3 px-4">Live</th>
+                          <th className="py-3 px-4">Songs</th>
+                          <th className="py-3 px-4">Moods</th>
+                          <th className="py-3 px-4">Status</th>
+                          <th className="py-3 px-4 text-right">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-white/[0.06] text-xs">
+                        {filteredThemes.map((t) => {
+                          const liveCount = liveCountsByTheme[t.id] ?? 0;
+                          const sCount = songsCountByTheme[t.id] ?? { total: 0, active: 0, blocked: 0 };
+                          const confirmingDelete = confirmDeleteThemeId === t.id;
+                          return (
+                            <tr key={t.id} className="hover:bg-white/[0.02]">
+                              <td className="py-3 px-4">
+                                <div className="flex items-center gap-3">
+                                  <span
+                                    className="w-8 h-8 rounded-lg border flex items-center justify-center shrink-0"
+                                    style={{
+                                      backgroundColor: `${t.accentColor}1E`,
+                                      borderColor: `${t.accentColor}44`,
+                                      color: t.accentColor,
                                     }}
-                                    className="px-2.5 py-1.5 rounded-lg border border-white/10 text-stone-300 hover:text-white hover:bg-white/5 cursor-pointer"
                                   >
-                                    Songs
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setEditingTheme(t);
-                                      setThemeModalOpen(true);
-                                    }}
-                                    aria-label={`Edit ${t.name}`}
-                                    className="p-1.5 rounded-lg border border-white/10 text-stone-300 hover:text-white hover:bg-white/5 cursor-pointer"
-                                  >
-                                    <Pencil className="w-3.5 h-3.5" />
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => handleToggleThemeBlock(t)}
-                                    className={`px-2.5 py-1.5 rounded-lg border cursor-pointer ${
-                                      t.isBlocked
-                                        ? 'border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10'
-                                        : 'border-amber-500/35 text-amber-300 hover:bg-amber-500/10'
-                                    }`}
-                                  >
-                                    {t.isBlocked ? 'Unblock' : 'Block'}
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => setConfirmDeleteThemeId(t.id)}
-                                    aria-label={`Delete ${t.name}`}
-                                    className="p-1.5 rounded-lg border border-white/10 text-stone-400 hover:text-rose-400 hover:border-rose-500/30 cursor-pointer"
-                                  >
-                                    <Trash2 className="w-3.5 h-3.5" />
-                                  </button>
+                                    <ThemeIcon themeId={t.id} className="w-4 h-4" />
+                                  </span>
+                                  <div>
+                                    <div className="font-semibold text-white">
+                                      {t.name}{' '}
+                                      <span className="font-hindi font-normal text-stone-400">
+                                        · {t.hindiTitle}
+                                      </span>
+                                    </div>
+                                    <div className="text-[11px] font-mono-tabular text-stone-500">
+                                      /{t.slug} · {t.isBuiltIn ? 'Built-in' : 'Custom'}
+                                    </div>
+                                  </div>
                                 </div>
-                              )}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                )}
-              </div>
+                              </td>
+                              <td className="py-3 px-4 font-mono-tabular text-emerald-400 font-semibold">
+                                {liveCount}
+                              </td>
+                              <td className="py-3 px-4 font-mono-tabular text-stone-300">
+                                {sCount.active} active
+                                {sCount.blocked > 0 && (
+                                  <span className="text-rose-400"> · {sCount.blocked} blocked</span>
+                                )}
+                              </td>
+                              <td className="py-3 px-4 text-stone-400 max-w-[200px] truncate">
+                                {t.moods.map((m) => MOOD_LABELS[m]?.label ?? m).join(' · ')}
+                              </td>
+                              <td className="py-3 px-4">
+                                {t.isBlocked ? (
+                                  <span className="inline-flex items-center gap-1.5 text-rose-400 font-medium">
+                                    <Ban className="w-3.5 h-3.5" aria-hidden="true" />
+                                    Blocked
+                                  </span>
+                                ) : (
+                                  <span className="inline-flex items-center gap-1.5 text-emerald-400 font-medium">
+                                    <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                                    Active
+                                  </span>
+                                )}
+                              </td>
+                              <td className="py-3 px-4 text-right whitespace-nowrap">
+                                {confirmingDelete ? (
+                                  <div className="inline-flex items-center gap-2">
+                                    <button
+                                      type="button"
+                                      onClick={() => handleDeleteTheme(t.id)}
+                                      className="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-semibold cursor-pointer"
+                                    >
+                                      Confirm Delete
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setConfirmDeleteThemeId(null)}
+                                      className="px-2.5 py-1 rounded-lg border border-white/15 text-stone-300 text-[11px] cursor-pointer"
+                                    >
+                                      Cancel
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <div className="inline-flex items-center gap-1.5">
+                                    <button
+                                      type="button"
+                                      onClick={() => openPlaylistImporter(t.id)}
+                                      className="px-2.5 py-1.5 rounded-lg border border-amber-500/35 text-amber-300 hover:bg-amber-500/10 cursor-pointer"
+                                    >
+                                      Import
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setSongThemeFilter(t.id);
+                                        setActiveTab('songs');
+                                      }}
+                                      className="px-2.5 py-1.5 rounded-lg border border-white/10 text-stone-300 hover:text-white hover:bg-white/5 cursor-pointer"
+                                    >
+                                      Songs
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setEditingTheme(t);
+                                        setThemeModalOpen(true);
+                                      }}
+                                      aria-label={`Edit ${t.name}`}
+                                      className="p-1.5 rounded-lg border border-white/10 text-stone-300 hover:text-white hover:bg-white/5 cursor-pointer"
+                                    >
+                                      <Pencil className="w-3.5 h-3.5" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleToggleThemeBlock(t)}
+                                      className={`px-2.5 py-1.5 rounded-lg border cursor-pointer ${
+                                        t.isBlocked
+                                          ? 'border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10'
+                                          : 'border-amber-500/35 text-amber-300 hover:bg-amber-500/10'
+                                      }`}
+                                    >
+                                      {t.isBlocked ? 'Unblock' : 'Block'}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setConfirmDeleteThemeId(t.id)}
+                                      aria-label={`Delete ${t.name}`}
+                                      className="p-1.5 rounded-lg border border-white/10 text-stone-400 hover:text-rose-400 hover:border-rose-500/30 cursor-pointer"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                  </div>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
+              )}
             </div>
           )}
 
           {/* TAB 3: SONGS CATALOG */}
           {activeTab === 'songs' && (
             <div className="space-y-4">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <div className="relative flex-1 min-w-[200px]">
+              {/* Mobile Quick Actions for Bulk Import */}
+              <div className="sm:hidden grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => openPlaylistImporter()}
+                  disabled={themes.length === 0}
+                  className="min-h-[44px] inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border border-amber-500/35 bg-amber-500/12 text-amber-300 text-xs font-semibold cursor-pointer disabled:opacity-45"
+                >
+                  <ListMusic className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>Import Playlist</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingSong(null);
+                    setSongModalOpen(true);
+                  }}
+                  disabled={themes.length === 0}
+                  className="min-h-[44px] inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-amber-500 text-stone-950 text-xs font-semibold cursor-pointer disabled:opacity-45"
+                >
+                  <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>Add Single Song</span>
+                </button>
+              </div>
+
+              {/* Search + Modern Custom Dropdown Filters */}
+              <div className="space-y-2.5">
+                <div className="relative">
                   <Search
-                    className="w-4 h-4 text-stone-500 absolute left-3 top-1/2 -translate-y-1/2"
+                    className="w-4 h-4 text-stone-500 absolute left-3.5 top-1/2 -translate-y-1/2"
                     aria-hidden="true"
                   />
                   <input
@@ -900,197 +1214,391 @@ export function AdminPanel({
                     value={songSearch}
                     onChange={(e) => setSongSearch(e.target.value)}
                     placeholder="Search title, artist, or YouTube ID..."
-                    className="w-full pl-9 pr-3 py-2 rounded-xl bg-[#14110f] border border-white/12 text-xs text-white placeholder:text-stone-500 focus:outline-none focus:border-amber-500"
+                    className="w-full min-h-[44px] sm:min-h-[40px] pl-10 pr-3.5 py-2 rounded-xl bg-[#14110f] border border-white/12 text-sm sm:text-xs text-white placeholder:text-stone-500 focus:outline-none focus:border-amber-500"
                   />
                 </div>
 
-                <select
-                  aria-label="Filter songs by theme"
-                  value={songThemeFilter}
-                  onChange={(e) => setSongThemeFilter(e.target.value)}
-                  className="px-3 py-2 rounded-xl bg-[#14110f] border border-white/12 text-xs text-stone-200 focus:outline-none focus:border-amber-500"
-                >
-                  <option value="all">All Themes ({themes.length})</option>
-                  {themes.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.name}
-                    </option>
-                  ))}
-                </select>
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-2.5">
+                  <ModernSelect
+                    value={songThemeFilter}
+                    options={songThemeOptions}
+                    onChange={setSongThemeFilter}
+                    ariaLabel="Filter songs by theme"
+                    sheetTitle="Filter by Station Theme"
+                    icon={<Layers className="w-3.5 h-3.5" />}
+                    compact
+                    testId="songs-theme-filter"
+                  />
 
-                <select
-                  aria-label="Filter songs by language"
-                  value={songLanguageFilter}
-                  onChange={(e) => setSongLanguageFilter(e.target.value)}
-                  className="px-3 py-2 rounded-xl bg-[#14110f] border border-white/12 text-xs text-stone-200 focus:outline-none focus:border-amber-500"
-                >
-                  <option value="all">All Languages</option>
-                  {allLanguages.map((lang) => (
-                    <option key={lang} value={lang}>
-                      {lang}
-                    </option>
-                  ))}
-                </select>
+                  <ModernSelect
+                    value={songLanguageFilter}
+                    options={songLanguageOptions}
+                    onChange={setSongLanguageFilter}
+                    ariaLabel="Filter songs by language"
+                    sheetTitle="Filter by Language"
+                    icon={<Globe2 className="w-3.5 h-3.5" />}
+                    compact
+                    testId="songs-language-filter"
+                  />
 
-                <select
-                  aria-label="Filter songs by mood"
-                  value={songMoodFilter}
-                  onChange={(e) => setSongMoodFilter(e.target.value as MoodTag | 'all')}
-                  className="px-3 py-2 rounded-xl bg-[#14110f] border border-white/12 text-xs text-stone-200 focus:outline-none focus:border-amber-500"
-                >
-                  <option value="all">All Moods</option>
-                  {VALID_MOODS.map((m) => (
-                    <option key={m} value={m}>
-                      {MOOD_LABELS[m].label}
-                    </option>
-                  ))}
-                </select>
+                  <ModernSelect
+                    value={songMoodFilter}
+                    options={songMoodOptions}
+                    onChange={setSongMoodFilter}
+                    ariaLabel="Filter songs by mood"
+                    sheetTitle="Filter by Mood"
+                    icon={<Sparkles className="w-3.5 h-3.5" />}
+                    compact
+                    testId="songs-mood-filter"
+                  />
 
-                <select
-                  aria-label="Filter songs by status"
-                  value={songStatusFilter}
-                  onChange={(e) =>
-                    setSongStatusFilter(e.target.value as 'all' | 'active' | 'blocked')
-                  }
-                  className="px-3 py-2 rounded-xl bg-[#14110f] border border-white/12 text-xs text-stone-200 focus:outline-none focus:border-amber-500"
-                >
-                  <option value="all">All Status</option>
-                  <option value="active">Active Only</option>
-                  <option value="blocked">Blocked Only</option>
-                </select>
-              </div>
+                  <ModernSelect
+                    value={songStatusFilter}
+                    options={songStatusOptions}
+                    onChange={setSongStatusFilter}
+                    ariaLabel="Filter songs by status"
+                    sheetTitle="Filter by Status"
+                    icon={<Filter className="w-3.5 h-3.5" />}
+                    compact
+                    testId="songs-status-filter"
+                  />
+                </div>
 
-              <div className="rounded-2xl border border-white/10 bg-[#14110f] overflow-x-auto">
-                {loadingCatalog ? (
-                  <div className="p-8 text-center text-sm text-stone-400">
-                    Loading songs from Firestore...
+                {(hasActiveSongFilters || filteredSongs.length > 0) && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-stone-400">
+                    <span className="font-mono-tabular">
+                      Showing {filteredSongs.length} of {songs.length} songs
+                    </span>
+                    <div className="flex flex-wrap items-center gap-3">
+                      {hasActiveSongFilters && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSongSearch('');
+                            setSongThemeFilter('all');
+                            setSongLanguageFilter('all');
+                            setSongMoodFilter('all');
+                            setSongStatusFilter('all');
+                            setConfirmBulkClearSongs(false);
+                          }}
+                          className="text-amber-400 hover:text-amber-300 font-medium cursor-pointer"
+                        >
+                          Clear filters
+                        </button>
+                      )}
+
+                      {filteredSongs.length > 0 &&
+                        (confirmBulkClearSongs ? (
+                          <div className="inline-flex items-center gap-2">
+                            <span className="text-rose-300">
+                              Delete {filteredSongs.length}{' '}
+                              {hasActiveSongFilters ? 'filtered' : 'total'}?
+                            </span>
+                            <button
+                              type="button"
+                              onClick={handleBulkClearFilteredSongs}
+                              disabled={bulkClearingSongs}
+                              className="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-semibold cursor-pointer disabled:opacity-50"
+                            >
+                              {bulkClearingSongs ? 'Clearing...' : 'Confirm Clear'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmBulkClearSongs(false)}
+                              className="px-2.5 py-1 rounded-lg border border-white/15 text-stone-300 text-[11px] cursor-pointer"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmBulkClearSongs(true)}
+                            className="inline-flex items-center gap-1.5 text-rose-400 hover:text-rose-300 font-medium cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>
+                              {hasActiveSongFilters
+                                ? `Clear Filtered (${filteredSongs.length})`
+                                : `Clear All Songs (${filteredSongs.length})`}
+                            </span>
+                          </button>
+                        ))}
+                    </div>
                   </div>
-                ) : filteredSongs.length === 0 ? (
-                  <div className="p-10 text-center space-y-2">
-                    <p className="text-sm text-stone-300">No songs match your filters.</p>
-                    <p className="text-xs text-stone-500">
-                      Sync the built-in library or click &ldquo;Add Song&rdquo; to publish a new track.
-                    </p>
-                  </div>
-                ) : (
-                  <table className="w-full text-left border-collapse min-w-[880px]">
-                    <thead>
-                      <tr className="border-b border-white/10 text-[11px] font-medium text-stone-400">
-                        <th className="py-3 px-4">Track</th>
-                        <th className="py-3 px-4">Theme</th>
-                        <th className="py-3 px-4">Language · Moods</th>
-                        <th className="py-3 px-4">Duration</th>
-                        <th className="py-3 px-4">Status</th>
-                        <th className="py-3 px-4 text-right">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-white/[0.06] text-xs">
-                      {filteredSongs.map((s) => {
-                        const confirmingDelete = confirmDeleteSongId === s.id;
-                        return (
-                          <tr key={s.id} className="hover:bg-white/[0.02]">
-                            <td className="py-3 px-4">
-                              <div className="flex items-center gap-3 max-w-[290px]">
-                                <img
-                                  src={s.thumbnail || `https://i.ytimg.com/vi/${s.videoId}/hqdefault.jpg`}
-                                  alt={s.title}
-                                  referrerPolicy="no-referrer"
-                                  className="w-11 h-8 rounded-md object-cover bg-stone-900 shrink-0 border border-white/10"
-                                />
-                                <div className="min-w-0">
-                                  <div className="font-semibold text-white truncate">{s.title}</div>
-                                  <div className="text-[11px] text-stone-400 truncate">
-                                    {s.artist} · <span className="font-mono-tabular">{s.videoId}</span>
-                                  </div>
-                                </div>
-                              </div>
-                            </td>
-                            <td className="py-3 px-4 text-stone-200 whitespace-nowrap">
-                              {themeNameById[s.themeId] ?? s.themeId}
-                            </td>
-                            <td className="py-3 px-4 text-stone-300">
-                              <span className="font-medium text-white">{s.language}</span>
-                              <span className="mx-1.5 text-stone-500" aria-hidden="true">·</span>
-                              <span className="text-stone-400">
-                                {s.moods.map((m) => MOOD_LABELS[m]?.label ?? m).join(', ')}
-                              </span>
-                            </td>
-                            <td className="py-3 px-4 font-mono-tabular text-stone-400">
-                              {s.durationLabel}
-                            </td>
-                            <td className="py-3 px-4">
-                              {s.isBlocked ? (
-                                <span className="inline-flex items-center gap-1.5 text-rose-400 font-medium">
-                                  <Ban className="w-3.5 h-3.5" aria-hidden="true" />
-                                  Blocked
-                                </span>
-                              ) : (
-                                <span className="inline-flex items-center gap-1.5 text-emerald-400 font-medium">
-                                  <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
-                                  Active
-                                </span>
-                              )}
-                            </td>
-                            <td className="py-3 px-4 text-right whitespace-nowrap">
-                              {confirmingDelete ? (
-                                <div className="inline-flex items-center gap-2">
-                                  <button
-                                    type="button"
-                                    onClick={() => handleDeleteSong(s.id)}
-                                    className="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-semibold cursor-pointer"
-                                  >
-                                    Delete
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => setConfirmDeleteSongId(null)}
-                                    className="px-2.5 py-1 rounded-lg border border-white/15 text-stone-300 text-[11px] cursor-pointer"
-                                  >
-                                    Cancel
-                                  </button>
-                                </div>
-                              ) : (
-                                <div className="inline-flex items-center gap-1.5">
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setEditingSong(s);
-                                      setSongModalOpen(true);
-                                    }}
-                                    aria-label={`Edit ${s.title}`}
-                                    className="p-1.5 rounded-lg border border-white/10 text-stone-300 hover:text-white hover:bg-white/5 cursor-pointer"
-                                  >
-                                    <Pencil className="w-3.5 h-3.5" />
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => handleToggleSongBlock(s)}
-                                    className={`px-2.5 py-1.5 rounded-lg border cursor-pointer ${
-                                      s.isBlocked
-                                        ? 'border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10'
-                                        : 'border-amber-500/35 text-amber-300 hover:bg-amber-500/10'
-                                    }`}
-                                  >
-                                    {s.isBlocked ? 'Unblock' : 'Block'}
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => setConfirmDeleteSongId(s.id)}
-                                    aria-label={`Delete ${s.title}`}
-                                    className="p-1.5 rounded-lg border border-white/10 text-stone-400 hover:text-rose-400 hover:border-rose-500/30 cursor-pointer"
-                                  >
-                                    <Trash2 className="w-3.5 h-3.5" />
-                                  </button>
-                                </div>
-                              )}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
                 )}
               </div>
+
+              {loadingCatalog ? (
+                <div className="rounded-2xl border border-white/10 bg-[#14110f] p-8 text-center text-sm text-stone-400">
+                  Loading songs from Firestore...
+                </div>
+              ) : filteredSongs.length === 0 ? (
+                <div className="rounded-2xl border border-white/10 bg-[#14110f] p-8 sm:p-10 text-center space-y-4">
+                  <div className="space-y-1.5">
+                    <p className="text-sm font-medium text-stone-200">
+                      {songs.length === 0
+                        ? 'No songs in Firebase yet.'
+                        : 'No songs match your selected filters.'}
+                    </p>
+                    <p className="text-xs text-stone-500">
+                      Import a full YouTube / YT Music playlist at once or add songs individually.
+                    </p>
+                  </div>
+                  {themes.length > 0 && (
+                    <div className="flex flex-wrap items-center justify-center gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => openPlaylistImporter()}
+                        className="min-h-[42px] inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-500 text-stone-950 text-xs font-semibold hover:bg-amber-400 cursor-pointer"
+                      >
+                        <ListMusic className="w-4 h-4" aria-hidden="true" />
+                        <span>Import Full Playlist</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingSong(null);
+                          setSongModalOpen(true);
+                        }}
+                        className="min-h-[42px] inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-white/15 text-stone-200 text-xs font-medium hover:bg-white/5 cursor-pointer"
+                      >
+                        <Plus className="w-4 h-4" aria-hidden="true" />
+                        <span>Add Single Song</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <>
+                  {/* Mobile Song Cards (< md) */}
+                  <div className="md:hidden space-y-3" data-testid="songs-mobile-list">
+                    {filteredSongs.map((s) => {
+                      const confirmingDelete = confirmDeleteSongId === s.id;
+                      return (
+                        <div
+                          key={s.id}
+                          className="rounded-2xl border border-white/10 bg-[#14110f] p-3.5 space-y-3"
+                        >
+                          <div className="flex items-start gap-3">
+                            <img
+                              src={s.thumbnail || `https://i.ytimg.com/vi/${s.videoId}/hqdefault.jpg`}
+                              alt={s.title}
+                              referrerPolicy="no-referrer"
+                              className="w-16 h-12 rounded-lg object-cover bg-stone-900 shrink-0 border border-white/10"
+                            />
+                            <div className="min-w-0 flex-1">
+                              <div className="text-sm font-semibold text-white line-clamp-2 leading-snug">
+                                {s.title}
+                              </div>
+                              <div className="text-xs text-stone-400 truncate mt-0.5">
+                                {s.artist} · <span className="font-mono-tabular">{s.durationLabel}</span>
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-stone-400 bg-white/[0.025] border border-white/[0.06] rounded-xl px-3 py-2">
+                            <span className="text-stone-200 font-medium">
+                              {themeNameById[s.themeId] ?? s.themeId}
+                            </span>
+                            <span aria-hidden="true">·</span>
+                            <span className="text-amber-300 font-medium">{s.language}</span>
+                            <span aria-hidden="true">·</span>
+                            <span className="truncate">
+                              {s.moods.map((m) => MOOD_LABELS[m]?.label ?? m).join(', ')}
+                            </span>
+                            <span className="ml-auto shrink-0">
+                              {s.isBlocked ? (
+                                <span className="text-rose-400 font-medium">Blocked</span>
+                              ) : (
+                                <span className="text-emerald-400 font-medium">Active</span>
+                              )}
+                            </span>
+                          </div>
+
+                          {confirmingDelete ? (
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteSong(s.id)}
+                                className="flex-1 min-h-[40px] px-3 py-2 rounded-xl bg-rose-600 text-white text-xs font-semibold cursor-pointer"
+                              >
+                                Confirm Delete
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteSongId(null)}
+                                className="flex-1 min-h-[40px] px-3 py-2 rounded-xl border border-white/15 text-stone-300 text-xs cursor-pointer"
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                          ) : (
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingSong(s);
+                                  setSongModalOpen(true);
+                                }}
+                                className="flex-1 min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-white/12 bg-white/[0.03] text-xs font-medium text-stone-200 cursor-pointer"
+                              >
+                                <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                                <span>Edit</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleToggleSongBlock(s)}
+                                className={`flex-1 min-h-[40px] px-3 py-2 rounded-xl border text-xs font-medium cursor-pointer ${
+                                  s.isBlocked
+                                    ? 'border-emerald-500/40 text-emerald-300'
+                                    : 'border-amber-500/35 text-amber-300'
+                                }`}
+                              >
+                                {s.isBlocked ? 'Unblock' : 'Block'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteSongId(s.id)}
+                                aria-label={`Delete ${s.title}`}
+                                className="min-h-[40px] min-w-[42px] inline-flex items-center justify-center rounded-xl border border-white/12 text-stone-400 hover:text-rose-400 cursor-pointer"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Desktop Songs Table (>= md) */}
+                  <div className="hidden md:block rounded-2xl border border-white/10 bg-[#14110f] overflow-x-auto">
+                    <table className="w-full text-left border-collapse min-w-[880px]">
+                      <thead>
+                        <tr className="border-b border-white/10 text-[11px] font-medium text-stone-400">
+                          <th className="py-3 px-4">Track</th>
+                          <th className="py-3 px-4">Theme</th>
+                          <th className="py-3 px-4">Language · Moods</th>
+                          <th className="py-3 px-4">Duration</th>
+                          <th className="py-3 px-4">Status</th>
+                          <th className="py-3 px-4 text-right">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-white/[0.06] text-xs">
+                        {filteredSongs.map((s) => {
+                          const confirmingDelete = confirmDeleteSongId === s.id;
+                          return (
+                            <tr key={s.id} className="hover:bg-white/[0.02]">
+                              <td className="py-3 px-4">
+                                <div className="flex items-center gap-3 max-w-[290px]">
+                                  <img
+                                    src={
+                                      s.thumbnail ||
+                                      `https://i.ytimg.com/vi/${s.videoId}/hqdefault.jpg`
+                                    }
+                                    alt={s.title}
+                                    referrerPolicy="no-referrer"
+                                    className="w-11 h-8 rounded-md object-cover bg-stone-900 shrink-0 border border-white/10"
+                                  />
+                                  <div className="min-w-0">
+                                    <div className="font-semibold text-white truncate">
+                                      {s.title}
+                                    </div>
+                                    <div className="text-[11px] text-stone-400 truncate">
+                                      {s.artist} ·{' '}
+                                      <span className="font-mono-tabular">{s.videoId}</span>
+                                    </div>
+                                  </div>
+                                </div>
+                              </td>
+                              <td className="py-3 px-4 text-stone-200 whitespace-nowrap">
+                                {themeNameById[s.themeId] ?? s.themeId}
+                              </td>
+                              <td className="py-3 px-4 text-stone-300">
+                                <span className="font-medium text-white">{s.language}</span>
+                                <span className="mx-1.5 text-stone-500" aria-hidden="true">·</span>
+                                <span className="text-stone-400">
+                                  {s.moods.map((m) => MOOD_LABELS[m]?.label ?? m).join(', ')}
+                                </span>
+                              </td>
+                              <td className="py-3 px-4 font-mono-tabular text-stone-400">
+                                {s.durationLabel}
+                              </td>
+                              <td className="py-3 px-4">
+                                {s.isBlocked ? (
+                                  <span className="inline-flex items-center gap-1.5 text-rose-400 font-medium">
+                                    <Ban className="w-3.5 h-3.5" aria-hidden="true" />
+                                    Blocked
+                                  </span>
+                                ) : (
+                                  <span className="inline-flex items-center gap-1.5 text-emerald-400 font-medium">
+                                    <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                                    Active
+                                  </span>
+                                )}
+                              </td>
+                              <td className="py-3 px-4 text-right whitespace-nowrap">
+                                {confirmingDelete ? (
+                                  <div className="inline-flex items-center gap-2">
+                                    <button
+                                      type="button"
+                                      onClick={() => handleDeleteSong(s.id)}
+                                      className="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-semibold cursor-pointer"
+                                    >
+                                      Delete
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setConfirmDeleteSongId(null)}
+                                      className="px-2.5 py-1 rounded-lg border border-white/15 text-stone-300 text-[11px] cursor-pointer"
+                                    >
+                                      Cancel
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <div className="inline-flex items-center gap-1.5">
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setEditingSong(s);
+                                        setSongModalOpen(true);
+                                      }}
+                                      aria-label={`Edit ${s.title}`}
+                                      className="p-1.5 rounded-lg border border-white/10 text-stone-300 hover:text-white hover:bg-white/5 cursor-pointer"
+                                    >
+                                      <Pencil className="w-3.5 h-3.5" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleToggleSongBlock(s)}
+                                      className={`px-2.5 py-1.5 rounded-lg border cursor-pointer ${
+                                        s.isBlocked
+                                          ? 'border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10'
+                                          : 'border-amber-500/35 text-amber-300 hover:bg-amber-500/10'
+                                      }`}
+                                    >
+                                      {s.isBlocked ? 'Unblock' : 'Block'}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setConfirmDeleteSongId(s.id)}
+                                      aria-label={`Delete ${s.title}`}
+                                      className="p-1.5 rounded-lg border border-white/10 text-stone-400 hover:text-rose-400 hover:border-rose-500/30 cursor-pointer"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                  </div>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
+              )}
             </div>
           )}
 
@@ -1224,6 +1732,43 @@ export function AdminPanel({
         </main>
       </div>
 
+      {/* Fixed Mobile Bottom Navigation Bar (< lg) */}
+      <nav
+        aria-label="Mobile admin navigation"
+        data-testid="admin-mobile-bottom-nav"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-white/12 bg-[#110e0c]/95 backdrop-blur-xl px-2 pt-1.5"
+        style={{ paddingBottom: 'max(0.4rem, env(safe-area-inset-bottom))' }}
+      >
+        <div className="grid grid-cols-4 gap-1 max-w-md mx-auto">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const active = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setActiveTab(item.id)}
+                className={`relative min-h-[48px] flex flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-amber-500/15 text-amber-300'
+                    : 'text-stone-400 hover:text-white'
+                }`}
+              >
+                <div className="relative">
+                  <Icon className="w-4 h-4" aria-hidden="true" />
+                  {typeof item.badge === 'number' && item.badge > 0 && (
+                    <span className="absolute -top-1.5 -right-3 text-[9px] font-mono-tabular font-semibold px-1 rounded-full bg-stone-800 text-stone-200 border border-white/10">
+                      {item.badge}
+                    </span>
+                  )}
+                </div>
+                <span className="text-[10px] font-medium leading-none">{item.mobileLabel}</span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+
       <AdminThemeModal
         open={themeModalOpen}
         editingTheme={editingTheme}
@@ -1240,6 +1785,15 @@ export function AdminPanel({
         defaultSortOrder={songs.length}
         onClose={() => setSongModalOpen(false)}
         onSubmit={handleSaveSong}
+      />
+
+      <AdminPlaylistImportModal
+        open={importModalOpen}
+        themes={themes}
+        existingSongs={songs}
+        defaultThemeId={importDefaultThemeId || (themes[0]?.id ?? '')}
+        onClose={() => setImportModalOpen(false)}
+        onImport={handleBulkImportSongs}
       />
     </div>
   );

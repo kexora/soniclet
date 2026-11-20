@@ -1,5 +1,4 @@
 import type { ThemeConfig } from '../../types/radio';
-import { BUS_DRIVER_PLAYLIST_BUCKETS, BUS_DRIVER_SEED_TRACKS } from './playlists';
 
 export const busDriverConfig: ThemeConfig = {
   id: 'bus-driver',
@@ -16,8 +15,8 @@ export const busDriverConfig: ThemeConfig = {
   sfxEnglishLabel: 'HORN OK PLEASE',
   moods: ['night-drive', 'nostalgia', 'high-energy'],
   bestTimePeriod: 'lateNight',
-  defaultPlaylistUrl: BUS_DRIVER_PLAYLIST_BUCKETS[0].playlistUrl,
-  defaultPlaylistId: BUS_DRIVER_PLAYLIST_BUCKETS[0].playlistId,
+  defaultPlaylistUrl: '',
+  defaultPlaylistId: '',
   palette: {
     bg: '#130D09',
     bgGradient: 'radial-gradient(circle at 50% 25%, rgba(245, 158, 11, 0.13), transparent 65%)',
@@ -30,6 +29,5 @@ export const busDriverConfig: ThemeConfig = {
     accentText: '#1C1108',
     heroShadow: '#DC2626',
   },
-  playlistBuckets: BUS_DRIVER_PLAYLIST_BUCKETS,
-  seedTracks: BUS_DRIVER_SEED_TRACKS,
+  seedTracks: [],
 };

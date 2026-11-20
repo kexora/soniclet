@@ -102,12 +102,9 @@ export function extractYouTubeVideoId(input: string): string | null {
       }
     }
   } catch {
-    // Fall through to raw ID validation
+    // Not a valid URL
   }
 
-  if (/^[a-zA-Z0-9_-]{6,32}$/.test(trimmed)) {
-    return trimmed;
-  }
   return null;
 }
 
@@ -398,6 +395,168 @@ export function extractBuiltInSongsForTheme(
   return results;
 }
 
+export interface BulkImportDraftTrack {
+  tempId: string;
+  videoId: string;
+  title: string;
+  artist: string;
+  durationSec: number;
+  durationLabel: string;
+  thumbnail: string;
+  language: string;
+  moods: MoodTag[];
+  selected: boolean;
+  isDuplicate: boolean;
+}
+
+/**
+ * Parses bulk-pasted YouTube links, video IDs, or "Title | Artist | URL" lines into TrackItems.
+ */
+export function parseBulkPlaylistText(
+  rawText: string,
+  defaultLanguage = 'auto',
+  fallbackMoods: MoodTag[] = ['chill'],
+): TrackItem[] {
+  const lines = rawText
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => l.length > 0 && !l.startsWith('#'));
+
+  const seenVideoIds = new Set<string>();
+  const results: TrackItem[] = [];
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    let candidateUrl = '';
+    let customTitle = '';
+    let customArtist = '';
+
+    if (line.includes('|')) {
+      const parts = line
+        .split('|')
+        .map((p) => p.trim())
+        .filter(Boolean);
+      const explicitUrlIdx = parts.findIndex(
+        (p) => /(?:youtube\.com|youtu\.be)/i.test(p) && Boolean(extractYouTubeVideoId(p)),
+      );
+      const urlIdx =
+        explicitUrlIdx !== -1
+          ? explicitUrlIdx
+          : parts.findIndex((p) => Boolean(extractYouTubeVideoId(p)));
+      if (urlIdx !== -1) {
+        candidateUrl = parts[urlIdx];
+        const metaParts = parts.filter((_, idx) => idx !== urlIdx);
+        customTitle = metaParts[0] ?? '';
+        customArtist = metaParts[1] ?? '';
+      }
+    } else {
+      const urlMatch = line.match(
+        /(https?:\/\/[^\s,]+|(?:www\.|music\.)?youtube\.com\/[^\s,]+|youtu\.be\/[^\s,]+)/i,
+      );
+      if (urlMatch?.[1]) {
+        candidateUrl = urlMatch[1];
+        const prefix = line
+          .slice(0, urlMatch.index ?? 0)
+          .replace(/[-–—,:]+$/g, '')
+          .trim();
+        if (prefix) {
+          const dashSplit = prefix.split(/\s+-\s+/);
+          customTitle = dashSplit[0]?.trim() ?? '';
+          customArtist = dashSplit[1]?.trim() ?? '';
+        }
+      } else {
+        candidateUrl = line.split(/[\s,]+/)[0] ?? '';
+      }
+    }
+
+    const videoId = extractYouTubeVideoId(candidateUrl);
+    if (!videoId || seenVideoIds.has(videoId)) continue;
+    seenVideoIds.add(videoId);
+
+    const title = clampString(customTitle || `YouTube Track (${videoId})`, 180);
+    const artist = clampString(customArtist || 'YouTube Music', 120);
+    const language = inferTrackLanguage(
+      title,
+      artist,
+      defaultLanguage === 'auto' ? undefined : defaultLanguage,
+    );
+    const moods = inferTrackMoods(title, artist, fallbackMoods);
+
+    results.push({
+      id: `bulk-${videoId}-${i}`,
+      videoId,
+      title,
+      artist,
+      durationSec: 225,
+      durationLabel: '3:45',
+      thumbnail: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+      language,
+      moods,
+    });
+  }
+
+  return results;
+}
+
+/**
+ * Normalizes fetched or pasted tracks for review & deduplication before batch import to Firestore.
+ */
+export function prepareBulkImportTracks(
+  incomingTracks: TrackItem[],
+  existingThemeSongs: Array<{ videoId: string }>,
+  languageMode: string,
+  selectedMoods: MoodTag[],
+  useAutoMoods: boolean,
+): BulkImportDraftTrack[] {
+  const existingVideoIds = new Set(existingThemeSongs.map((s) => s.videoId));
+  const seenIncoming = new Set<string>();
+  const drafts: BulkImportDraftTrack[] = [];
+
+  for (let i = 0; i < incomingTracks.length; i++) {
+    const t = incomingTracks[i];
+    const videoId = extractYouTubeVideoId(t.videoId);
+    if (!videoId || seenIncoming.has(videoId)) continue;
+    seenIncoming.add(videoId);
+
+    const isDuplicate = existingVideoIds.has(videoId);
+    const title = clampString(t.title || `Track ${i + 1}`, 180);
+    const artist = clampString(t.artist || 'YouTube Music', 120);
+    const language =
+      languageMode && languageMode !== 'auto'
+        ? clampString(languageMode, 40)
+        : clampString(t.language || inferTrackLanguage(title, artist), 40);
+
+    const fallbackMoods = selectedMoods.length > 0 ? selectedMoods : (['chill'] as MoodTag[]);
+    const moods = useAutoMoods
+      ? Array.from(
+          new Set<MoodTag>(
+            t.moods && t.moods.length > 0
+              ? t.moods.filter((m): m is MoodTag => VALID_MOODS.includes(m))
+              : inferTrackMoods(title, artist, fallbackMoods),
+          ),
+        ).slice(0, 7)
+      : fallbackMoods.slice(0, 7);
+
+    const dur = parseDurationInput(t.durationLabel || t.durationSec);
+
+    drafts.push({
+      tempId: `${videoId}-${i}`,
+      videoId,
+      title,
+      artist,
+      durationSec: dur.durationSec,
+      durationLabel: dur.durationLabel,
+      thumbnail: clampString(t.thumbnail || `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`, 500),
+      language: language.length >= 2 ? language : 'Hindi',
+      moods: moods.length > 0 ? moods : ['chill'],
+      selected: !isDuplicate,
+      isDuplicate,
+    });
+  }
+
+  return drafts;
+}
+
 export function buildDefaultSeedThemes(
   builtInThemes: ThemeConfig[],
   adminUid: string,
@@ -431,8 +590,7 @@ export function buildDefaultSeedThemes(
 
 /**
  * Merges live Firestore themes & songs into the playable public ThemeConfig list.
- * - If Firestore has synced themes, Firestore is the authoritative source (blocked themes & songs are excluded!).
- * - Before first Firestore seed (0 themes in Firestore), falls back gracefully to built-in themes.
+ * Songs NEVER fall back to embedded playlists — only active Firestore songs are playable.
  */
 export function mergePublicCatalog(
   builtInThemes: ThemeConfig[],
@@ -442,11 +600,6 @@ export function mergePublicCatalog(
   themes: ThemeConfig[];
   isFirebaseBacked: boolean;
 } {
-  if (firestoreThemes.length === 0) {
-    return { themes: builtInThemes, isFirebaseBacked: false };
-  }
-
-  const builtInById = new Map(builtInThemes.map((t) => [t.id, t]));
   const songsByTheme = new Map<string, TrackItem[]>();
 
   const activeSongs = [...firestoreSongs]
@@ -459,6 +612,19 @@ export function mergePublicCatalog(
     songsByTheme.set(song.themeId, list);
   }
 
+  if (firestoreThemes.length === 0) {
+    return {
+      themes: builtInThemes.map((t) => ({
+        ...t,
+        playlistBuckets: undefined,
+        seedTracks: songsByTheme.get(t.id) ?? [],
+      })),
+      isFirebaseBacked: false,
+    };
+  }
+
+  const builtInById = new Map(builtInThemes.map((t) => [t.id, t]));
+
   const activeThemes = [...firestoreThemes]
     .filter((t) => !t.isBlocked)
     .sort((a, b) => a.sortOrder - b.sortOrder);
@@ -470,7 +636,10 @@ export function mergePublicCatalog(
   });
 
   return {
-    themes: mergedThemes.length > 0 ? mergedThemes : builtInThemes,
+    themes:
+      mergedThemes.length > 0
+        ? mergedThemes
+        : builtInThemes.map((t) => ({ ...t, playlistBuckets: undefined, seedTracks: [] })),
     isFirebaseBacked: true,
   };
 }

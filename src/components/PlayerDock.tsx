@@ -55,14 +55,22 @@ export function PlayerDock({
   const [thumbFailed, setThumbFailed] = useState(false);
 
   const currentTrack = tracks[currentIndex] ?? tracks[0];
+  const hasTrack = Boolean(currentTrack);
   const t = getUiStrings(uiLocale);
 
   useEffect(() => {
     setThumbFailed(false);
   }, [currentTrack?.id, currentTrack?.videoId]);
   const { palette } = theme;
-  const effectiveDuration = durationSec > 0 ? durationSec : currentTrack?.durationSec || 210;
-  const progressPct = Math.min(100, Math.max(0, (currentSec / effectiveDuration) * 100));
+  const effectiveDuration = hasTrack
+    ? durationSec > 0
+      ? durationSec
+      : currentTrack?.durationSec || 210
+    : 0;
+  const progressPct =
+    hasTrack && effectiveDuration > 0
+      ? Math.min(100, Math.max(0, (currentSec / effectiveDuration) * 100))
+      : 0;
 
   const thumbUrl =
     currentTrack?.thumbnail ||
@@ -139,7 +147,7 @@ export function PlayerDock({
               >
                 <h2
                   className="text-xs sm:text-sm font-semibold truncate leading-snug"
-                  style={{ color: palette.textPrimary }}
+                  style={{ color: hasTrack ? palette.textPrimary : palette.textMuted }}
                   data-testid="current-track-title"
                 >
                   {currentTrack?.title ?? t.noTracksLoaded}
@@ -153,16 +161,17 @@ export function PlayerDock({
                 className="text-[10px] font-mono-tabular shrink-0 leading-none"
                 style={{ color: palette.textMuted }}
               >
-                {formatDurationSeconds(currentSec)}
+                {formatDurationSeconds(hasTrack ? currentSec : 0)}
               </span>
               <input
                 type="range"
                 aria-label={t.seekTrack}
+                disabled={!hasTrack}
                 min={0}
                 max={Math.max(1, Math.floor(effectiveDuration))}
-                value={Math.min(Math.floor(currentSec), Math.floor(effectiveDuration))}
+                value={hasTrack ? Math.min(Math.floor(currentSec), Math.floor(effectiveDuration)) : 0}
                 onChange={(e) => onSeek(Number(e.target.value))}
-                className="w-full h-1 rounded-full appearance-none cursor-pointer"
+                className="w-full h-1 rounded-full appearance-none cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
                 style={{
                   accentColor: palette.accent,
                   background: `linear-gradient(to right, ${palette.accent} ${progressPct}%, rgba(255,255,255,0.16) ${progressPct}%)`,
@@ -183,8 +192,9 @@ export function PlayerDock({
           <button
             type="button"
             onClick={onPrev}
+            disabled={!hasTrack}
             aria-label={t.previousSong}
-            className="p-1.5 sm:p-2 rounded-full transition-colors cursor-pointer hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2"
+            className="p-1.5 sm:p-2 rounded-full transition-colors cursor-pointer hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 disabled:opacity-35 disabled:cursor-not-allowed"
             style={{ color: palette.textPrimary }}
           >
             <SkipBack className="w-3.5 h-3.5 sm:w-4 sm:h-4" aria-hidden="true" />
@@ -193,14 +203,15 @@ export function PlayerDock({
           <button
             type="button"
             onClick={onTogglePlay}
+            disabled={!hasTrack}
             aria-label={isPlaying ? t.pauseRadio : t.playRadio}
-            className="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center transition-all duration-300 active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 shadow-md"
+            className="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center transition-all duration-300 active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 shadow-md disabled:opacity-40 disabled:cursor-not-allowed"
             style={{
               backgroundColor: palette.accent,
               color: palette.accentText,
             }}
           >
-            {isPlaying ? (
+            {isPlaying && hasTrack ? (
               <Pause className="w-4 h-4 fill-current" aria-hidden="true" />
             ) : (
               <Play className="w-4 h-4 fill-current ml-0.5" aria-hidden="true" />
@@ -210,8 +221,9 @@ export function PlayerDock({
           <button
             type="button"
             onClick={onNext}
+            disabled={!hasTrack}
             aria-label={t.nextSong}
-            className="p-1.5 sm:p-2 rounded-full transition-colors cursor-pointer hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2"
+            className="p-1.5 sm:p-2 rounded-full transition-colors cursor-pointer hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 disabled:opacity-35 disabled:cursor-not-allowed"
             style={{ color: palette.textPrimary }}
           >
             <SkipForward className="w-3.5 h-3.5 sm:w-4 sm:h-4" aria-hidden="true" />

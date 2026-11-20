@@ -8,7 +8,9 @@ import {
   extractBuiltInSongsForTheme,
   extractYouTubeVideoId,
   mergePublicCatalog,
+  parseBulkPlaylistText,
   parseDurationInput,
+  prepareBulkImportTracks,
   slugifyThemeId,
 } from './firebaseCatalog';
 
@@ -30,19 +32,18 @@ test('slugifyThemeId and parseDurationInput normalize inputs cleanly', () => {
   assert.deepEqual(parseDurationInput(185), { durationSec: 185, durationLabel: '3:05' });
 });
 
-test('buildDefaultSeedThemes & extractBuiltInSongsForTheme cover all 7 existing stations', () => {
+test('built-in themes have zero embedded songs and buildDefaultSeedThemes covers all 7 stations', () => {
   const themes = buildDefaultSeedThemes(THEMES, 'owner_uid');
   assert.equal(themes.length, 7);
-  const allSongs = THEMES.flatMap((t) => extractBuiltInSongsForTheme(t, 'owner_uid'));
-  assert.ok(allSongs.length >= 25, `Expected at least 25 built-in songs, got ${allSongs.length}`);
-  for (const song of allSongs) {
-    assert.ok(song.language.length >= 2);
-    assert.ok(song.moods.length >= 1);
-    assert.equal(song.isBlocked, false);
+  for (const t of THEMES) {
+    assert.equal(t.seedTracks.length, 0, `Theme ${t.id} should not contain embedded songs`);
+    assert.equal(t.defaultPlaylistUrl, '');
   }
+  const allSongs = THEMES.flatMap((t) => extractBuiltInSongsForTheme(t, 'owner_uid'));
+  assert.equal(allSongs.length, 0);
 });
 
-test('mergePublicCatalog excludes blocked themes and blocked songs while keeping custom themes playable', () => {
+test('mergePublicCatalog excludes blocked themes and blocked songs and never falls back to embedded tracks', () => {
   const fsThemes: FirestoreThemeDoc[] = [
     {
       id: 'raju-mistri',
@@ -127,6 +128,54 @@ test('mergePublicCatalog excludes blocked themes and blocked songs while keeping
   assert.equal(merged.themes[0].id, 'raju-mistri');
   assert.equal(merged.themes[0].seedTracks.length, 1);
   assert.equal(merged.themes[0].seedTracks[0].title, 'Allowed Song');
+
+  // Empty Firestore catalog yields 0 playable tracks across all stations
+  const emptyMerged = mergePublicCatalog(THEMES, [], []);
+  assert.equal(emptyMerged.isFirebaseBacked, false);
+  assert.ok(emptyMerged.themes.every((t) => t.seedTracks.length === 0));
+});
+
+test('parseBulkPlaylistText & prepareBulkImportTracks parse mixed links and flag duplicates', () => {
+  const input = [
+    'Kesariya | Arijit Singh | https://music.youtube.com/watch?v=BddP6PYo2gs',
+    'https://youtu.be/VNs_cCtdbPc',
+    'https://www.youtube.com/watch?v=VNs_cCtdbPc', // duplicate within paste
+    'not a valid line',
+  ].join('\n');
+
+  const parsed = parseBulkPlaylistText(input, 'Hindi', ['chill']);
+  assert.equal(parsed.length, 2);
+  assert.equal(parsed[0].videoId, 'BddP6PYo2gs');
+  assert.equal(parsed[0].title, 'Kesariya');
+  assert.equal(parsed[0].artist, 'Arijit Singh');
+  assert.equal(parsed[1].videoId, 'VNs_cCtdbPc');
+
+  const existing: FirestoreSongDoc[] = [
+    {
+      id: 'existing-1',
+      themeId: 'raju-mistri',
+      videoId: 'VNs_cCtdbPc',
+      title: 'Brown Munde',
+      artist: 'AP Dhillon',
+      language: 'Punjabi',
+      moods: ['desi-hustle'],
+      durationSec: 254,
+      durationLabel: '4:14',
+      thumbnail: '',
+      isBlocked: false,
+      sortOrder: 0,
+      createdBy: 'uid1',
+    },
+  ];
+
+  const prepared = prepareBulkImportTracks(parsed, existing, 'Hindi', ['focus'], false);
+  assert.equal(prepared.length, 2);
+  assert.equal(prepared[0].isDuplicate, false);
+  assert.equal(prepared[0].selected, true);
+  assert.equal(prepared[0].language, 'Hindi');
+  assert.deepEqual(prepared[0].moods, ['focus']);
+  assert.equal(prepared[1].isDuplicate, true);
+  assert.equal(prepared[1].selected, false);
 });
 
 test('aggregateActivePresence counts only active sessions within TTL window per theme', () => {

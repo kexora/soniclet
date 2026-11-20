@@ -333,6 +333,56 @@ async function startServer() {
     }
   });
 
+  app.post('/api/youtube/oembed-batch', async (req, res) => {
+    const body = req.body as { videoIds?: unknown };
+    const rawIds = Array.isArray(body?.videoIds) ? body.videoIds : [];
+    const uniqueIds = Array.from(
+      new Set(
+        rawIds
+          .map((id) => String(id ?? '').trim())
+          .filter((id) => /^[a-zA-Z0-9_-]{6,32}$/.test(id)),
+      ),
+    ).slice(0, 40);
+
+    if (uniqueIds.length === 0) {
+      res.json({ items: {} });
+      return;
+    }
+
+    const items: Record<string, { title: string; artist: string; thumbnail: string }> = {};
+    const concurrency = 6;
+    for (let i = 0; i < uniqueIds.length; i += concurrency) {
+      const batch = uniqueIds.slice(i, i + concurrency);
+      await Promise.all(
+        batch.map(async (videoId) => {
+          try {
+            const url = `https://www.youtube.com/oembed?url=${encodeURIComponent(
+              `https://www.youtube.com/watch?v=${videoId}`,
+            )}&format=json`;
+            const oRes = await fetchWithTimeout(url, 4500);
+            if (!oRes.ok) return;
+            const data = (await oRes.json()) as {
+              title?: string;
+              author_name?: string;
+              thumbnail_url?: string;
+            };
+            if (data.title) {
+              items[videoId] = {
+                title: data.title.trim(),
+                artist: (data.author_name ?? 'YouTube Music').replace(/ - Topic$/, '').trim(),
+                thumbnail: data.thumbnail_url || `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+              };
+            }
+          } catch {
+            // Skip unreachable oEmbed entry gracefully
+          }
+        }),
+      );
+    }
+
+    res.json({ items });
+  });
+
   // Per-page playlist configuration (all themes + separate Language x Mood slots)
   app.get('/api/pages/playlists', async (_req, res) => {
     const pages = await readAllPagePlaylistConfigs();

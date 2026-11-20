@@ -1,5 +1,4 @@
 import type { ThemeConfig } from '../../types/radio';
-import { RAJU_MISTRI_PLAYLIST_BUCKETS, RAJU_MISTRI_SEED_TRACKS } from './playlists';
 
 export const rajuMistriConfig: ThemeConfig = {
   id: 'raju-mistri',
@@ -16,8 +15,8 @@ export const rajuMistriConfig: ThemeConfig = {
   sfxEnglishLabel: 'HAMMER TAP',
   moods: ['desi-hustle', 'high-energy'],
   bestTimePeriod: 'workday',
-  defaultPlaylistUrl: RAJU_MISTRI_PLAYLIST_BUCKETS[0].playlistUrl,
-  defaultPlaylistId: RAJU_MISTRI_PLAYLIST_BUCKETS[0].playlistId,
+  defaultPlaylistUrl: '',
+  defaultPlaylistId: '',
   palette: {
     bg: '#1A1109',
     bgGradient: 'radial-gradient(circle at 50% 25%, rgba(251, 146, 60, 0.16), transparent 62%)',
@@ -30,6 +29,5 @@ export const rajuMistriConfig: ThemeConfig = {
     accentText: '#2A1203',
     heroShadow: '#EA580C',
   },
-  playlistBuckets: RAJU_MISTRI_PLAYLIST_BUCKETS,
-  seedTracks: RAJU_MISTRI_SEED_TRACKS,
+  seedTracks: [],
 };

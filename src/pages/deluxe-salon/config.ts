@@ -1,5 +1,4 @@
 import type { ThemeConfig } from '../../types/radio';
-import { DELUXE_SALON_PLAYLIST_BUCKETS, DELUXE_SALON_SEED_TRACKS } from './playlists';
 
 export const deluxeSalonConfig: ThemeConfig = {
   id: 'deluxe-salon',
@@ -16,8 +15,8 @@ export const deluxeSalonConfig: ThemeConfig = {
   sfxEnglishLabel: 'SNIP & SPRAY',
   moods: ['chill', 'nostalgia'],
   bestTimePeriod: 'evening',
-  defaultPlaylistUrl: DELUXE_SALON_PLAYLIST_BUCKETS[0].playlistUrl,
-  defaultPlaylistId: DELUXE_SALON_PLAYLIST_BUCKETS[0].playlistId,
+  defaultPlaylistUrl: '',
+  defaultPlaylistId: '',
   palette: {
     bg: '#0E1418',
     bgGradient: 'radial-gradient(circle at 50% 25%, rgba(56, 189, 248, 0.14), transparent 62%)',
@@ -30,6 +29,5 @@ export const deluxeSalonConfig: ThemeConfig = {
     accentText: '#082F49',
     heroShadow: '#0284C7',
   },
-  playlistBuckets: DELUXE_SALON_PLAYLIST_BUCKETS,
-  seedTracks: DELUXE_SALON_SEED_TRACKS,
+  seedTracks: [],
 };

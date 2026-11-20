@@ -1,5 +1,4 @@
 import type { ThemeConfig } from '../../types/radio';
-import { PAPA_KE_GAANE_PLAYLIST_BUCKETS, PAPA_KE_GAANE_SEED_TRACKS } from './playlists';
 
 export const papaKeGaaneConfig: ThemeConfig = {
   id: 'papa-ke-gaane',
@@ -16,8 +15,8 @@ export const papaKeGaaneConfig: ThemeConfig = {
   sfxEnglishLabel: 'RADIO STATIC',
   moods: ['nostalgia', 'morning'],
   bestTimePeriod: 'morning',
-  defaultPlaylistUrl: PAPA_KE_GAANE_PLAYLIST_BUCKETS[0].playlistUrl,
-  defaultPlaylistId: PAPA_KE_GAANE_PLAYLIST_BUCKETS[0].playlistId,
+  defaultPlaylistUrl: '',
+  defaultPlaylistId: '',
   palette: {
     bg: '#16130E',
     bgGradient: 'radial-gradient(circle at 50% 25%, rgba(234, 179, 8, 0.14), transparent 62%)',
@@ -30,6 +29,5 @@ export const papaKeGaaneConfig: ThemeConfig = {
     accentText: '#261D04',
     heroShadow: '#B45309',
   },
-  playlistBuckets: PAPA_KE_GAANE_PLAYLIST_BUCKETS,
-  seedTracks: PAPA_KE_GAANE_SEED_TRACKS,
+  seedTracks: [],
 };

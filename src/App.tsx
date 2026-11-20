@@ -42,7 +42,6 @@ import {
 import {
   buildPlaylistOverrideMap,
   clearLocalPagePlaylistConfig,
-  loadLocalPagePlaylistConfig,
   resolveThemeEffectivePlaylist,
   saveLocalPagePlaylistConfig,
 } from './utils/pagePlaylists';
@@ -95,14 +94,7 @@ function loadStoredPreferences(): UserPreferences {
 }
 
 function loadInitialPageConfigs(): Partial<Record<ThemeId, ThemePagePlaylistConfig>> {
-  const result: Partial<Record<ThemeId, ThemePagePlaylistConfig>> = {};
-  for (const theme of THEMES) {
-    const cfg = loadLocalPagePlaylistConfig(theme.id);
-    if (Object.keys(cfg.slots).length > 0) {
-      result[theme.id] = cfg;
-    }
-  }
-  return result;
+  return {};
 }
 
 function resolveInitialBootState(): {
@@ -261,6 +253,12 @@ export default function App() {
   const effectiveMood = filteredResult.effectiveMood;
   const currentTrack = tracks[currentTrackIndex] ?? tracks[0];
 
+  useEffect(() => {
+    if (tracks.length === 0 && isPlaying) {
+      setIsPlaying(false);
+    }
+  }, [tracks.length, isPlaying]);
+
   // Dynamic Firebase Firestore live listener presence across all themes
   const presence = useThemePresence(activeTheme.id, {
     isPlaying: isPlaying && !isAdminRoute,
@@ -411,11 +409,11 @@ export default function App() {
     return () => window.removeEventListener('popstate', handlePopState);
   }, [userSession, persistSessionForTheme, catalogThemes]);
 
-  // Load saved per-page playlist configs & health from server on mount (gracefully skipped on static GitHub Pages)
+  // Check backend API availability for playlist metadata fetching (songs strictly come from Firestore)
   const hasLiveBackendRef = useRef(false);
   useEffect(() => {
     let active = true;
-    async function loadServerState() {
+    async function loadServerHealth() {
       try {
         const healthRes = await fetch(`${API_BASE}/api/health`, {
           headers: { Accept: 'application/json' },
@@ -424,30 +422,11 @@ export default function App() {
         hasLiveBackendRef.current = true;
         const h = (await healthRes.json()) as { hasYouTubeApiKey?: boolean };
         setHasApiKeyOnServer(Boolean(h.hasYouTubeApiKey));
-
-        const pagesRes = await fetch(`${API_BASE}/api/pages/playlists`, {
-          headers: { Accept: 'application/json' },
-        });
-        if (!active || !isJsonResponse(pagesRes)) return;
-        const data = (await pagesRes.json()) as {
-          pages?: Partial<Record<ThemeId, ThemePagePlaylistConfig>>;
-        };
-        if (data.pages && Object.keys(data.pages).length > 0) {
-          setPagePlaylistConfigs((prev) => {
-            const merged = { ...prev };
-            for (const [id, cfg] of Object.entries(data.pages ?? {})) {
-              if (!cfg) continue;
-              merged[id as ThemeId] = cfg;
-              saveLocalPagePlaylistConfig(cfg);
-            }
-            return merged;
-          });
-        }
       } catch {
-        // Static host or offline — localStorage + bundled station playlists work seamlessly
+        // Static host or offline — Firestore catalog continues working directly
       }
     }
-    void loadServerState();
+    void loadServerHealth();
     return () => {
       active = false;
     };

@@ -1,5 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { Music2, X } from 'lucide-react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { Globe2, Layers, Music2, X } from 'lucide-react';
 import { MOOD_LABELS } from '../../data/themes';
 import type { FirestoreSongDoc, FirestoreThemeDoc, SongFormInput } from '../../types/firebase';
 import type { MoodTag } from '../../types/radio';
@@ -9,6 +9,7 @@ import {
   parseDurationInput,
   VALID_MOODS,
 } from '../../utils/firebaseCatalog';
+import { ModernSelect, type ModernSelectOption } from './ModernSelect';
 
 interface AdminSongModalProps {
   open: boolean;
@@ -76,6 +77,26 @@ export function AdminSongModal({
     }
   }, [open, editingSong, themes, defaultThemeId, defaultSortOrder]);
 
+  const themeOptions: Array<ModernSelectOption<string>> = useMemo(
+    () =>
+      themes.map((t) => ({
+        value: t.id,
+        label: t.name,
+        sublabel: t.hindiTitle,
+        badge: t.isBlocked ? 'Blocked' : undefined,
+        accentColor: t.accentColor,
+      })),
+    [themes],
+  );
+
+  const languageOptions: Array<ModernSelectOption<string>> = useMemo(
+    () => [
+      ...COMMON_LANGUAGES.map((lang) => ({ value: lang, label: lang })),
+      { value: '__custom__', label: 'Other / Custom...' },
+    ],
+    [],
+  );
+
   if (!open) return null;
 
   const extractedVideoId = extractYouTubeVideoId(urlOrId);
@@ -98,7 +119,7 @@ export function AdminSongModal({
       return;
     }
     if (!themeId) {
-      setError('Please select a theme first (sync built-in themes if none exist yet).');
+      setError('Please select a theme first (sync default themes if none exist yet).');
       return;
     }
     if (!effectiveLanguage || effectiveLanguage.length < 2) {
@@ -136,32 +157,36 @@ export function AdminSongModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-black/75 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-label={editingSong ? 'Edit song' : 'Add new song'}
     >
-      <div className="w-full max-w-2xl max-h-[90dvh] overflow-y-auto rounded-2xl border border-white/12 bg-[#14110f] text-stone-100">
-        <div className="sticky top-0 z-10 flex items-center justify-between px-6 py-4 border-b border-white/10 bg-[#14110f]">
-          <div>
-            <h2 className="text-base font-bold text-white">
+      <div className="w-full sm:max-w-2xl max-h-[92dvh] sm:max-h-[90dvh] flex flex-col rounded-t-3xl sm:rounded-2xl border-t sm:border border-white/14 bg-[#14110f] text-stone-100 overflow-hidden shadow-2xl">
+        <div className="sm:hidden pt-2.5 flex justify-center shrink-0">
+          <div className="w-10 h-1 rounded-full bg-white/20" aria-hidden="true" />
+        </div>
+
+        <div className="shrink-0 flex items-center justify-between gap-3 px-4 sm:px-6 py-3.5 sm:py-4 border-b border-white/10 bg-[#14110f]">
+          <div className="min-w-0">
+            <h2 className="text-base font-bold text-white truncate">
               {editingSong ? 'Edit Song Metadata' : 'Add Song to Firebase Catalog'}
             </h2>
-            <p className="text-xs text-stone-400">
-              Assign station theme, language, and moods so public listeners can filter &amp; play it immediately.
+            <p className="text-xs text-stone-400 truncate">
+              Assign station theme, language, and moods for instant live playback.
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="p-2 rounded-lg text-stone-400 hover:text-white hover:bg-white/5 cursor-pointer"
+            className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl text-stone-400 hover:text-white hover:bg-white/5 cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-5">
+        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5 overscroll-contain">
           {error && (
             <div className="rounded-xl border border-rose-500/35 bg-rose-500/10 px-4 py-3 text-xs text-rose-200">
               {error}
@@ -169,8 +194,8 @@ export function AdminSongModal({
           )}
 
           {/* YouTube URL / Video ID with live preview */}
-          <div className="flex flex-col sm:flex-row gap-4 items-start">
-            <div className="w-28 h-16 rounded-xl overflow-hidden border border-white/10 bg-stone-900 shrink-0 flex items-center justify-center">
+          <div className="flex flex-col sm:flex-row gap-3.5 items-start">
+            <div className="w-full sm:w-28 h-28 sm:h-16 rounded-xl overflow-hidden border border-white/10 bg-stone-900 shrink-0 flex items-center justify-center">
               {extractedVideoId ? (
                 <img
                   src={`https://i.ytimg.com/vi/${extractedVideoId}/hqdefault.jpg`}
@@ -191,7 +216,7 @@ export function AdminSongModal({
                 value={urlOrId}
                 onChange={(e) => setUrlOrId(e.target.value)}
                 placeholder="https://www.youtube.com/watch?v=... or 11-char ID"
-                className="w-full px-3 py-2.5 rounded-xl bg-white/[0.04] border border-white/12 text-sm font-mono-tabular text-white focus:outline-none focus:border-amber-500"
+                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/12 text-sm font-mono-tabular text-white focus:outline-none focus:border-amber-500"
               />
               {extractedVideoId && (
                 <span className="block text-[11px] text-emerald-400 font-mono-tabular">
@@ -210,8 +235,8 @@ export function AdminSongModal({
                 maxLength={180}
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="e.g. Brown Munde"
-                className="w-full px-3 py-2.5 rounded-xl bg-white/[0.04] border border-white/12 text-sm text-white focus:outline-none focus:border-amber-500"
+                placeholder="e.g. Kesariya"
+                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/12 text-sm text-white focus:outline-none focus:border-amber-500"
               />
             </label>
 
@@ -223,43 +248,36 @@ export function AdminSongModal({
                 maxLength={120}
                 value={artist}
                 onChange={(e) => setArtist(e.target.value)}
-                placeholder="e.g. AP Dhillon, Gurinder Gill"
-                className="w-full px-3 py-2.5 rounded-xl bg-white/[0.04] border border-white/12 text-sm text-white focus:outline-none focus:border-amber-500"
+                placeholder="e.g. Arijit Singh"
+                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/12 text-sm text-white focus:outline-none focus:border-amber-500"
               />
             </label>
 
-            <label className="space-y-1.5 text-xs">
-              <span className="text-stone-300 font-medium">Station Theme *</span>
-              <select
-                required
+            <div className="space-y-1.5 text-xs">
+              <span className="text-stone-300 font-medium block">Station Theme *</span>
+              <ModernSelect
                 value={themeId}
-                onChange={(e) => setThemeId(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-xl bg-[#1c1816] border border-white/12 text-sm text-white focus:outline-none focus:border-amber-500"
-              >
-                {themes.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name} ({t.hindiTitle}){t.isBlocked ? ' [Blocked]' : ''}
-                  </option>
-                ))}
-              </select>
-            </label>
+                options={themeOptions}
+                onChange={setThemeId}
+                ariaLabel="Station Theme"
+                sheetTitle="Select Station Theme"
+                placeholder="Choose theme..."
+                icon={<Layers className="w-4 h-4" />}
+              />
+            </div>
 
             <div className="grid grid-cols-2 gap-3">
-              <label className="space-y-1.5 text-xs">
-                <span className="text-stone-300 font-medium">Language *</span>
-                <select
+              <div className="space-y-1.5 text-xs">
+                <span className="text-stone-300 font-medium block">Language *</span>
+                <ModernSelect
                   value={language}
-                  onChange={(e) => setLanguage(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl bg-[#1c1816] border border-white/12 text-sm text-white focus:outline-none focus:border-amber-500"
-                >
-                  {COMMON_LANGUAGES.map((lang) => (
-                    <option key={lang} value={lang}>
-                      {lang}
-                    </option>
-                  ))}
-                  <option value="__custom__">Other...</option>
-                </select>
-              </label>
+                  options={languageOptions}
+                  onChange={setLanguage}
+                  ariaLabel="Song Language"
+                  sheetTitle="Select Language"
+                  icon={<Globe2 className="w-4 h-4" />}
+                />
+              </div>
 
               <label className="space-y-1.5 text-xs">
                 <span className="text-stone-300 font-medium">Duration (mm:ss)</span>
@@ -269,7 +287,7 @@ export function AdminSongModal({
                   value={durationLabel}
                   onChange={(e) => setDurationLabel(e.target.value)}
                   placeholder="4:14"
-                  className="w-full px-3 py-2.5 rounded-xl bg-white/[0.04] border border-white/12 text-sm font-mono-tabular text-white focus:outline-none focus:border-amber-500"
+                  className="w-full min-h-[44px] px-3 py-2.5 rounded-xl bg-white/[0.04] border border-white/12 text-sm font-mono-tabular text-white focus:outline-none focus:border-amber-500"
                 />
               </label>
             </div>
@@ -285,7 +303,7 @@ export function AdminSongModal({
                 value={customLanguage}
                 onChange={(e) => setCustomLanguage(e.target.value)}
                 placeholder="e.g. Gujarati, Rajasthani, Bengali"
-                className="w-full px-3 py-2.5 rounded-xl bg-white/[0.04] border border-white/12 text-sm text-white focus:outline-none focus:border-amber-500"
+                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/12 text-sm text-white focus:outline-none focus:border-amber-500"
               />
             </label>
           )}
@@ -302,7 +320,7 @@ export function AdminSongModal({
                     key={mood}
                     type="button"
                     onClick={() => toggleMood(mood)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
+                    className={`min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors cursor-pointer ${
                       active
                         ? 'bg-amber-500/20 border-amber-500 text-amber-300'
                         : 'bg-white/[0.03] border-white/10 text-stone-400 hover:text-white'
@@ -315,29 +333,32 @@ export function AdminSongModal({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-white/10">
-            <label className="inline-flex items-center gap-2.5 text-xs text-stone-300 cursor-pointer">
+          <div
+            className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-3 border-t border-white/10"
+            style={{ paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))' }}
+          >
+            <label className="inline-flex items-center gap-2.5 text-xs text-stone-300 cursor-pointer min-h-[40px]">
               <input
                 type="checkbox"
                 checked={isBlocked}
                 onChange={(e) => setIsBlocked(e.target.checked)}
                 className="w-4 h-4 accent-rose-500 rounded"
               />
-              <span>Block song (prevent playback for all public users)</span>
+              <span>Block song (hide from all public listeners)</span>
             </label>
 
             <div className="flex items-center gap-2.5">
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2 rounded-xl border border-white/12 text-xs font-medium text-stone-300 hover:bg-white/5 cursor-pointer"
+                className="flex-1 sm:flex-none min-h-[44px] px-4 py-2 rounded-xl border border-white/12 text-xs font-medium text-stone-300 hover:bg-white/5 cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={saving}
-                className="px-5 py-2 rounded-xl bg-amber-500 text-stone-950 text-xs font-semibold hover:bg-amber-400 transition-colors cursor-pointer disabled:opacity-50"
+                className="flex-1 sm:flex-none min-h-[44px] px-5 py-2 rounded-xl bg-amber-500 text-stone-950 text-xs font-semibold hover:bg-amber-400 transition-colors cursor-pointer disabled:opacity-50"
               >
                 {saving ? 'Saving...' : editingSong ? 'Save Song Changes' : 'Add Song'}
               </button>
