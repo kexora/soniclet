@@ -1,0 +1,6 @@
+{
+  "name": "Desi Radio — Multi-Theme YT Music Player",
+  "description": "Multi-theme continuous YouTube Music playlist radio with smart preference-based theme switching, custom playlist syncing, and ad-minimal playback.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

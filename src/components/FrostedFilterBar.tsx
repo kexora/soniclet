@@ -1,0 +1,490 @@
+import { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { ArrowRight, Check, ChevronDown } from 'lucide-react';
+import { MOOD_LABELS } from '../data/themes';
+import type {
+  MoodTag,
+  ThemeConfig,
+  ThemeId,
+  ThemePlaylistOverride,
+  UserPreferences,
+} from '../types/radio';
+import { acquireScrollLock } from '../utils/scrollLock';
+import { findBestThemeForMood } from '../utils/themeEngine';
+import { ThemeIcon } from './ThemeIcon';
+
+interface FrostedFilterBarProps {
+  activeTheme: ThemeConfig;
+  allThemes: ThemeConfig[];
+  overrides: Partial<Record<ThemeId, ThemePlaylistOverride>>;
+  preferences: UserPreferences;
+  availableLanguages: Array<{ language: string; count: number }>;
+  availableThemeMoods: Array<{ mood: MoodTag; count: number }>;
+  selectedLanguage: string | 'all';
+  selectedMood: MoodTag | 'all';
+  totalTrackCount: number;
+  inTopBar?: boolean;
+  onSelectLanguage: (lang: string | 'all') => void;
+  onSelectMood: (mood: MoodTag | 'all') => void;
+}
+
+function LanguageVectorIcon({ className = 'w-3.5 h-3.5' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+      <circle cx="12" cy="12" r="8.5" stroke="currentColor" strokeWidth="1.75" />
+      <ellipse cx="12" cy="12" rx="3.8" ry="8.5" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M4 9.5H20M4 14.5H20" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function MoodVectorIcon({ className = 'w-3.5 h-3.5' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+      <path
+        d="M4 13.5C6.5 8 9.5 8 12 13.5C14.5 19 17.5 19 20 13.5"
+        stroke="currentColor"
+        strokeWidth="1.85"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="8" cy="6.5" r="1.4" fill="currentColor" />
+      <circle cx="16.5" cy="7.5" r="1.4" fill="currentColor" />
+    </svg>
+  );
+}
+
+export function FrostedFilterBar({
+  activeTheme,
+  allThemes,
+  overrides,
+  preferences,
+  availableLanguages,
+  availableThemeMoods,
+  selectedLanguage,
+  selectedMood,
+  totalTrackCount,
+  inTopBar = false,
+  onSelectLanguage,
+  onSelectMood,
+}: FrostedFilterBarProps) {
+  const [openMenu, setOpenMenu] = useState<'language' | 'mood' | null>(null);
+  const barRef = useRef<HTMLDivElement | null>(null);
+  const { palette } = activeTheme;
+
+  const hasMultipleLanguages = availableLanguages.length > 1;
+  const singleLanguageLabel = availableLanguages[0]?.language ?? 'Hindi';
+
+  useEffect(() => {
+    if (!openMenu) return;
+    const releaseScroll = acquireScrollLock();
+
+    function handleOutside(e: PointerEvent) {
+      if (barRef.current && !barRef.current.contains(e.target as Node)) {
+        setOpenMenu(null);
+      }
+    }
+
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        setOpenMenu(null);
+      }
+    }
+
+    document.addEventListener('pointerdown', handleOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      releaseScroll();
+      document.removeEventListener('pointerdown', handleOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [openMenu]);
+
+  // Close language popover automatically if theme changes to a single-language station
+  useEffect(() => {
+    if (openMenu === 'language' && !hasMultipleLanguages) {
+      setOpenMenu(null);
+    }
+  }, [openMenu, hasMultipleLanguages]);
+
+  const themeMoodSet = new Set(availableThemeMoods.map((item) => item.mood));
+  const otherMoods = (Object.keys(MOOD_LABELS) as MoodTag[]).filter((m) => !themeMoodSet.has(m));
+
+  return (
+    <div
+      ref={barRef}
+      className={`relative flex flex-wrap items-center justify-center gap-2 ${inTopBar ? '' : 'mt-4'}`}
+    >
+      {openMenu && (
+        <div
+          className="fixed inset-0 z-40 touch-none"
+          aria-hidden="true"
+          onClick={() => setOpenMenu(null)}
+        />
+      )}
+
+      {/* Language Selector — options appear dynamically only when selected theme has >1 language */}
+      <div className="relative">
+        {hasMultipleLanguages ? (
+          <button
+            type="button"
+            onClick={() => setOpenMenu((prev) => (prev === 'language' ? null : 'language'))}
+            aria-expanded={openMenu === 'language'}
+            aria-haspopup="listbox"
+            aria-label="Filter songs by language"
+            data-testid="language-filter-button"
+            className="relative z-50 inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-full border text-xs sm:text-sm font-medium transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer backdrop-blur-xl focus-visible:outline-none focus-visible:ring-2"
+            style={{
+              backgroundColor:
+                openMenu === 'language' || selectedLanguage !== 'all'
+                  ? 'rgba(255, 255, 255, 0.1)'
+                  : 'rgba(255, 255, 255, 0.05)',
+              borderColor:
+                openMenu === 'language' || selectedLanguage !== 'all'
+                  ? palette.accent
+                  : 'rgba(255, 255, 255, 0.16)',
+              boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.08)',
+              color: palette.textPrimary,
+            }}
+          >
+            <span
+              className="w-5 h-5 rounded-full flex items-center justify-center shrink-0"
+              style={{ backgroundColor: `${palette.accent}24`, color: palette.accent }}
+            >
+              <LanguageVectorIcon className="w-3.5 h-3.5" />
+            </span>
+            <span>
+              {selectedLanguage === 'all'
+                ? `Language: All (${availableLanguages.length})`
+                : `Language: ${selectedLanguage}`}
+            </span>
+            <ChevronDown
+              className={`w-3.5 h-3.5 shrink-0 transition-transform duration-200 ${
+                openMenu === 'language' ? 'rotate-180' : ''
+              }`}
+              style={{ color: palette.textMuted }}
+              aria-hidden="true"
+            />
+          </button>
+        ) : (
+          <button
+            type="button"
+            disabled
+            aria-disabled="true"
+            data-testid="language-filter-button"
+            title={`${activeTheme.name} only has ${singleLanguageLabel} songs right now. Add another language playlist in Playlists to unlock language switching.`}
+            className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-full border text-xs sm:text-sm font-medium whitespace-nowrap shrink-0 opacity-75 cursor-default backdrop-blur-xl"
+            style={{
+              backgroundColor: 'rgba(255, 255, 255, 0.04)',
+              borderColor: 'rgba(255, 255, 255, 0.12)',
+              color: palette.textMuted,
+            }}
+          >
+            <LanguageVectorIcon className="w-3.5 h-3.5 shrink-0" />
+            <span>Language: {singleLanguageLabel} Only</span>
+          </button>
+        )}
+
+        <AnimatePresence>
+          {openMenu === 'language' && hasMultipleLanguages && (
+            <motion.div
+              role="listbox"
+              aria-label="Languages in selected theme"
+              initial={{ opacity: 0, y: -8, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -6, scale: 0.97 }}
+              transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+              className="absolute left-0 sm:left-1/2 sm:-translate-x-1/2 z-50 mt-2 w-64 max-w-[calc(100vw-2rem)] p-1.5 rounded-2xl border backdrop-blur-2xl backdrop-saturate-150 max-h-[min(60vh,340px)] overflow-y-auto overscroll-contain no-scrollbar"
+              style={{
+                backgroundColor: 'rgba(18, 15, 14, 0.8)',
+                borderColor: 'rgba(255, 255, 255, 0.16)',
+                boxShadow:
+                  '0 24px 64px rgba(0, 0, 0, 0.68), 0 4px 16px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.18)',
+              }}
+            >
+              <div className="px-2.5 py-1.5 text-[11px] font-medium" style={{ color: 'rgba(226, 232, 240, 0.6)' }}>
+                Languages in {activeTheme.name}
+              </div>
+              <div className="space-y-0.5">
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={selectedLanguage === 'all'}
+                  onClick={() => {
+                    onSelectLanguage('all');
+                    setOpenMenu(null);
+                  }}
+                  className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-left text-xs transition-colors cursor-pointer"
+                  style={{
+                    backgroundColor: selectedLanguage === 'all' ? 'rgba(255, 255, 255, 0.12)' : 'transparent',
+                    color: '#FFFFFF',
+                  }}
+                >
+                  <span className="font-semibold">All Languages</span>
+                  <span className="flex items-center gap-2">
+                    <span className="font-mono-tabular text-[11px]" style={{ color: 'rgba(226, 232, 240, 0.6)' }}>
+                      {totalTrackCount} tracks
+                    </span>
+                    {selectedLanguage === 'all' && (
+                      <span
+                        className="w-4 h-4 rounded-full flex items-center justify-center"
+                        style={{ backgroundColor: palette.accent, color: palette.accentText }}
+                      >
+                        <Check className="w-2.5 h-2.5 stroke-[3]" aria-hidden="true" />
+                      </span>
+                    )}
+                  </span>
+                </button>
+
+                {availableLanguages.map(({ language, count }) => {
+                  const active = selectedLanguage.toLowerCase() === language.toLowerCase();
+                  return (
+                    <button
+                      key={language}
+                      type="button"
+                      role="option"
+                      aria-selected={active}
+                      onClick={() => {
+                        onSelectLanguage(language);
+                        setOpenMenu(null);
+                      }}
+                      className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-left text-xs transition-colors cursor-pointer hover:bg-white/8"
+                      style={{
+                        backgroundColor: active ? 'rgba(255, 255, 255, 0.12)' : 'transparent',
+                        color: active ? '#FFFFFF' : 'rgba(248, 250, 252, 0.9)',
+                      }}
+                    >
+                      <span className="font-medium">{language}</span>
+                      <span className="flex items-center gap-2">
+                        <span className="font-mono-tabular text-[11px]" style={{ color: 'rgba(226, 232, 240, 0.6)' }}>
+                          {count} {count === 1 ? 'song' : 'songs'}
+                        </span>
+                        {active && (
+                          <span
+                            className="w-4 h-4 rounded-full flex items-center justify-center"
+                            style={{ backgroundColor: palette.accent, color: palette.accentText }}
+                          >
+                            <Check className="w-2.5 h-2.5 stroke-[3]" aria-hidden="true" />
+                          </span>
+                        )}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+
+      {/* Dynamic Mood Dropdown — filters active theme songs AND switches station if mood belongs to another vibe */}
+      <div className="relative">
+        <button
+          type="button"
+          onClick={() => setOpenMenu((prev) => (prev === 'mood' ? null : 'mood'))}
+          aria-expanded={openMenu === 'mood'}
+          aria-haspopup="listbox"
+          aria-label="Select mood dynamically"
+          data-testid="mood-filter-button"
+          className="relative z-50 inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-full border text-xs sm:text-sm font-medium transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer backdrop-blur-xl focus-visible:outline-none focus-visible:ring-2"
+          style={{
+            backgroundColor:
+              openMenu === 'mood' || selectedMood !== 'all'
+                ? 'rgba(255, 255, 255, 0.1)'
+                : 'rgba(255, 255, 255, 0.05)',
+            borderColor:
+              openMenu === 'mood' || selectedMood !== 'all'
+                ? palette.accent
+                : 'rgba(255, 255, 255, 0.16)',
+            boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.08)',
+            color: palette.textPrimary,
+          }}
+        >
+          <span
+            className="w-5 h-5 rounded-full flex items-center justify-center shrink-0"
+            style={{ backgroundColor: `${palette.accent}24`, color: palette.accent }}
+          >
+            <MoodVectorIcon className="w-3.5 h-3.5" />
+          </span>
+          <span>
+            {selectedMood === 'all'
+              ? 'Mood: All Vibes'
+              : `Mood: ${MOOD_LABELS[selectedMood].label}`}
+          </span>
+          <ChevronDown
+            className={`w-3.5 h-3.5 shrink-0 transition-transform duration-200 ${
+              openMenu === 'mood' ? 'rotate-180' : ''
+            }`}
+            style={{ color: palette.textMuted }}
+            aria-hidden="true"
+          />
+        </button>
+
+        <AnimatePresence>
+          {openMenu === 'mood' && (
+            <motion.div
+              role="listbox"
+              aria-label="Dynamic mood selector"
+              initial={{ opacity: 0, y: -8, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -6, scale: 0.97 }}
+              transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+              className={`absolute right-0 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 z-50 mt-2.5 w-72 sm:w-76 max-w-[calc(100vw-2rem)] p-1.5 rounded-2xl border backdrop-blur-2xl backdrop-saturate-150 ${
+                inTopBar ? 'max-h-[min(70vh,440px)]' : 'max-h-[min(38vh,320px)]'
+              } overflow-y-auto overscroll-contain no-scrollbar`}
+              style={{
+                backgroundColor: 'rgba(18, 15, 14, 0.82)',
+                borderColor: 'rgba(255, 255, 255, 0.16)',
+                boxShadow:
+                  '0 24px 64px rgba(0, 0, 0, 0.68), 0 4px 16px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.18)',
+              }}
+            >
+              <div className="space-y-0.5">
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={selectedMood === 'all'}
+                  onClick={() => {
+                    onSelectMood('all');
+                    setOpenMenu(null);
+                  }}
+                  className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-left text-xs transition-colors cursor-pointer"
+                  style={{
+                    backgroundColor: selectedMood === 'all' ? 'rgba(255, 255, 255, 0.12)' : 'transparent',
+                    color: '#FFFFFF',
+                  }}
+                >
+                  <div>
+                    <div className="font-semibold">All Vibes</div>
+                    <div className="text-[11px]" style={{ color: 'rgba(226, 232, 240, 0.56)' }}>
+                      Play complete {activeTheme.name} playlist
+                    </div>
+                  </div>
+                  {selectedMood === 'all' && (
+                    <span
+                      className="w-4 h-4 rounded-full flex items-center justify-center shrink-0"
+                      style={{ backgroundColor: palette.accent, color: palette.accentText }}
+                    >
+                      <Check className="w-2.5 h-2.5 stroke-[3]" aria-hidden="true" />
+                    </span>
+                  )}
+                </button>
+
+                <div
+                  className="px-2.5 pt-2 pb-1 text-[11px] font-medium"
+                  style={{ color: 'rgba(226, 232, 240, 0.55)' }}
+                >
+                  In {activeTheme.name}
+                </div>
+
+                {availableThemeMoods.map(({ mood, count }) => {
+                  const active = selectedMood === mood;
+                  return (
+                    <button
+                      key={mood}
+                      type="button"
+                      role="option"
+                      aria-selected={active}
+                      onClick={() => {
+                        onSelectMood(mood);
+                        setOpenMenu(null);
+                      }}
+                      className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-left text-xs transition-colors cursor-pointer hover:bg-white/8"
+                      style={{
+                        backgroundColor: active ? 'rgba(255, 255, 255, 0.12)' : 'transparent',
+                        color: active ? '#FFFFFF' : 'rgba(248, 250, 252, 0.9)',
+                      }}
+                    >
+                      <div className="min-w-0">
+                        <div className="font-medium truncate">{MOOD_LABELS[mood].label}</div>
+                        <div className="text-[11px] truncate" style={{ color: 'rgba(226, 232, 240, 0.54)' }}>
+                          {MOOD_LABELS[mood].subtitle}
+                        </div>
+                      </div>
+                      <span className="flex items-center gap-2 shrink-0">
+                        <span className="font-mono-tabular text-[11px]" style={{ color: 'rgba(226, 232, 240, 0.6)' }}>
+                          {count}
+                        </span>
+                        {active && (
+                          <span
+                            className="w-4 h-4 rounded-full flex items-center justify-center"
+                            style={{ backgroundColor: palette.accent, color: palette.accentText }}
+                          >
+                            <Check className="w-2.5 h-2.5 stroke-[3]" aria-hidden="true" />
+                          </span>
+                        )}
+                      </span>
+                    </button>
+                  );
+                })}
+
+                {otherMoods.length > 0 && (
+                  <>
+                    <div
+                      className="px-2.5 pt-2.5 pb-1 text-[11px] font-medium"
+                      style={{ color: 'rgba(226, 232, 240, 0.55)' }}
+                    >
+                      Switch Station by Mood
+                    </div>
+                    {otherMoods.map((mood) => {
+                      const targetId = findBestThemeForMood(
+                        allThemes,
+                        overrides,
+                        preferences,
+                        activeTheme.id,
+                        mood,
+                      );
+                      const targetTheme = allThemes.find((t) => t.id === targetId) ?? activeTheme;
+                      return (
+                        <button
+                          key={mood}
+                          type="button"
+                          role="option"
+                          aria-selected={false}
+                          onClick={() => {
+                            onSelectMood(mood);
+                            setOpenMenu(null);
+                          }}
+                          className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-left text-xs transition-colors cursor-pointer hover:bg-white/8"
+                          style={{ color: 'rgba(248, 250, 252, 0.88)' }}
+                        >
+                          <span className="flex items-center gap-2 min-w-0">
+                            <span
+                              className="w-6 h-6 rounded-lg flex items-center justify-center shrink-0"
+                              style={{
+                                backgroundColor: `${targetTheme.palette.accent}1F`,
+                                color: targetTheme.palette.accent,
+                              }}
+                            >
+                              <ThemeIcon themeId={targetTheme.id} className="w-3.5 h-3.5" />
+                            </span>
+                            <span className="min-w-0">
+                              <span className="block font-medium truncate">
+                                {MOOD_LABELS[mood].label}
+                              </span>
+                              <span
+                                className="flex items-center gap-1 text-[11px] truncate"
+                                style={{ color: 'rgba(226, 232, 240, 0.56)' }}
+                              >
+                                <span>{targetTheme.name}</span>
+                              </span>
+                            </span>
+                          </span>
+                          <ArrowRight
+                            className="w-3.5 h-3.5 shrink-0"
+                            style={{ color: targetTheme.palette.accent }}
+                            aria-hidden="true"
+                          />
+                        </button>
+                      );
+                    })}
+                  </>
+                )}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    </div>
+  );
+}
