@@ -67,6 +67,11 @@ export interface UiStrings {
   siteBrand: string;
   companyName: string;
   poweredByLabel: string;
+  rainOffPrimary: string;
+  rainOffSecondary: string;
+  rainOnPrimary: string;
+  rainOnSecondary: string;
+  rainToggleAria: (enabled: boolean) => string;
 }
 
 const EN_STRINGS: UiStrings = {
@@ -115,6 +120,12 @@ const EN_STRINGS: UiStrings = {
   siteBrand: 'Soniclet',
   companyName: 'Kexora',
   poweredByLabel: 'by Kexora',
+  rainOffPrimary: 'Rain?',
+  rainOffSecondary: 'MONSOON VIBE',
+  rainOnPrimary: 'Music Only',
+  rainOnSecondary: 'RAIN ACTIVE',
+  rainToggleAria: (enabled) =>
+    enabled ? 'Turn off rain, clouds and lightning ambience' : 'Turn on gentle rain, clouds and lightning ambience',
 };
 
 const HI_STRINGS: UiStrings = {
@@ -163,6 +174,12 @@ const HI_STRINGS: UiStrings = {
   siteBrand: 'सॉनिकलेट',
   companyName: 'केक्सोरा',
   poweredByLabel: 'केक्सोरा द्वारा',
+  rainOffPrimary: 'बारिश?',
+  rainOffSecondary: 'मानसून वाइब',
+  rainOnPrimary: 'सिर्फ़ गाने',
+  rainOnSecondary: 'बारिश चालू',
+  rainToggleAria: (enabled) =>
+    enabled ? 'बारिश, बादल और बिजली का इफ़ेक्ट बंद करें' : 'हल्की बारिश, बादल और बिजली का इफ़ेक्ट चालू करें',
 };
 
 export function getUiStrings(locale: UiLocale): UiStrings {

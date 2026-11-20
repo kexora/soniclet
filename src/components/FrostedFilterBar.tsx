@@ -129,7 +129,7 @@ export function FrostedFilterBar({
     >
       {openMenu && (
         <div
-          className="fixed inset-0 z-40 touch-none"
+          className="fixed inset-0 z-40 touch-none bg-black/45 sm:bg-transparent backdrop-blur-[2px] sm:backdrop-blur-none"
           aria-hidden="true"
           onClick={() => setOpenMenu(null)}
         />
@@ -145,7 +145,7 @@ export function FrostedFilterBar({
             aria-haspopup="listbox"
             aria-label={t.filterByLanguageAria}
             data-testid="language-filter-button"
-            className={`relative z-50 inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-full border text-xs sm:text-sm font-medium transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer backdrop-blur-xl focus-visible:outline-none focus-visible:ring-2 ${uiLocale === 'hi' ? 'font-hindi' : ''}`}
+            className={`relative ${openMenu === 'language' ? 'z-50' : 'z-10'} inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-full border text-xs sm:text-sm font-medium transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer backdrop-blur-xl focus-visible:outline-none focus-visible:ring-2 ${uiLocale === 'hi' ? 'font-hindi' : ''}`}
             style={{
               backgroundColor:
                 openMenu === 'language' || selectedLanguage !== 'all'
@@ -206,15 +206,15 @@ export function FrostedFilterBar({
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -6, scale: 0.97 }}
               transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-              className="absolute left-0 sm:left-1/2 sm:-translate-x-1/2 z-50 mt-2 w-64 max-w-[calc(100vw-2rem)] p-1.5 rounded-2xl border backdrop-blur-2xl backdrop-saturate-150 max-h-[min(60vh,340px)] overflow-y-auto overscroll-contain no-scrollbar"
+              className="fixed inset-x-3 top-[108px] mx-auto w-auto max-w-[380px] max-h-[min(58dvh,340px)] sm:absolute sm:inset-x-auto sm:top-auto sm:left-1/2 sm:-translate-x-1/2 sm:mt-2 sm:w-64 sm:max-w-[calc(100vw-2rem)] sm:max-h-[min(60vh,340px)] z-50 p-1.5 rounded-2xl border backdrop-blur-2xl backdrop-saturate-150 overflow-y-auto overscroll-contain touch-pan-y no-scrollbar"
               style={{
-                backgroundColor: 'rgba(18, 15, 14, 0.8)',
-                borderColor: 'rgba(255, 255, 255, 0.16)',
+                backgroundColor: 'rgba(18, 15, 14, 0.86)',
+                borderColor: 'rgba(255, 255, 255, 0.18)',
                 boxShadow:
-                  '0 24px 64px rgba(0, 0, 0, 0.68), 0 4px 16px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.18)',
+                  '0 24px 64px rgba(0, 0, 0, 0.72), 0 4px 16px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.18)',
               }}
             >
-              <div className={`px-2.5 py-1.5 text-[11px] font-medium ${uiLocale === 'hi' ? 'font-hindi' : ''}`} style={{ color: 'rgba(226, 232, 240, 0.6)' }}>
+              <div className={`px-3 sm:px-2.5 py-1.5 text-[11px] font-medium ${uiLocale === 'hi' ? 'font-hindi' : ''}`} style={{ color: 'rgba(226, 232, 240, 0.6)' }}>
                 {t.languagesIn(activeThemeCopy.displayName)}
               </div>
               <div className="space-y-0.5">
@@ -226,7 +226,7 @@ export function FrostedFilterBar({
                     onSelectLanguage('all');
                     setOpenMenu(null);
                   }}
-                  className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-left text-xs transition-colors cursor-pointer"
+                  className="w-full min-h-[44px] sm:min-h-0 flex items-center justify-between gap-2 px-3 sm:px-2.5 py-2.5 sm:py-2 rounded-xl text-left text-xs transition-colors cursor-pointer"
                   style={{
                     backgroundColor: selectedLanguage === 'all' ? 'rgba(255, 255, 255, 0.12)' : 'transparent',
                     color: '#FFFFFF',
@@ -260,7 +260,7 @@ export function FrostedFilterBar({
                         onSelectLanguage(language);
                         setOpenMenu(null);
                       }}
-                      className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-left text-xs transition-colors cursor-pointer hover:bg-white/8"
+                      className="w-full min-h-[44px] sm:min-h-0 flex items-center justify-between gap-2 px-3 sm:px-2.5 py-2.5 sm:py-2 rounded-xl text-left text-xs transition-colors cursor-pointer hover:bg-white/8"
                       style={{
                         backgroundColor: active ? 'rgba(255, 255, 255, 0.12)' : 'transparent',
                         color: active ? '#FFFFFF' : 'rgba(248, 250, 252, 0.9)',
@@ -300,7 +300,7 @@ export function FrostedFilterBar({
           aria-haspopup="listbox"
           aria-label={t.selectMoodAria}
           data-testid="mood-filter-button"
-          className={`relative z-50 inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-full border text-xs sm:text-sm font-medium transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer backdrop-blur-xl focus-visible:outline-none focus-visible:ring-2 ${uiLocale === 'hi' ? 'font-hindi' : ''}`}
+          className={`relative ${openMenu === 'mood' ? 'z-50' : 'z-10'} inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-full border text-xs sm:text-sm font-medium transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer backdrop-blur-xl focus-visible:outline-none focus-visible:ring-2 ${uiLocale === 'hi' ? 'font-hindi' : ''}`}
           style={{
             backgroundColor:
               openMenu === 'mood' || selectedMood !== 'all'
@@ -343,14 +343,14 @@ export function FrostedFilterBar({
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -6, scale: 0.97 }}
               transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-              className={`absolute right-0 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 z-50 mt-2.5 w-72 sm:w-76 max-w-[calc(100vw-2rem)] p-1.5 rounded-2xl border backdrop-blur-2xl backdrop-saturate-150 ${
-                inTopBar ? 'max-h-[min(70vh,440px)]' : 'max-h-[min(38vh,320px)]'
-              } overflow-y-auto overscroll-contain no-scrollbar`}
+              className={`fixed inset-x-3 top-[108px] mx-auto w-auto max-w-[380px] max-h-[min(60dvh,400px)] sm:absolute sm:inset-x-auto sm:top-auto sm:left-1/2 sm:right-auto sm:-translate-x-1/2 sm:mt-2.5 sm:w-76 sm:max-w-[calc(100vw-2rem)] z-50 p-1.5 rounded-2xl border backdrop-blur-2xl backdrop-saturate-150 ${
+                inTopBar ? 'sm:max-h-[min(70vh,440px)]' : 'sm:max-h-[min(38vh,320px)]'
+              } overflow-y-auto overscroll-contain touch-pan-y no-scrollbar`}
               style={{
-                backgroundColor: 'rgba(18, 15, 14, 0.82)',
-                borderColor: 'rgba(255, 255, 255, 0.16)',
+                backgroundColor: 'rgba(18, 15, 14, 0.86)',
+                borderColor: 'rgba(255, 255, 255, 0.18)',
                 boxShadow:
-                  '0 24px 64px rgba(0, 0, 0, 0.68), 0 4px 16px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.18)',
+                  '0 24px 64px rgba(0, 0, 0, 0.72), 0 4px 16px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.18)',
               }}
             >
               <div className="space-y-0.5">
@@ -362,7 +362,7 @@ export function FrostedFilterBar({
                     onSelectMood('all');
                     setOpenMenu(null);
                   }}
-                  className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-left text-xs transition-colors cursor-pointer"
+                  className="w-full min-h-[44px] sm:min-h-0 flex items-center justify-between gap-2 px-3 sm:px-2.5 py-2.5 sm:py-2 rounded-xl text-left text-xs transition-colors cursor-pointer"
                   style={{
                     backgroundColor: selectedMood === 'all' ? 'rgba(255, 255, 255, 0.12)' : 'transparent',
                     color: '#FFFFFF',
@@ -404,7 +404,7 @@ export function FrostedFilterBar({
                         onSelectMood(mood);
                         setOpenMenu(null);
                       }}
-                      className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-left text-xs transition-colors cursor-pointer hover:bg-white/8"
+                      className="w-full min-h-[44px] sm:min-h-0 flex items-center justify-between gap-2 px-3 sm:px-2.5 py-2.5 sm:py-2 rounded-xl text-left text-xs transition-colors cursor-pointer hover:bg-white/8"
                       style={{
                         backgroundColor: active ? 'rgba(255, 255, 255, 0.12)' : 'transparent',
                         color: active ? '#FFFFFF' : 'rgba(248, 250, 252, 0.9)',
@@ -462,7 +462,7 @@ export function FrostedFilterBar({
                             onSelectMood(mood);
                             setOpenMenu(null);
                           }}
-                          className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-left text-xs transition-colors cursor-pointer hover:bg-white/8"
+                          className="w-full min-h-[44px] sm:min-h-0 flex items-center justify-between gap-2 px-3 sm:px-2.5 py-2.5 sm:py-2 rounded-xl text-left text-xs transition-colors cursor-pointer hover:bg-white/8"
                           style={{ color: 'rgba(248, 250, 252, 0.88)' }}
                         >
                           <span className="flex items-center gap-2 min-w-0">

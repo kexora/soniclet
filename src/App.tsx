@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { PlayerDock } from './components/PlayerDock';
+import { RainAtmosphere } from './components/RainAtmosphere';
 import { ThemeArtwork } from './components/ThemeArtwork';
 import { TopBar } from './components/TopBar';
 import { YouTubePlayerEngine } from './components/YouTubePlayerEngine';
@@ -161,6 +162,7 @@ export default function App() {
 
   const [autoSwitchBanner, setAutoSwitchBanner] = useState<string | null>(null);
   const [sfxPulse, setSfxPulse] = useState(false);
+  const [rainEnabled, setRainEnabled] = useState(false);
 
   const activeTheme = THEME_MAP[activeThemeId] ?? THEME_MAP['bus-driver'];
   const activePageConfig: ThemePagePlaylistConfig = pagePlaylistConfigs[activeTheme.id] ?? {
@@ -207,6 +209,26 @@ export default function App() {
   useEffect(() => {
     document.documentElement.lang = uiLocale;
   }, [uiLocale]);
+
+  // Prevent pinch-zoom & gesture zoom on mobile touchscreens while preserving single-finger dropdown scroll
+  useEffect(() => {
+    const preventGesture = (e: Event) => {
+      e.preventDefault();
+    };
+    const preventMultiTouchZoom = (e: TouchEvent) => {
+      if (e.touches.length > 1) {
+        e.preventDefault();
+      }
+    };
+    document.addEventListener('gesturestart', preventGesture, { passive: false });
+    document.addEventListener('gesturechange', preventGesture, { passive: false });
+    document.addEventListener('touchmove', preventMultiTouchZoom, { passive: false });
+    return () => {
+      document.removeEventListener('gesturestart', preventGesture);
+      document.removeEventListener('gesturechange', preventGesture);
+      document.removeEventListener('touchmove', preventMultiTouchZoom);
+    };
+  }, []);
 
   // Persist user preferences
   useEffect(() => {
@@ -701,7 +723,7 @@ export default function App() {
       />
 
       <div
-        className="min-h-screen flex flex-col relative transition-colors duration-700 ease-out"
+        className="h-[100dvh] max-h-[100dvh] overflow-hidden flex flex-col relative transition-colors duration-700 ease-out"
         style={{
           backgroundColor: palette.bg,
           color: palette.textPrimary,
@@ -716,8 +738,11 @@ export default function App() {
           variant="background"
         />
 
+        {/* Gentle Monsoon Rain + Drifting Clouds + Soft Lightning Ambience */}
+        <RainAtmosphere enabled={rainEnabled} />
+
         {/* Persistent Top Navigation — smoothly transitions accent colors across themes */}
-        <div className="relative z-20">
+        <div className="relative z-20 shrink-0">
           <TopBar
             themes={THEMES}
             activeTheme={activeTheme}
@@ -738,7 +763,7 @@ export default function App() {
         </div>
 
         {/* Main Centered Hero Stage with cinematic blur-morph transition between themes */}
-        <main className="relative z-10 flex-1 flex flex-col items-center justify-center px-4 py-6 sm:py-10">
+        <main className="relative z-10 flex-1 min-h-0 flex flex-col items-center justify-center px-3 sm:px-4 py-2 sm:py-8">
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={`${activeTheme.id}-${uiLocale}`}
@@ -771,12 +796,14 @@ export default function App() {
                 tracksPlayedInTheme={tracksPlayedInTheme}
                 autoSwitchBanner={autoSwitchBanner}
                 sfxPulse={sfxPulse}
+                rainEnabled={rainEnabled}
                 hasApiKeyOnServer={hasApiKeyOnServer}
                 onSelectTheme={switchThemeManually}
                 onSelectLanguage={handleSelectLanguage}
                 onSelectMood={handleSelectMood}
                 onChangeUiLocale={handleChangeUiLocale}
                 onSfxClick={handleSfxClick}
+                onToggleRain={() => setRainEnabled((prev) => !prev)}
                 onTogglePlay={() => setIsPlaying((p) => !p)}
                 onPrev={handlePrev}
                 onNext={advanceTrack}
@@ -805,8 +832,8 @@ export default function App() {
 
         {/* Bottom Floating Pill Dock + Brand Attribution with safe spacing */}
         <div
-          className="relative z-10 w-full mt-auto pt-2"
-          style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
+          className="relative z-10 w-full shrink-0 pt-1 sm:pt-2"
+          style={{ paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))' }}
         >
           <PlayerDock
             theme={activeTheme}

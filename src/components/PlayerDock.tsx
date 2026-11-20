@@ -71,12 +71,12 @@ export function PlayerDock({
   return (
     <section
       aria-label={t.musicPlayerRegion}
-      className="w-full max-w-[720px] mx-auto px-4 sm:px-6 pt-2 pb-2 sm:pb-3"
+      className="w-full max-w-[720px] mx-auto px-3 sm:px-6 pt-1 sm:pt-2 pb-1.5 sm:pb-3"
     >
       {autoSwitchBanner && (
-        <div className="mb-2.5 flex justify-center">
+        <div className="mb-1.5 sm:mb-2.5 flex justify-center">
           <div
-            className="inline-flex items-center gap-2 px-4 py-1 rounded-full border text-[11px] backdrop-blur-xl shadow-lg transition-colors duration-500"
+            className="inline-flex items-center gap-2 max-w-full truncate px-3.5 sm:px-4 py-1 rounded-full border text-[11px] backdrop-blur-xl shadow-lg transition-colors duration-500"
             style={{
               backgroundColor: 'rgba(18, 15, 14, 0.72)',
               borderColor: `${palette.accent}66`,

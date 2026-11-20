@@ -50,8 +50,11 @@ export function TopBar({
   const localizedTheme = getLocalizedThemeCopy(activeTheme, uiLocale);
 
   return (
-    <header className="w-full max-w-[1320px] mx-auto px-3 sm:px-6 pt-3 sm:pt-4 pb-2">
-      <div className="flex flex-wrap items-center justify-between gap-x-1.5 gap-y-2.5 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:gap-4">
+    <header
+      className="w-full max-w-[1320px] mx-auto px-3 sm:px-6 pb-1.5 sm:pb-2"
+      style={{ paddingTop: 'max(0.65rem, env(safe-area-inset-top))' }}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-x-1.5 gap-y-2 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:gap-4">
         {/* Left: Real-time live listeners on this specific theme */}
         <div className="order-1 flex items-center justify-start gap-2 shrink-0">
           <div

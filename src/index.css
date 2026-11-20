@@ -10,12 +10,20 @@
 
   html,
   body {
+    height: 100%;
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    overflow-x: hidden;
+    overflow: hidden;
+    overscroll-behavior: none;
+    touch-action: manipulation;
+    -webkit-text-size-adjust: 100%;
     scrollbar-width: none;
     -ms-overflow-style: none;
+  }
+
+  #root {
+    height: 100%;
   }
 
   html::-webkit-scrollbar,
@@ -93,6 +101,30 @@
   }
 }
 
+@keyframes cloud-drift-slow {
+  0% {
+    transform: translate3d(-4%, 0, 0);
+  }
+  50% {
+    transform: translate3d(4%, 6px, 0);
+  }
+  100% {
+    transform: translate3d(-4%, 0, 0);
+  }
+}
+
+@keyframes cloud-drift-reverse {
+  0% {
+    transform: translate3d(3%, 0, 0);
+  }
+  50% {
+    transform: translate3d(-4%, 4px, 0);
+  }
+  100% {
+    transform: translate3d(3%, 0, 0);
+  }
+}
+
 .animate-dash-scroll {
   animation: dash-scroll 0.9s linear infinite;
 }
@@ -105,10 +137,22 @@
   animation: steam-rise 2.2s ease-out infinite;
 }
 
+.animate-cloud-drift-slow {
+  animation: cloud-drift-slow 34s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-cloud-drift-reverse {
+  animation: cloud-drift-reverse 42s ease-in-out infinite;
+  will-change: transform;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-dash-scroll,
   .animate-gentle-bob,
   .animate-steam,
+  .animate-cloud-drift-slow,
+  .animate-cloud-drift-reverse,
   .animate-pulse,
   .animate-spin {
     animation: none !important;

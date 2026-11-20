@@ -81,7 +81,7 @@ export function FrostedThemeDropdown({
     <div className="relative" ref={containerRef}>
       {open && isTopbar && (
         <div
-          className="fixed inset-0 z-40 touch-none"
+          className="fixed inset-0 z-40 touch-none bg-black/45 sm:bg-transparent backdrop-blur-[2px] sm:backdrop-blur-none"
           aria-hidden="true"
           onClick={() => setOpen(false)}
         />
@@ -97,8 +97,8 @@ export function FrostedThemeDropdown({
         aria-label={isTopbar ? t.changeTheme : ariaLabel}
         className={
           isTopbar
-            ? 'relative z-50 inline-flex items-center gap-1.5 sm:gap-2.5 px-3 sm:px-5 py-1.5 sm:py-2 rounded-full border text-xs sm:text-sm font-medium transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer backdrop-blur-xl focus-visible:outline-none focus-visible:ring-2'
-            : 'relative z-50 w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-xs font-medium transition-all duration-150 cursor-pointer backdrop-blur-xl focus-visible:outline-none focus-visible:ring-2'
+            ? `relative ${open ? 'z-50' : 'z-10'} inline-flex items-center gap-1.5 sm:gap-2.5 px-3 sm:px-5 py-1.5 sm:py-2 rounded-full border text-xs sm:text-sm font-medium transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer backdrop-blur-xl focus-visible:outline-none focus-visible:ring-2`
+            : `relative ${open ? 'z-50' : 'z-10'} w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-xs font-medium transition-all duration-150 cursor-pointer backdrop-blur-xl focus-visible:outline-none focus-visible:ring-2`
         }
         style={{
           backgroundColor: open ? 'rgba(255, 255, 255, 0.1)' : 'rgba(255, 255, 255, 0.05)',
@@ -141,14 +141,16 @@ export function FrostedThemeDropdown({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -6, scale: 0.97 }}
             transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-            className={`absolute z-50 mt-2.5 p-1.5 rounded-2xl border backdrop-blur-2xl backdrop-saturate-150 max-h-[min(70vh,420px)] overflow-y-auto overscroll-contain no-scrollbar ${
-              isTopbar ? 'left-1/2 -translate-x-1/2 w-68 max-w-[calc(100vw-1.5rem)]' : 'left-0 right-0 w-full min-w-[220px]'
+            className={`z-50 p-1.5 rounded-2xl border backdrop-blur-2xl backdrop-saturate-150 overflow-y-auto overscroll-contain touch-pan-y no-scrollbar ${
+              isTopbar
+                ? 'fixed inset-x-3 top-[108px] mx-auto w-auto max-w-[380px] max-h-[min(60dvh,400px)] sm:absolute sm:inset-x-auto sm:top-auto sm:left-1/2 sm:-translate-x-1/2 sm:mt-2.5 sm:w-68 sm:max-w-[calc(100vw-1.5rem)] sm:max-h-[min(70vh,420px)]'
+                : 'absolute mt-2.5 left-0 right-0 w-full min-w-[220px] max-h-[min(60dvh,380px)]'
             }`}
             style={{
-              backgroundColor: 'rgba(18, 15, 14, 0.76)',
-              borderColor: 'rgba(255, 255, 255, 0.16)',
+              backgroundColor: 'rgba(18, 15, 14, 0.86)',
+              borderColor: 'rgba(255, 255, 255, 0.18)',
               boxShadow:
-                '0 24px 64px rgba(0, 0, 0, 0.68), 0 4px 16px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.18)',
+                '0 24px 64px rgba(0, 0, 0, 0.72), 0 4px 16px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.18)',
             }}
           >
             <div className="space-y-0.5">
@@ -167,7 +169,7 @@ export function FrostedThemeDropdown({
                       onSelect(themeItem.id);
                       setOpen(false);
                     }}
-                    className="w-full flex items-center justify-between gap-3 px-2.5 py-2 rounded-xl text-left transition-all duration-150 cursor-pointer focus-visible:outline-none"
+                    className="w-full min-h-[44px] sm:min-h-0 flex items-center justify-between gap-3 px-3 sm:px-2.5 py-2.5 sm:py-2 rounded-xl text-left transition-all duration-150 cursor-pointer focus-visible:outline-none"
                     style={{
                       backgroundColor: isSelected
                         ? 'rgba(255, 255, 255, 0.12)'
