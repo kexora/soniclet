@@ -801,7 +801,13 @@ export default function App() {
               />
             </motion.div>
           </AnimatePresence>
+        </main>
 
+        {/* Bottom Floating Pill Dock + Brand Attribution with safe spacing */}
+        <div
+          className="relative z-10 w-full mt-auto pt-2"
+          style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
+        >
           <PlayerDock
             theme={activeTheme}
             tracks={tracks}
@@ -832,26 +838,26 @@ export default function App() {
             }
             onFeedback={handleFeedback}
           />
-        </main>
 
-        {/* Minimal Brand Attribution Footer */}
-        <footer
-          data-testid="brand-footer"
-          className="relative z-10 pb-3.5 pt-1 px-4 text-center select-none"
-        >
-          <p
-            className={`inline-flex items-center gap-1.5 text-[11px] tracking-[0.14em] uppercase transition-colors duration-500 ${
-              uiLocale === 'hi' ? 'font-hindi tracking-[0.06em]' : 'font-mono-tabular'
-            }`}
-            style={{ color: palette.textMuted, opacity: 0.72 }}
+          {/* Minimal Brand Attribution Footer */}
+          <footer
+            data-testid="brand-footer"
+            className="pt-1 pb-1 px-4 text-center select-none"
           >
-            <span className="font-semibold" style={{ color: palette.textPrimary }}>
-              {uiStrings.siteBrand}
-            </span>
-            <span aria-hidden="true">·</span>
-            <span>{uiStrings.poweredByLabel}</span>
-          </p>
-        </footer>
+            <p
+              className={`inline-flex items-center gap-1.5 text-[11px] tracking-[0.14em] uppercase transition-colors duration-500 ${
+                uiLocale === 'hi' ? 'font-hindi tracking-[0.06em]' : 'font-mono-tabular'
+              }`}
+              style={{ color: palette.textMuted, opacity: 0.72 }}
+            >
+              <span className="font-semibold" style={{ color: palette.textPrimary }}>
+                {uiStrings.siteBrand}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>{uiStrings.poweredByLabel}</span>
+            </p>
+          </footer>
+        </div>
       </div>
     </>
   );

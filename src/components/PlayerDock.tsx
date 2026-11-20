@@ -10,8 +10,8 @@ import {
   VolumeX,
 } from 'lucide-react';
 import type { ThemeConfig, TrackItem } from '../types/radio';
-import { getUiStrings, localizeLanguageName, type UiLocale } from '../utils/i18n';
-import { formatDurationSeconds, inferTrackLanguage } from '../utils/playlistParser';
+import { getUiStrings, type UiLocale } from '../utils/i18n';
+import { formatDurationSeconds } from '../utils/playlistParser';
 
 interface PlayerDockProps {
   theme: ThemeConfig;
@@ -44,7 +44,6 @@ export function PlayerDock({
   currentSec,
   durationSec,
   volume,
-  playlistSourceLabel,
   autoSwitchBanner,
   uiLocale = 'en',
   onTogglePlay,
@@ -72,43 +71,46 @@ export function PlayerDock({
   return (
     <section
       aria-label={t.musicPlayerRegion}
-      className="w-full max-w-[660px] mx-auto px-4 mt-5 pb-4"
+      className="w-full max-w-[720px] mx-auto px-4 sm:px-6 pt-2 pb-2 sm:pb-3"
     >
       {autoSwitchBanner && (
-        <div
-          className="mb-2.5 px-3.5 py-1.5 rounded-lg border text-xs flex items-center justify-between gap-2 transition-colors duration-500"
-          style={{
-            backgroundColor: palette.surfaceElevated,
-            borderColor: palette.accent,
-            color: palette.textPrimary,
-          }}
-        >
-          <span>{autoSwitchBanner}</span>
+        <div className="mb-2.5 flex justify-center">
+          <div
+            className="inline-flex items-center gap-2 px-4 py-1 rounded-full border text-[11px] backdrop-blur-xl shadow-lg transition-colors duration-500"
+            style={{
+              backgroundColor: 'rgba(18, 15, 14, 0.72)',
+              borderColor: `${palette.accent}66`,
+              color: palette.textPrimary,
+            }}
+          >
+            <span>{autoSwitchBanner}</span>
+          </div>
         </div>
       )}
 
+      {/* Floating Pill-Shaped Player Capsule */}
       <div
-        className="rounded-2xl border p-3.5 sm:p-4 shadow-xl backdrop-blur-xl transition-colors duration-500 ease-out"
+        data-testid="player-pill-dock"
+        className="relative flex items-center gap-2.5 sm:gap-3.5 px-2.5 sm:px-3.5 py-2 sm:py-2.5 rounded-full border backdrop-blur-2xl backdrop-saturate-150 transition-all duration-500 ease-out"
         style={{
-          backgroundColor: palette.surface,
-          borderColor: palette.border,
+          backgroundColor: 'rgba(18, 15, 14, 0.72)',
+          borderColor: 'rgba(255, 255, 255, 0.16)',
+          boxShadow: `0 22px 54px rgba(0, 0, 0, 0.58), 0 6px 20px rgba(0, 0, 0, 0.36), 0 0 0 1px ${palette.accent}22, inset 0 1px 0 rgba(255, 255, 255, 0.16)`,
         }}
       >
-        {/* Top Row: Thumbnail + Title with smooth blur-fade transition */}
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div
-            key={`${theme.id}-${currentTrack?.id ?? 'empty'}`}
-            initial={{ opacity: 0, filter: 'blur(8px)', y: 4 }}
-            animate={{ opacity: 1, filter: 'blur(0px)', y: 0 }}
-            exit={{ opacity: 0, filter: 'blur(8px)', y: -4 }}
-            transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-            className="flex items-center gap-3.5"
-          >
-            <div
-              className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl overflow-hidden shrink-0 flex items-center justify-center border transition-colors duration-500"
+        {/* Left + Center: Circular Artwork + Track Info + Slim Scrubber */}
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={`${theme.id}-${currentTrack?.id ?? 'empty'}-art`}
+              initial={{ opacity: 0, scale: 0.9, filter: 'blur(6px)' }}
+              animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
+              exit={{ opacity: 0, scale: 0.9, filter: 'blur(6px)' }}
+              transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+              className="w-11 h-11 sm:w-12 sm:h-12 rounded-full overflow-hidden shrink-0 flex items-center justify-center border transition-colors duration-500"
               style={{
                 backgroundColor: palette.surfaceElevated,
-                borderColor: palette.border,
+                borderColor: `${palette.accent}55`,
               }}
             >
               {thumbUrl && !thumbFailed ? (
@@ -120,135 +122,131 @@ export function PlayerDock({
                   className="w-full h-full object-cover"
                 />
               ) : (
-                <Music2 className="w-6 h-6" style={{ color: palette.accent }} aria-hidden="true" />
+                <Music2 className="w-5 h-5" style={{ color: palette.accent }} aria-hidden="true" />
               )}
-            </div>
+            </motion.div>
+          </AnimatePresence>
 
-            <div className="min-w-0 flex-1">
-              <h2
-                className="text-sm sm:text-base font-semibold truncate"
-                style={{ color: palette.textPrimary }}
-                data-testid="current-track-title"
+          <div className="min-w-0 flex-1">
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={`${theme.id}-${currentTrack?.id ?? 'empty'}-meta`}
+                initial={{ opacity: 0, filter: 'blur(6px)', y: 3 }}
+                animate={{ opacity: 1, filter: 'blur(0px)', y: 0 }}
+                exit={{ opacity: 0, filter: 'blur(6px)', y: -3 }}
+                transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                className="min-w-0"
               >
-                {currentTrack?.title ?? t.noTracksLoaded}
-              </h2>
-              <p
-                className={`text-xs truncate mt-0.5 ${uiLocale === 'hi' ? 'font-hindi' : ''}`}
+                <h2
+                  className="text-xs sm:text-sm font-semibold truncate leading-snug"
+                  style={{ color: palette.textPrimary }}
+                  data-testid="current-track-title"
+                >
+                  {currentTrack?.title ?? t.noTracksLoaded}
+                </h2>
+              </motion.div>
+            </AnimatePresence>
+
+            {/* Compact Inline Seek Bar */}
+            <div className="mt-1.5 flex items-center gap-1.5 sm:gap-2">
+              <span
+                className="text-[10px] font-mono-tabular shrink-0 leading-none"
                 style={{ color: palette.textMuted }}
               >
-                {currentTrack?.artist ?? theme.name}
-                {currentTrack
-                  ? ` · ${localizeLanguageName(currentTrack.language || inferTrackLanguage(currentTrack.title, currentTrack.artist), uiLocale)}`
-                  : ''}{' '}
-                · {playlistSourceLabel}
-              </p>
+                {formatDurationSeconds(currentSec)}
+              </span>
+              <input
+                type="range"
+                aria-label={t.seekTrack}
+                min={0}
+                max={Math.max(1, Math.floor(effectiveDuration))}
+                value={Math.min(Math.floor(currentSec), Math.floor(effectiveDuration))}
+                onChange={(e) => onSeek(Number(e.target.value))}
+                className="w-full h-1 rounded-full appearance-none cursor-pointer"
+                style={{
+                  accentColor: palette.accent,
+                  background: `linear-gradient(to right, ${palette.accent} ${progressPct}%, rgba(255,255,255,0.16) ${progressPct}%)`,
+                }}
+              />
+              <span
+                className="text-[10px] font-mono-tabular shrink-0 leading-none"
+                style={{ color: palette.textMuted }}
+              >
+                {formatDurationSeconds(effectiveDuration)}
+              </span>
             </div>
-          </motion.div>
-        </AnimatePresence>
-
-        {/* Progress Bar */}
-        <div className="mt-3.5">
-          <div className="flex items-center gap-2.5">
-            <span
-              className="text-[11px] font-mono-tabular w-10 text-right shrink-0"
-              style={{ color: palette.textMuted }}
-            >
-              {formatDurationSeconds(currentSec)}
-            </span>
-            <input
-              type="range"
-              aria-label={t.seekTrack}
-              min={0}
-              max={Math.max(1, Math.floor(effectiveDuration))}
-              value={Math.min(Math.floor(currentSec), Math.floor(effectiveDuration))}
-              onChange={(e) => onSeek(Number(e.target.value))}
-              className="w-full h-1.5 rounded-lg appearance-none cursor-pointer"
-              style={{
-                accentColor: palette.accent,
-                background: `linear-gradient(to right, ${palette.accent} ${progressPct}%, rgba(255,255,255,0.12) ${progressPct}%)`,
-              }}
-            />
-            <span
-              className="text-[11px] font-mono-tabular w-10 shrink-0"
-              style={{ color: palette.textMuted }}
-            >
-              {formatDurationSeconds(effectiveDuration)}
-            </span>
           </div>
         </div>
 
-        {/* Transport + Volume */}
-        <div className="mt-3 flex items-center justify-center sm:grid sm:grid-cols-[1fr_auto_1fr] sm:items-center gap-2">
-          <div className="hidden sm:block" aria-hidden="true" />
+        {/* Right: Transport Controls + Desktop Volume inside the floating pill */}
+        <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
+          <button
+            type="button"
+            onClick={onPrev}
+            aria-label={t.previousSong}
+            className="p-1.5 sm:p-2 rounded-full transition-colors cursor-pointer hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2"
+            style={{ color: palette.textPrimary }}
+          >
+            <SkipBack className="w-3.5 h-3.5 sm:w-4 sm:h-4" aria-hidden="true" />
+          </button>
 
-          <div className="flex items-center justify-center gap-1.5 sm:gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={onTogglePlay}
+            aria-label={isPlaying ? t.pauseRadio : t.playRadio}
+            className="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center transition-all duration-300 active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 shadow-md"
+            style={{
+              backgroundColor: palette.accent,
+              color: palette.accentText,
+            }}
+          >
+            {isPlaying ? (
+              <Pause className="w-4 h-4 fill-current" aria-hidden="true" />
+            ) : (
+              <Play className="w-4 h-4 fill-current ml-0.5" aria-hidden="true" />
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={onNext}
+            aria-label={t.nextSong}
+            className="p-1.5 sm:p-2 rounded-full transition-colors cursor-pointer hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2"
+            style={{ color: palette.textPrimary }}
+          >
+            <SkipForward className="w-3.5 h-3.5 sm:w-4 sm:h-4" aria-hidden="true" />
+          </button>
+
+          <div
+            className="hidden md:flex items-center gap-1.5 pl-2 ml-1 border-l"
+            style={{ borderColor: 'rgba(255, 255, 255, 0.12)' }}
+          >
             <button
               type="button"
-              onClick={onPrev}
-              aria-label={t.previousSong}
-              className="p-2 rounded-full transition-colors cursor-pointer hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2"
-              style={{ color: palette.textPrimary }}
+              onClick={() => onVolumeChange(volume === 0 ? 80 : 0)}
+              aria-label={volume === 0 ? t.unmute : t.mute}
+              className="p-1.5 rounded-full cursor-pointer hover:bg-white/10 transition-colors"
+              style={{ color: palette.textMuted }}
             >
-              <SkipBack className="w-4 h-4" aria-hidden="true" />
-            </button>
-
-            <button
-              type="button"
-              onClick={onTogglePlay}
-              aria-label={isPlaying ? t.pauseRadio : t.playRadio}
-              className="w-10 h-10 rounded-full flex items-center justify-center transition-transform active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2"
-              style={{
-                backgroundColor: palette.accent,
-                color: palette.accentText,
-              }}
-            >
-              {isPlaying ? (
-                <Pause className="w-4 h-4 fill-current" aria-hidden="true" />
+              {volume === 0 ? (
+                <VolumeX className="w-3.5 h-3.5" aria-hidden="true" />
               ) : (
-                <Play className="w-4 h-4 fill-current ml-0.5" aria-hidden="true" />
+                <Volume2 className="w-3.5 h-3.5" aria-hidden="true" />
               )}
             </button>
-
-            <button
-              type="button"
-              onClick={onNext}
-              aria-label={t.nextSong}
-              className="p-2 rounded-full transition-colors cursor-pointer hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2"
-              style={{ color: palette.textPrimary }}
-            >
-              <SkipForward className="w-4 h-4" aria-hidden="true" />
-            </button>
-          </div>
-
-          <div className="hidden sm:flex items-center justify-end gap-2 shrink-0 sm:justify-self-end">
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => onVolumeChange(volume === 0 ? 80 : 0)}
-                aria-label={volume === 0 ? t.unmute : t.mute}
-                className="p-1.5 rounded cursor-pointer hover:bg-white/8"
-                style={{ color: palette.textMuted }}
-              >
-                {volume === 0 ? (
-                  <VolumeX className="w-4 h-4" aria-hidden="true" />
-                ) : (
-                  <Volume2 className="w-4 h-4" aria-hidden="true" />
-                )}
-              </button>
-              <input
-                type="range"
-                aria-label={t.volume}
-                min={0}
-                max={100}
-                value={volume}
-                onChange={(e) => onVolumeChange(Number(e.target.value))}
-                className="w-16 h-1.5 rounded-lg appearance-none cursor-pointer"
-                style={{
-                  accentColor: palette.accent,
-                  background: `linear-gradient(to right, ${palette.accent} ${volume}%, rgba(255,255,255,0.16) ${volume}%)`,
-                }}
-              />
-            </div>
+            <input
+              type="range"
+              aria-label={t.volume}
+              min={0}
+              max={100}
+              value={volume}
+              onChange={(e) => onVolumeChange(Number(e.target.value))}
+              className="w-16 h-1 rounded-full appearance-none cursor-pointer"
+              style={{
+                accentColor: palette.accent,
+                background: `linear-gradient(to right, ${palette.accent} ${volume}%, rgba(255,255,255,0.16) ${volume}%)`,
+              }}
+            />
           </div>
         </div>
       </div>
