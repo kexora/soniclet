@@ -7,6 +7,7 @@ interface RainAudioGraph {
   ctx: AudioContext;
   source: AudioBufferSourceNode;
   lfo: OscillatorNode;
+  lowpass: BiquadFilterNode;
   masterGain: GainNode;
 }
 
@@ -126,7 +127,26 @@ export function startRainAudio(): void {
   source.start(now);
   lfo.start(now);
 
-  activeGraph = { ctx, source, lfo, masterGain };
+  activeGraph = { ctx, source, lfo, lowpass, masterGain };
+}
+
+/**
+ * Gently warms and muffles the rain soundscape as water submerges the screen over 30 minutes,
+ * keeping it soft and cozy so it never overwhelms the playing music.
+ */
+export function setRainSubmersionDepth(fillRatio: number): void {
+  if (!activeGraph) return;
+  const clamped = Math.max(0, Math.min(1, fillRatio));
+  const { ctx, lowpass, masterGain } = activeGraph;
+  const now = ctx.currentTime;
+  const targetCutoff = 1650 - clamped * 880; // 1650Hz open air -> 770Hz gentle underwater feel
+  const targetGain = 0.068 - clamped * 0.012; // slightly softer underwater
+  try {
+    lowpass.frequency.setTargetAtTime(targetCutoff, now, 0.35);
+    masterGain.gain.setTargetAtTime(targetGain, now, 0.45);
+  } catch {
+    // Ignore scheduling errors on teardown
+  }
 }
 
 export function stopRainAudio(): void {

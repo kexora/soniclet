@@ -56,7 +56,7 @@ export function TopBar({
     >
       <div className="flex flex-wrap items-center justify-between gap-x-1.5 gap-y-2 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:gap-4">
         {/* Left: Real-time live listeners on this specific theme */}
-        <div className="order-1 flex items-center justify-start gap-2 shrink-0">
+        <div className="relative z-10 order-1 flex items-center justify-start gap-2 shrink-0">
           <div
             data-testid="live-listeners-badge"
             aria-live="polite"
@@ -127,7 +127,7 @@ export function TopBar({
         </div>
 
         {/* Right: Website Language Toggle (English / Hindi) */}
-        <div className="order-3 lg:order-3 flex items-center justify-end shrink-0 lg:justify-self-end">
+        <div className="relative z-10 order-3 lg:order-3 flex items-center justify-end shrink-0 lg:justify-self-end">
           <button
             type="button"
             data-testid="site-language-toggle"

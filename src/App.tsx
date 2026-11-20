@@ -742,7 +742,7 @@ export default function App() {
         <RainAtmosphere enabled={rainEnabled} />
 
         {/* Persistent Top Navigation — smoothly transitions accent colors across themes */}
-        <div className="relative z-20 shrink-0">
+        <div className="relative shrink-0">
           <TopBar
             themes={THEMES}
             activeTheme={activeTheme}
