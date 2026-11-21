@@ -1,16 +1,37 @@
 import type { ThemeId } from '../types/radio';
+import { renderLibrarySvgIcon } from '../utils/svgIconLibrary';
 
 interface ThemeIconProps {
   themeId: ThemeId;
+  iconId?: string;
   className?: string;
   color?: string;
 }
 
 /**
- * Custom crafted 24x24 vector SVG icons for each station theme.
+ * Renders either a selected icon from the 1,000+ Soniclet SVG library (`iconId`)
+ * or the station theme's classic 24x24 vector SVG icon.
  */
-export function ThemeIcon({ themeId, className = 'w-4 h-4', color = 'currentColor' }: ThemeIconProps) {
-  switch (themeId) {
+export function ThemeIcon({
+  themeId,
+  iconId,
+  className = 'w-4 h-4',
+  color = 'currentColor',
+}: ThemeIconProps) {
+  // Check 1,000+ procedural SVG library first
+  if (iconId && iconId.startsWith('svg-')) {
+    const librarySvg = renderLibrarySvgIcon(iconId, className, color);
+    if (librarySvg) {
+      return <>{librarySvg}</>;
+    }
+  }
+
+  // Support explicit classic selection like `builtin:bus-driver`
+  const resolvedKey = iconId?.startsWith('builtin:')
+    ? iconId.slice('builtin:'.length)
+    : themeId;
+
+  switch (resolvedKey) {
     case 'deluxe-salon':
       return (
         <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">

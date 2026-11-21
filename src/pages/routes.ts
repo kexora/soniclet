@@ -54,9 +54,38 @@ function getBasePrefix(explicitBase?: string): string {
   return trimmed ? `/${trimmed}` : '';
 }
 
+export type StaticPageId = 'about' | 'contact' | 'privacy-policy';
+
+const STATIC_PAGE_ALIASES: Record<string, StaticPageId> = {
+  about: 'about',
+  'about-us': 'about',
+  contact: 'contact',
+  'contact-us': 'contact',
+  privacy: 'privacy-policy',
+  'privacy-policy': 'privacy-policy',
+};
+
 export function getAdminRoutePath(basePath?: string): string {
   const prefix = getBasePrefix(basePath);
   return `${prefix}/admin`;
+}
+
+export function getStaticPageRoutePath(pageId: StaticPageId, basePath?: string): string {
+  const prefix = getBasePrefix(basePath);
+  return `${prefix}/${pageId}`;
+}
+
+export function parseStaticPageFromLocation(
+  pathname: string,
+  basePath?: string,
+): StaticPageId | null {
+  const prefix = getBasePrefix(basePath);
+  let relativePath = pathname;
+  if (prefix && (relativePath === prefix || relativePath.startsWith(`${prefix}/`))) {
+    relativePath = relativePath.slice(prefix.length) || '/';
+  }
+  const firstSegment = relativePath.replace(/^\/+|\/+$/g, '').split('/')[0]?.toLowerCase() ?? '';
+  return STATIC_PAGE_ALIASES[firstSegment] ?? null;
 }
 
 export function isAdminRoutePath(pathname: string, basePath?: string): boolean {
@@ -84,7 +113,7 @@ export function getThemeRoutePath(
 /**
  * Resolves a ThemeId from the browser pathname (e.g. /deluxe-salon, /delux%20saloon,
  * /custom-theme, or /soniclet/deluxe-salon on GitHub Pages) or optional ?theme= query param.
- * Returns null on root path '/' or '/admin'.
+ * Returns null on root path '/', '/admin', or standalone info pages.
  */
 export function parseThemeIdFromLocation(
   pathname: string,
@@ -93,6 +122,7 @@ export function parseThemeIdFromLocation(
   dynamicThemes?: ThemeConfig[],
 ): ThemeId | null {
   if (isAdminRoutePath(pathname, basePath)) return null;
+  if (parseStaticPageFromLocation(pathname, basePath)) return null;
 
   const prefix = getBasePrefix(basePath);
   let relativePath = pathname;

@@ -166,22 +166,43 @@ export function getTrackEffectiveMoods(track: TrackItem, fallbackMoods: MoodTag[
 }
 
 /**
- * Returns mood counts present in the current theme's track list.
+ * Returns mood counts strictly scoped to the current theme's configured moods
+ * and its actual playable tracks (never leaking moods from other themes).
  */
 export function getAvailableMoodsForTracks(
   tracks: TrackItem[],
   themeMoods: MoodTag[],
 ): Array<{ mood: MoodTag; count: number }> {
-  const counts = new Map<MoodTag, number>();
+  const allowedSet = new Set<MoodTag>(themeMoods);
+  const scopedCounts = new Map<MoodTag, number>();
+  const rawCounts = new Map<MoodTag, number>();
+
   for (const track of tracks) {
     const moods = getTrackEffectiveMoods(track, themeMoods);
     for (const m of moods) {
-      counts.set(m, (counts.get(m) ?? 0) + 1);
+      rawCounts.set(m, (rawCounts.get(m) ?? 0) + 1);
+      if (allowedSet.size === 0 || allowedSet.has(m)) {
+        scopedCounts.set(m, (scopedCounts.get(m) ?? 0) + 1);
+      }
     }
   }
-  return Array.from(counts.entries())
-    .map(([mood, count]) => ({ mood, count }))
-    .sort((a, b) => b.count - a.count);
+
+  // Prefer moods that belong strictly to this theme's configured moods and have songs
+  if (scopedCounts.size > 0) {
+    return Array.from(scopedCounts.entries())
+      .map(([mood, count]) => ({ mood, count }))
+      .sort((a, b) => b.count - a.count);
+  }
+
+  // If this theme has songs whose tags fall outside themeMoods, show only this theme's own song moods
+  if (rawCounts.size > 0) {
+    return Array.from(rawCounts.entries())
+      .map(([mood, count]) => ({ mood, count }))
+      .sort((a, b) => b.count - a.count);
+  }
+
+  // If no songs are loaded yet, still only expose this theme's own configured moods
+  return themeMoods.map((mood) => ({ mood, count: 0 }));
 }
 
 /**

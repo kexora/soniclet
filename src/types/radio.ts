@@ -67,6 +67,8 @@ export interface ThemePlaylistBucket {
   tracks: TrackItem[];
 }
 
+export type ArtworkMode = 'default' | 'svg' | 'image' | 'video';
+
 export interface ThemeConfig {
   id: ThemeId;
   slug: string;
@@ -84,6 +86,10 @@ export interface ThemeConfig {
   defaultPlaylistUrl: string;
   defaultPlaylistId: string;
   palette: ThemePalette;
+  iconId?: string;
+  artworkMode?: ArtworkMode;
+  artworkPresetId?: string;
+  artworkUrl?: string;
   playlistBuckets?: ThemePlaylistBucket[];
   seedTracks: TrackItem[];
 }

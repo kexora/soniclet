@@ -1,11 +1,17 @@
+import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import type { ThemeId } from '../types/radio';
+import type { ArtworkMode, ThemeId } from '../types/radio';
+import { ProceduralSvgArtwork } from '../utils/svgArtworkLibrary';
 
 interface ThemeArtworkProps {
   themeId: ThemeId;
   isPlaying: boolean;
   accent: string;
   variant?: 'background' | 'card';
+  artworkMode?: ArtworkMode;
+  artworkPresetId?: string;
+  artworkUrl?: string;
+  moodTint?: string | null;
 }
 
 const BUILTIN_ARTWORK_IDS = new Set([
@@ -72,11 +78,65 @@ function ArtworkSceneById({
   themeId,
   isPlaying,
   accent,
+  artworkMode = 'default',
+  artworkPresetId,
+  artworkUrl,
 }: {
   themeId: ThemeId;
   isPlaying: boolean;
   accent: string;
+  artworkMode?: ArtworkMode;
+  artworkPresetId?: string;
+  artworkUrl?: string;
 }) {
+  const [mediaError, setMediaError] = useState(false);
+
+  useEffect(() => {
+    setMediaError(false);
+  }, [artworkMode, artworkUrl, artworkPresetId, themeId]);
+
+  const safeHttpsUrl =
+    artworkUrl && /^https:\/\/.+$/i.test(artworkUrl.trim()) ? artworkUrl.trim() : null;
+
+  if (artworkMode === 'image' && safeHttpsUrl && !mediaError) {
+    return (
+      <img
+        src={safeHttpsUrl}
+        alt=""
+        loading="eager"
+        decoding="async"
+        referrerPolicy="no-referrer"
+        onError={() => setMediaError(true)}
+        className="w-full h-full object-cover block"
+      />
+    );
+  }
+
+  if (artworkMode === 'video' && safeHttpsUrl && !mediaError) {
+    return (
+      <video
+        src={safeHttpsUrl}
+        autoPlay
+        loop
+        muted
+        playsInline
+        preload="metadata"
+        onError={() => setMediaError(true)}
+        className="w-full h-full object-cover block"
+      />
+    );
+  }
+
+  if (artworkMode === 'svg' && artworkPresetId) {
+    return (
+      <ProceduralSvgArtwork
+        presetId={artworkPresetId}
+        accent={accent}
+        isPlaying={isPlaying}
+      />
+    );
+  }
+
   if (!BUILTIN_ARTWORK_IDS.has(themeId)) {
     return <CustomStationScene accent={accent} isPlaying={isPlaying} />;
   }
@@ -98,8 +158,13 @@ export function ThemeArtwork({
   isPlaying,
   accent,
   variant = 'background',
+  artworkMode = 'default',
+  artworkPresetId,
+  artworkUrl,
+  moodTint,
 }: ThemeArtworkProps) {
   const isBg = variant === 'background';
+  const sceneKey = `${themeId}:${artworkMode}:${artworkPresetId ?? ''}:${artworkUrl ?? ''}`;
 
   return (
     <div
@@ -114,18 +179,44 @@ export function ThemeArtwork({
       {isBg ? (
         <AnimatePresence mode="sync" initial={false}>
           <motion.div
-            key={themeId}
+            key={sceneKey}
             initial={{ opacity: 0, scale: 1.08, filter: 'blur(28px)' }}
             animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
             exit={{ opacity: 0, scale: 0.96, filter: 'blur(24px)' }}
             transition={{ duration: 0.78, ease: [0.22, 1, 0.36, 1] }}
             className="absolute inset-0 w-full h-full will-change-[opacity,transform,filter]"
           >
-            <ArtworkSceneById themeId={themeId} isPlaying={isPlaying} accent={accent} />
+            <ArtworkSceneById
+              themeId={themeId}
+              isPlaying={isPlaying}
+              accent={accent}
+              artworkMode={artworkMode}
+              artworkPresetId={artworkPresetId}
+              artworkUrl={artworkUrl}
+            />
           </motion.div>
         </AnimatePresence>
       ) : (
-        <ArtworkSceneById themeId={themeId} isPlaying={isPlaying} accent={accent} />
+        <ArtworkSceneById
+          themeId={themeId}
+          isPlaying={isPlaying}
+          accent={accent}
+          artworkMode={artworkMode}
+          artworkPresetId={artworkPresetId}
+          artworkUrl={artworkUrl}
+        />
+      )}
+
+      {/* Dynamic mood-reactive ambient color wash */}
+      {isBg && moodTint && (
+        <div
+          className="absolute inset-0 transition-all duration-700 ease-out"
+          style={{
+            background: `radial-gradient(ellipse at 50% 34%, ${moodTint} 0%, rgba(0,0,0,0.22) 72%)`,
+            mixBlendMode: 'color',
+          }}
+          aria-hidden="true"
+        />
       )}
 
       {/* Measured contrast scrim so overlaid hero typography & controls stay crisp */}
@@ -136,10 +227,11 @@ export function ThemeArtwork({
             aria-hidden="true"
           />
           <div
-            className="absolute inset-0 transition-opacity duration-700"
+            className="absolute inset-0 transition-all duration-700"
             style={{
-              background:
-                'radial-gradient(ellipse at 50% 42%, rgba(0,0,0,0.42) 0%, rgba(0,0,0,0.08) 72%)',
+              background: moodTint
+                ? `radial-gradient(ellipse at 50% 30%, ${moodTint} 0%, rgba(0,0,0,0.26) 72%)`
+                : 'radial-gradient(ellipse at 50% 42%, rgba(0,0,0,0.42) 0%, rgba(0,0,0,0.08) 72%)',
             }}
             aria-hidden="true"
           />

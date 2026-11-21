@@ -31,6 +31,7 @@ import {
   deleteSongFromFirestore,
   deleteSongsBatchFromFirestore,
   deleteThemeFromFirestore,
+  publishPublicCatalogSnapshot,
   removeAdminInFirestore,
   seedBuiltInThemesToFirestore,
   subscribeAdminSongs,
@@ -90,6 +91,7 @@ export function AdminPanel({
   }, [activeTab]);
 
   const [seeding, setSeeding] = useState(false);
+  const [publishingSnapshot, setPublishingSnapshot] = useState(false);
   const [toast, setToast] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
 
   // Filters
@@ -234,10 +236,32 @@ export function AdminPanel({
   const activeSongsCount = songs.filter((s) => !s.isBlocked).length;
   const blockedSongsCount = songs.filter((s) => s.isBlocked).length;
 
+  const syncPublicSnapshotQuietly = () => {
+    void publishPublicCatalogSnapshot(user.uid).catch(() => {
+      // Non-blocking background cache refresh
+    });
+  };
+
+  const handlePublishSnapshotManually = async () => {
+    setPublishingSnapshot(true);
+    try {
+      const res = await publishPublicCatalogSnapshot(user.uid);
+      showToast(
+        'ok',
+        `Published 1-read edge snapshot (${res.themeCount} active themes · ${res.songCount} songs).`,
+      );
+    } catch (err) {
+      showToast('err', err instanceof Error ? err.message : 'Failed to publish snapshot.');
+    } finally {
+      setPublishingSnapshot(false);
+    }
+  };
+
   const handleSeedBuiltInThemes = async () => {
     setSeeding(true);
     try {
       const res = await seedBuiltInThemesToFirestore(user.uid);
+      syncPublicSnapshotQuietly();
       if (res.themesAdded === 0) {
         showToast('ok', 'All default station themes are already synced in Firebase.');
       } else {
@@ -271,6 +295,7 @@ export function AdminPanel({
     const res = await bulkImportSongsToFirestore(user.uid, themeId, inputs, {
       skipExistingDuplicates: skipDuplicates,
     });
+    syncPublicSnapshotQuietly();
     const themeLabel = themeNameById[themeId] ?? themeId;
     if (res.addedCount === 0 && res.skippedCount > 0) {
       showToast('ok', `All ${res.skippedCount} songs were already in "${themeLabel}".`);
@@ -287,9 +312,11 @@ export function AdminPanel({
   const handleSaveTheme = async (input: ThemeFormInput, isEdit: boolean) => {
     if (isEdit && input.id) {
       await updateThemeInFirestore(input.id, user.uid, input);
+      syncPublicSnapshotQuietly();
       showToast('ok', `Updated theme "${input.name}".`);
     } else {
       await createThemeInFirestore(user.uid, input);
+      syncPublicSnapshotQuietly();
       showToast('ok', `Created theme "${input.name}".`);
     }
   };
@@ -297,6 +324,7 @@ export function AdminPanel({
   const handleToggleThemeBlock = async (theme: FirestoreThemeDoc) => {
     try {
       await toggleThemeBlocked(theme.id, !theme.isBlocked);
+      syncPublicSnapshotQuietly();
       showToast(
         'ok',
         !theme.isBlocked
@@ -311,6 +339,7 @@ export function AdminPanel({
   const handleDeleteTheme = async (themeId: string) => {
     try {
       await deleteThemeFromFirestore(themeId);
+      syncPublicSnapshotQuietly();
       setConfirmDeleteThemeId(null);
       showToast('ok', `Deleted theme "${themeId}" and its songs.`);
     } catch (err) {
@@ -321,9 +350,11 @@ export function AdminPanel({
   const handleSaveSong = async (input: SongFormInput, isEdit: boolean) => {
     if (isEdit && input.id) {
       await updateSongInFirestore(input.id, user.uid, input);
+      syncPublicSnapshotQuietly();
       showToast('ok', `Updated song "${input.title}".`);
     } else {
       await createSongInFirestore(user.uid, input);
+      syncPublicSnapshotQuietly();
       showToast('ok', `Added song "${input.title}" to Firebase.`);
     }
   };
@@ -331,6 +362,7 @@ export function AdminPanel({
   const handleToggleSongBlock = async (song: FirestoreSongDoc) => {
     try {
       await toggleSongBlocked(song.id, !song.isBlocked);
+      syncPublicSnapshotQuietly();
       showToast(
         'ok',
         !song.isBlocked
@@ -345,6 +377,7 @@ export function AdminPanel({
   const handleDeleteSong = async (songId: string) => {
     try {
       await deleteSongFromFirestore(songId);
+      syncPublicSnapshotQuietly();
       setConfirmDeleteSongId(null);
       showToast('ok', 'Song deleted from Firebase.');
     } catch (err) {
@@ -357,6 +390,7 @@ export function AdminPanel({
     setBulkClearingSongs(true);
     try {
       const count = await deleteSongsBatchFromFirestore(filteredSongs.map((s) => s.id));
+      syncPublicSnapshotQuietly();
       setConfirmBulkClearSongs(false);
       showToast(
         'ok',
@@ -430,13 +464,18 @@ export function AdminPanel({
     [allLanguages],
   );
 
-  const songMoodOptions: Array<ModernSelectOption<MoodTag | 'all'>> = useMemo(
-    () => [
+  const songMoodOptions: Array<ModernSelectOption<MoodTag | 'all'>> = useMemo(() => {
+    const selectedThemeObj =
+      songThemeFilter !== 'all' ? themes.find((t) => t.id === songThemeFilter) : undefined;
+    const allowedMoods =
+      selectedThemeObj && selectedThemeObj.moods.length > 0
+        ? selectedThemeObj.moods
+        : VALID_MOODS;
+    return [
       { value: 'all', label: 'All Moods' },
-      ...VALID_MOODS.map((m) => ({ value: m, label: MOOD_LABELS[m].label })),
-    ],
-    [],
-  );
+      ...allowedMoods.map((m) => ({ value: m, label: MOOD_LABELS[m]?.label ?? m })),
+    ];
+  }, [songThemeFilter, themes]);
 
   const songStatusOptions: Array<ModernSelectOption<'all' | 'active' | 'blocked'>> = useMemo(
     () => [
@@ -463,6 +502,7 @@ export function AdminPanel({
       name: t.name,
       hindiTitle: t.hindiTitle,
       accentColor: t.palette.accent,
+      iconId: t.iconId,
       isBlocked: false,
       sortOrder: idx,
     }));
@@ -803,7 +843,7 @@ export function AdminPanel({
                               color: t.accentColor,
                             }}
                           >
-                            <ThemeIcon themeId={t.id} className="w-4 h-4" />
+                            <ThemeIcon themeId={t.id} iconId={t.iconId} className="w-4 h-4" />
                           </span>
                           <div className="min-w-0">
                             <div className="text-sm font-semibold text-white truncate flex items-center gap-2">
@@ -920,7 +960,7 @@ export function AdminPanel({
                                   color: t.accentColor,
                                 }}
                               >
-                                <ThemeIcon themeId={t.id} className="w-4 h-4" />
+                                <ThemeIcon themeId={t.id} iconId={t.iconId} className="w-4 h-4" />
                               </span>
                               <div className="min-w-0">
                                 <div className="text-sm font-semibold text-white truncate">
@@ -1064,7 +1104,7 @@ export function AdminPanel({
                                       color: t.accentColor,
                                     }}
                                   >
-                                    <ThemeIcon themeId={t.id} className="w-4 h-4" />
+                                    <ThemeIcon themeId={t.id} iconId={t.iconId} className="w-4 h-4" />
                                   </span>
                                   <div>
                                     <div className="font-semibold text-white">
@@ -1736,7 +1776,32 @@ export function AdminPanel({
                     Every write validates exact key sets, string/array bounds, server timestamps, and
                     verifies the parent theme exists before adding a song.
                   </li>
+                  <li>
+                    <strong className="text-white">100,000+ Concurrent Free-Tier Optimization:</strong>{' '}
+                    Public listeners read a single compiled <span className="font-mono-tabular">publicCatalog/snapshot</span>{' '}
+                    doc (1 read total + 30-min browser cache) and aggregated{' '}
+                    <span className="font-mono-tabular">getCountFromServer</span> live counts instead
+                    of expensive real-time fan-out listeners.
+                  </li>
                 </ul>
+                <div className="pt-2 border-t border-white/10">
+                  <button
+                    type="button"
+                    onClick={handlePublishSnapshotManually}
+                    disabled={publishingSnapshot}
+                    className="min-h-[40px] inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-amber-500/35 bg-amber-500/12 text-amber-300 text-xs font-semibold hover:bg-amber-500/20 transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    <RefreshCw
+                      className={`w-3.5 h-3.5 ${publishingSnapshot ? 'animate-spin' : ''}`}
+                      aria-hidden="true"
+                    />
+                    <span>
+                      {publishingSnapshot
+                        ? 'Publishing 1-Read Snapshot...'
+                        : 'Publish 1-Read Public Cache Snapshot'}
+                    </span>
+                  </button>
+                </div>
               </section>
             </div>
           )}

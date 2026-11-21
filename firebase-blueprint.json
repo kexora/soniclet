@@ -155,6 +155,31 @@
           "type": "number",
           "description": "Display ordering index (0 to 1000)."
         },
+        "iconId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9:\\-]*$",
+          "description": "Optional theme logo icon identifier from the 1,000+ SVG library."
+        },
+        "artworkMode": {
+          "type": "string",
+          "enum": ["default", "svg", "image", "video"],
+          "description": "Background artwork mode for the station stage."
+        },
+        "artworkPresetId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9\\-]*$",
+          "description": "Optional procedural SVG artwork preset ID when artworkMode is svg."
+        },
+        "artworkUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 600,
+          "description": "Optional HTTPS image or video URL when artworkMode is image or video."
+        },
         "createdBy": {
           "type": "string",
           "minLength": 1,
@@ -339,6 +364,38 @@
         }
       },
       "required": ["sessionId", "themeId", "isActive", "isPlaying", "updatedAt"]
+    },
+    "PublicCatalogSnapshot": {
+      "title": "PublicCatalogSnapshot",
+      "description": "Single pre-compiled public snapshot of unblocked themes and songs so 100,000+ concurrent listeners load the full radio catalog in 1 Firestore read.",
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "number",
+          "description": "Monotonic millisecond timestamp version for cache invalidation."
+        },
+        "themes": {
+          "type": "array",
+          "description": "Compact list of active unblocked station theme objects."
+        },
+        "songs": {
+          "type": "array",
+          "description": "Compact list of active unblocked station song objects."
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the admin who published this catalog snapshot."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when snapshot was published."
+        }
+      },
+      "required": ["version", "themes", "songs", "updatedBy", "updatedAt"]
     }
   },
   "firestore": {
@@ -357,6 +414,10 @@
     "/livePresence/{sessionId}": {
       "schema": { "$ref": "#/entities/LiveListenerPresence" },
       "description": "Anonymous live listener heartbeats linked dynamically per station theme."
+    },
+    "/publicCatalog/{docId}": {
+      "schema": { "$ref": "#/entities/PublicCatalogSnapshot" },
+      "description": "Single-document compiled public catalog cache (docId = 'snapshot') for ultra-low Firestore read cost at 100k+ concurrent scale."
     }
   }
 }

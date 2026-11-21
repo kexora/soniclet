@@ -1,3 +1,4 @@
+import type { StaticPageId } from '../pages/routes';
 import type { MoodTag, ThemeConfig, TrackItem } from '../types/radio';
 import { getLocalizedMood, getLocalizedThemeCopy, localizeLanguageName, type UiLocale } from './i18n';
 
@@ -57,6 +58,7 @@ export function getResolvedOgImageUrl(): string {
 
 export interface SyncSeoParams {
   isAdminRoute: boolean;
+  staticPage?: StaticPageId | null;
   theme: ThemeConfig;
   uiLocale: UiLocale;
   currentTrack?: TrackItem;
@@ -64,8 +66,41 @@ export interface SyncSeoParams {
   selectedMood: MoodTag | 'all';
 }
 
+const STATIC_PAGE_SEO: Record<
+  StaticPageId,
+  {
+    title: string;
+    description: string;
+    breadcrumbName: string;
+    schemaType: 'AboutPage' | 'ContactPage' | 'WebPage';
+  }
+> = {
+  about: {
+    title: 'About Soniclet by Kexora — Multi-Theme Indian Online Radio',
+    description:
+      'Learn about Soniclet by Kexora — free multi-theme Indian online radio featuring 90s Bollywood, Bhojpuri, Highway Bus Driver, Lo-Fi Focus, mood-reactive visuals & monsoon rain ambience.',
+    breadcrumbName: 'About',
+    schemaType: 'AboutPage',
+  },
+  contact: {
+    title: 'Contact Us — Soniclet by Kexora (soniclet@kexora.in)',
+    description:
+      'Contact Soniclet by Kexora at soniclet@kexora.in for new station theme requests, song suggestions, copyright inquiries, technical support, or brand partnerships.',
+    breadcrumbName: 'Contact Us',
+    schemaType: 'ContactPage',
+  },
+  'privacy-policy': {
+    title: 'Privacy Policy — Soniclet by Kexora',
+    description:
+      'Read the Privacy Policy for Soniclet by Kexora. Learn how we protect listener privacy with zero-login radio playback, local preferences, YouTube embeds, and contact soniclet@kexora.in.',
+    breadcrumbName: 'Privacy Policy',
+    schemaType: 'WebPage',
+  },
+};
+
 export function syncDocumentSeo({
   isAdminRoute,
+  staticPage = null,
   theme,
   uiLocale,
   currentTrack,
@@ -76,6 +111,10 @@ export function syncDocumentSeo({
 
   const pageUrl = getResolvedPageUrl();
   const ogImageUrl = getResolvedOgImageUrl();
+  const origin =
+    typeof window !== 'undefined' && window.location.origin
+      ? window.location.origin
+      : DEFAULT_PUBLIC_ORIGIN;
 
   if (isAdminRoute) {
     document.title = 'Admin Console — Soniclet by Kexora';
@@ -87,6 +126,76 @@ export function syncDocumentSeo({
       'Protected administrator console for Soniclet by Kexora.',
     );
     upsertDynamicJsonLd(null);
+    return;
+  }
+
+  if (staticPage) {
+    const meta = STATIC_PAGE_SEO[staticPage];
+    document.title = meta.title;
+    upsertMeta('name', 'robots', 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1');
+    upsertMeta('name', 'googlebot', 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1');
+    upsertMeta('name', 'description', meta.description);
+    upsertCanonical(pageUrl);
+
+    upsertMeta('property', 'og:type', 'website');
+    upsertMeta('property', 'og:site_name', 'Soniclet by Kexora');
+    upsertMeta('property', 'og:title', meta.title);
+    upsertMeta('property', 'og:description', meta.description);
+    upsertMeta('property', 'og:url', pageUrl);
+    upsertMeta('property', 'og:image', ogImageUrl);
+    upsertMeta('property', 'og:image:alt', meta.title);
+
+    upsertMeta('name', 'twitter:card', 'summary_large_image');
+    upsertMeta('name', 'twitter:title', meta.title);
+    upsertMeta('name', 'twitter:description', meta.description);
+    upsertMeta('name', 'twitter:image', ogImageUrl);
+    upsertMeta('name', 'twitter:image:alt', meta.title);
+
+    upsertDynamicJsonLd({
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': meta.schemaType,
+          name: meta.title,
+          description: meta.description,
+          url: pageUrl,
+          isPartOf: {
+            '@type': 'WebSite',
+            name: 'Soniclet by Kexora',
+            url: `${origin}/`,
+          },
+          publisher: {
+            '@type': 'Organization',
+            name: 'Kexora',
+            url: 'https://kexora.in',
+            email: 'soniclet@kexora.in',
+            contactPoint: {
+              '@type': 'ContactPoint',
+              contactType: 'customer support',
+              email: 'soniclet@kexora.in',
+              availableLanguage: ['English', 'Hindi'],
+            },
+          },
+        },
+        {
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            {
+              '@type': 'ListItem',
+              position: 1,
+              name: 'Soniclet by Kexora',
+              item: `${origin}/`,
+            },
+            {
+              '@type': 'ListItem',
+              position: 2,
+              name: meta.breadcrumbName,
+              item: pageUrl,
+            },
+          ],
+        },
+      ],
+    });
     return;
   }
 
@@ -134,11 +243,6 @@ export function syncDocumentSeo({
   upsertMeta('name', 'twitter:description', description);
   upsertMeta('name', 'twitter:image', ogImageUrl);
   upsertMeta('name', 'twitter:image:alt', `${theme.name} — Soniclet by Kexora Online Radio`);
-
-  const origin =
-    typeof window !== 'undefined' && window.location.origin
-      ? window.location.origin
-      : DEFAULT_PUBLIC_ORIGIN;
 
   upsertDynamicJsonLd({
     '@context': 'https://schema.org',

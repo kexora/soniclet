@@ -1,5 +1,5 @@
 import type { Timestamp } from 'firebase/firestore';
-import type { MoodTag, SfxKind, TimePeriod } from './radio';
+import type { ArtworkMode, MoodTag, SfxKind, TimePeriod } from './radio';
 
 export interface FirestoreAdminUser {
   uid: string;
@@ -30,6 +30,10 @@ export interface FirestoreThemeDoc {
   isBuiltIn: boolean;
   isBlocked: boolean;
   sortOrder: number;
+  iconId?: string;
+  artworkMode?: ArtworkMode;
+  artworkPresetId?: string;
+  artworkUrl?: string;
   createdBy: string;
   createdAt?: Timestamp | null;
   updatedAt?: Timestamp | null;
@@ -61,6 +65,14 @@ export interface FirestorePresenceDoc {
   updatedAt?: Timestamp | null;
 }
 
+export interface FirestorePublicCatalogSnapshot {
+  version: number;
+  themes: Array<Omit<FirestoreThemeDoc, 'createdAt' | 'updatedAt'>>;
+  songs: Array<Omit<FirestoreSongDoc, 'createdAt' | 'updatedAt'>>;
+  updatedBy: string;
+  updatedAt?: Timestamp | null;
+}
+
 export interface ThemeFormInput {
   id?: string;
   slug: string;
@@ -80,6 +92,10 @@ export interface ThemeFormInput {
   isBuiltIn?: boolean;
   isBlocked: boolean;
   sortOrder: number;
+  iconId?: string;
+  artworkMode?: ArtworkMode;
+  artworkPresetId?: string;
+  artworkUrl?: string;
 }
 
 export interface SongFormInput {

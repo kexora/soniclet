@@ -11,9 +11,12 @@ import {
   THEMES,
   THEME_MAP,
   getAdminRoutePath,
+  getStaticPageRoutePath,
   getThemeRoutePath,
   isAdminRoutePath,
+  parseStaticPageFromLocation,
   parseThemeIdFromLocation,
+  type StaticPageId,
 } from './routes';
 import { StationPageView, type StationPageProps } from './shared/StationPageView';
 
@@ -22,9 +25,12 @@ export {
   THEME_MAP,
   StationPageView,
   getAdminRoutePath,
+  getStaticPageRoutePath,
   getThemeRoutePath,
   isAdminRoutePath,
+  parseStaticPageFromLocation,
   parseThemeIdFromLocation,
+  type StaticPageId,
 };
 
 export interface ThemePageDefinition {

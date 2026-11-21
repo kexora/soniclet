@@ -103,6 +103,7 @@ service cloud.firestore {
           'id', 'slug', 'name', 'hindiTitle', 'topKicker', 'subKicker', 'description',
           'sfxKind', 'sfxEnglishLabel', 'sfxHindiLabel', 'moods', 'bestTimePeriod',
           'accentColor', 'bgColor', 'heroShadow', 'isBuiltIn', 'isBlocked', 'sortOrder',
+          'iconId', 'artworkMode', 'artworkPresetId', 'artworkUrl',
           'createdBy', 'createdAt', 'updatedAt'
         ])
         && isValidSlugId(data.id)
@@ -123,6 +124,10 @@ service cloud.firestore {
         && data.isBuiltIn is bool
         && data.isBlocked is bool
         && data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 1000
+        && (!('iconId' in data) || (data.iconId is string && data.iconId.size() <= 64 && data.iconId.matches('^[a-z0-9:\\-]*$')))
+        && (!('artworkMode' in data) || (data.artworkMode is string && data.artworkMode in ['default', 'svg', 'image', 'video']))
+        && (!('artworkPresetId' in data) || (data.artworkPresetId is string && data.artworkPresetId.size() <= 64 && data.artworkPresetId.matches('^[a-z0-9\\-]*$')))
+        && (!('artworkUrl' in data) || (data.artworkUrl is string && data.artworkUrl.size() <= 600 && (data.artworkUrl.size() == 0 || data.artworkUrl.matches('^https://.*$'))))
         && isValidId(data.createdBy)
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
@@ -163,6 +168,16 @@ service cloud.firestore {
         && isValidSlugId(data.themeId)
         && data.isActive is bool
         && data.isPlaying is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCatalogSnapshot(data) {
+      return data.keys().hasAll(['version', 'themes', 'songs', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['version', 'themes', 'songs', 'updatedBy', 'updatedAt'])
+        && data.version is number && data.version >= 0
+        && data.themes is list && data.themes.size() <= 200
+        && data.songs is list && data.songs.size() <= 2500
+        && isValidId(data.updatedBy)
         && data.updatedAt is timestamp;
     }
 
@@ -221,7 +236,8 @@ service cloud.firestore {
           isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
             'slug', 'name', 'hindiTitle', 'topKicker', 'subKicker', 'description',
             'sfxKind', 'sfxEnglishLabel', 'sfxHindiLabel', 'moods', 'bestTimePeriod',
-            'accentColor', 'bgColor', 'heroShadow', 'isBlocked', 'sortOrder', 'updatedAt'
+            'accentColor', 'bgColor', 'heroShadow', 'isBlocked', 'sortOrder',
+            'iconId', 'artworkMode', 'artworkPresetId', 'artworkUrl', 'updatedAt'
           ])
         );
       allow delete: if isValidSlugId(themeId) && isAdmin();
@@ -255,6 +271,28 @@ service cloud.firestore {
         )
         && exists(/databases/$(database)/documents/themes/$(incoming().themeId));
       allow delete: if isValidId(songId) && isAdmin();
+    }
+
+    // Single-Document Compiled Public Catalog Snapshot (1 read for 100k+ concurrent listeners; Admin-only writes)
+    match /publicCatalog/{docId} {
+      allow get: if docId == 'snapshot';
+      allow list: if isAdmin();
+      allow create: if isVerifiedEmail()
+        && docId == 'snapshot'
+        && isValidCatalogSnapshot(incoming())
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isVerifiedEmail()
+        && docId == 'snapshot'
+        && isValidCatalogSnapshot(incoming())
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'version', 'themes', 'songs', 'updatedBy', 'updatedAt'
+        ])
+        && isAdmin();
+      allow delete: if docId == 'snapshot' && isAdmin();
     }
 
     // Dynamic Live Listener Presence (Zero PII; ephemeral session heartbeats)

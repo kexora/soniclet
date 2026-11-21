@@ -6,6 +6,7 @@ import type {
   ThemeFormInput,
 } from '../types/firebase';
 import type {
+  ArtworkMode,
   MoodTag,
   SfxKind,
   ThemeConfig,
@@ -54,9 +55,18 @@ export const COMMON_LANGUAGES: readonly string[] = [
   'Marathi',
 ] as const;
 
+export const VALID_ARTWORK_MODES: readonly ArtworkMode[] = [
+  'default',
+  'svg',
+  'image',
+  'video',
+] as const;
+
 export const SLUG_ID_REGEX = /^[a-z0-9-]+$/;
 export const DOC_ID_REGEX = /^[a-zA-Z0-9_-]+$/;
 export const HEX_COLOR_REGEX = /^#[0-9a-fA-F]{6}$/;
+export const ICON_ID_REGEX = /^[a-z0-9:-]*$/;
+export const ARTWORK_PRESET_REGEX = /^[a-z0-9-]*$/;
 
 export function clampString(value: string | undefined | null, maxLen: number): string {
   return (value ?? '').trim().slice(0, maxLen);
@@ -190,6 +200,28 @@ export function sanitizeThemePayload(
   const bgColor = HEX_COLOR_REGEX.test(input.bgColor) ? input.bgColor : '#120E0B';
   const heroShadow = HEX_COLOR_REGEX.test(input.heroShadow) ? input.heroShadow : accentColor;
 
+  const rawIconId = clampString(input.iconId, 64).toLowerCase();
+  const iconId = ICON_ID_REGEX.test(rawIconId) ? rawIconId : '';
+
+  const artworkMode: ArtworkMode =
+    input.artworkMode && VALID_ARTWORK_MODES.includes(input.artworkMode)
+      ? input.artworkMode
+      : 'default';
+
+  const rawPresetId = clampString(input.artworkPresetId, 64).toLowerCase();
+  const artworkPresetId = ARTWORK_PRESET_REGEX.test(rawPresetId) ? rawPresetId : '';
+
+  const rawArtworkUrl = clampString(input.artworkUrl, 600);
+  if ((artworkMode === 'image' || artworkMode === 'video') && rawArtworkUrl.length > 0) {
+    if (!/^https:\/\/.+$/i.test(rawArtworkUrl)) {
+      throw new Error('Custom background image/video URL must start with https://');
+    }
+  }
+  const artworkUrl =
+    (artworkMode === 'image' || artworkMode === 'video') && /^https:\/\/.+$/i.test(rawArtworkUrl)
+      ? rawArtworkUrl
+      : '';
+
   return {
     id,
     slug,
@@ -209,6 +241,10 @@ export function sanitizeThemePayload(
     isBuiltIn: Boolean(input.isBuiltIn),
     isBlocked: Boolean(input.isBlocked),
     sortOrder: Math.max(0, Math.min(1000, Math.round(Number(input.sortOrder) || 0))),
+    iconId,
+    artworkMode,
+    artworkPresetId,
+    artworkUrl,
     createdBy: clampString(adminUid, 128),
   };
 }
@@ -300,6 +336,10 @@ export function firestoreThemeToConfig(
     defaultPlaylistUrl: builtInFallback?.defaultPlaylistUrl ?? '',
     defaultPlaylistId: builtInFallback?.defaultPlaylistId ?? '',
     palette,
+    iconId: doc.iconId || undefined,
+    artworkMode: doc.artworkMode || 'default',
+    artworkPresetId: doc.artworkPresetId || undefined,
+    artworkUrl: doc.artworkUrl || undefined,
     // When backed by Firestore songs, replace built-in buckets with live Firestore tracks
     playlistBuckets: undefined,
     seedTracks: songsForTheme,

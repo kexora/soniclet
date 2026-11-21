@@ -59,6 +59,24 @@ const STATION_PAGES: Array<{
     description:
       'Deep focus late-night lo-fi beats & chill indie radio on Corporate Majdoor by Soniclet Kexora with optional monsoon rain ambience.',
   },
+  {
+    slug: 'about',
+    title: 'About Soniclet by Kexora — Multi-Theme Indian Online Radio',
+    description:
+      'Learn about Soniclet by Kexora — free multi-theme Indian online radio featuring 90s Bollywood, Bhojpuri, Highway Bus Driver, Lo-Fi Focus, mood-reactive visuals & monsoon rain ambience.',
+  },
+  {
+    slug: 'contact',
+    title: 'Contact Us — Soniclet by Kexora (soniclet@kexora.in)',
+    description:
+      'Contact Soniclet by Kexora at soniclet@kexora.in for new station theme requests, song suggestions, copyright inquiries, technical support, or brand partnerships.',
+  },
+  {
+    slug: 'privacy-policy',
+    title: 'Privacy Policy — Soniclet by Kexora',
+    description:
+      'Read the Privacy Policy for Soniclet by Kexora. Learn how we protect listener privacy with zero-login radio playback, local preferences, YouTube embeds, and contact soniclet@kexora.in.',
+  },
 ];
 
 function escapeHtmlAttr(value: string): string {

@@ -7,16 +7,24 @@ import { ThemeArtwork } from './components/ThemeArtwork';
 import { TopBar } from './components/TopBar';
 import { YouTubePlayerEngine, type YouTubePlayerHandle } from './components/YouTubePlayerEngine';
 import { DEFAULT_PREFERENCES } from './data/themes';
-import { subscribePublicSongs, subscribePublicThemes } from './firebase/catalogService';
+import {
+  clearLocalCatalogCache,
+  fetchPublicCatalogCached,
+  readLocalCatalogCache,
+} from './firebase/catalogService';
 import { useThemePresence } from './hooks/useThemePresence';
+import { InfoPageView, getCopyrightYearRange } from './pages/info/InfoPages';
 import {
   THEMES,
   THEME_MAP,
   THEME_PAGE_MAP,
   StationPageView,
+  getStaticPageRoutePath,
   getThemeRoutePath,
   isAdminRoutePath,
+  parseStaticPageFromLocation,
   parseThemeIdFromLocation,
+  type StaticPageId,
 } from './pages/registry';
 import type { FirestoreSongDoc, FirestoreThemeDoc } from './types/firebase';
 import type {
@@ -38,6 +46,7 @@ import {
   saveUiLocale,
   type UiLocale,
 } from './utils/i18n';
+import { getMoodAdjustedPalette, getMoodOverlayTint } from './utils/moodPalette';
 import {
   buildPlaylistOverrideMap,
   clearLocalPagePlaylistConfig,
@@ -105,6 +114,7 @@ function loadInitialPageConfigs(): Partial<Record<ThemeId, ThemePagePlaylistConf
 
 function resolveInitialBootState(): {
   isAdmin: boolean;
+  staticPage: StaticPageId | null;
   themeId: ThemeId;
   hasExplicitRoute: boolean;
   pendingRoutePath: string | null;
@@ -118,6 +128,7 @@ function resolveInitialBootState(): {
     const filter = getStoredThemeFilter(session, session.lastThemeId);
     return {
       isAdmin: false,
+      staticPage: null,
       themeId: session.lastThemeId,
       hasExplicitRoute: false,
       pendingRoutePath: null as string | null,
@@ -132,8 +143,25 @@ function resolveInitialBootState(): {
     const savedFilter = getStoredThemeFilter(session, session.lastThemeId);
     return {
       isAdmin: true,
+      staticPage: null,
       themeId: session.lastThemeId,
       hasExplicitRoute: false,
+      pendingRoutePath: null as string | null,
+      pendingRouteSearch: '',
+      session,
+      language: savedFilter.language,
+      mood: savedFilter.mood,
+    };
+  }
+
+  const staticPage = parseStaticPageFromLocation(window.location.pathname);
+  if (staticPage) {
+    const savedFilter = getStoredThemeFilter(session, session.lastThemeId);
+    return {
+      isAdmin: false,
+      staticPage,
+      themeId: session.lastThemeId,
+      hasExplicitRoute: true,
       pendingRoutePath: null as string | null,
       pendingRouteSearch: '',
       session,
@@ -166,6 +194,7 @@ function resolveInitialBootState(): {
   const savedFilter = getStoredThemeFilter(nextSession, initialThemeId);
   return {
     isAdmin: false,
+    staticPage: null,
     themeId: initialThemeId,
     hasExplicitRoute,
     pendingRoutePath: hasUnresolvedCustomPath ? rawPathname : null,
@@ -179,17 +208,29 @@ function resolveInitialBootState(): {
 export default function App() {
   const [bootState] = useState(resolveInitialBootState);
   const [isAdminRoute, setIsAdminRoute] = useState<boolean>(bootState.isAdmin);
+  const [activeStaticPage, setActiveStaticPage] = useState<StaticPageId | null>(
+    bootState.staticPage,
+  );
   const [activeThemeId, setActiveThemeId] = useState<ThemeId>(bootState.themeId);
   const [userSession, setUserSession] = useState<UserStationSession>(bootState.session);
   const [selectedLanguage, setSelectedLanguage] = useState<string | 'all'>(bootState.language);
   const [selectedMood, setSelectedMood] = useState<MoodTag | 'all'>(bootState.mood);
   const [uiLocale, setUiLocale] = useState<UiLocale>(loadUiLocale);
 
-  // Real-time Firebase Firestore catalog (themes + songs + moods + languages + block status)
-  const [firestoreThemes, setFirestoreThemes] = useState<FirestoreThemeDoc[]>([]);
-  const [firestoreSongs, setFirestoreSongs] = useState<FirestoreSongDoc[]>([]);
-  const [firestoreThemesLoaded, setFirestoreThemesLoaded] = useState(false);
-  const [firestoreSongsLoaded, setFirestoreSongsLoaded] = useState(false);
+  // Ultra-low-read Firebase catalog (0 reads from 30-min browser cache, 1 read via publicCatalog/snapshot)
+  const initialCachedCatalog = useMemo(() => readLocalCatalogCache(false), []);
+  const [firestoreThemes, setFirestoreThemes] = useState<FirestoreThemeDoc[]>(
+    () => initialCachedCatalog?.themes ?? [],
+  );
+  const [firestoreSongs, setFirestoreSongs] = useState<FirestoreSongDoc[]>(
+    () => initialCachedCatalog?.songs ?? [],
+  );
+  const [firestoreThemesLoaded, setFirestoreThemesLoaded] = useState<boolean>(() =>
+    Boolean(initialCachedCatalog),
+  );
+  const [firestoreSongsLoaded, setFirestoreSongsLoaded] = useState<boolean>(() =>
+    Boolean(initialCachedCatalog),
+  );
   const pendingCustomRouteResolvedRef = useRef(!bootState.pendingRoutePath);
   const autoPickedAvailableThemeRef = useRef(false);
   const autoStartTriggeredRef = useRef(false);
@@ -239,21 +280,29 @@ export default function App() {
     };
   }, []);
 
-  // Subscribe to public active Firestore themes & songs
+  // Load public catalog with 30-min local cache -> 1-read publicCatalog/snapshot (zero onSnapshot listeners)
+  const refreshPublicCatalog = useCallback(async (forceRefresh = false) => {
+    const result = await fetchPublicCatalogCached({ forceRefresh });
+    setFirestoreThemes(result.themes);
+    setFirestoreSongs(result.songs);
+    setFirestoreThemesLoaded(true);
+    setFirestoreSongsLoaded(true);
+  }, []);
+
   useEffect(() => {
-    const unsubThemes = subscribePublicThemes((rows) => {
-      setFirestoreThemes(rows);
+    if (isAdminRoute) return;
+    let active = true;
+    void fetchPublicCatalogCached({ forceRefresh: false }).then((result) => {
+      if (!active) return;
+      setFirestoreThemes(result.themes);
+      setFirestoreSongs(result.songs);
       setFirestoreThemesLoaded(true);
-    });
-    const unsubSongs = subscribePublicSongs((rows) => {
-      setFirestoreSongs(rows);
       setFirestoreSongsLoaded(true);
     });
     return () => {
-      unsubThemes();
-      unsubSongs();
+      active = false;
     };
-  }, []);
+  }, [isAdminRoute]);
 
   const catalogResult = useMemo(
     () => mergePublicCatalog(THEMES, firestoreThemes, firestoreSongs),
@@ -320,7 +369,7 @@ export default function App() {
   // For new visitors (or when landing on a default theme that currently has 0 songs),
   // automatically open the first active theme that actually has songs in Firebase.
   useEffect(() => {
-    if (isAdminRoute) return;
+    if (isAdminRoute || activeStaticPage) return;
     if (!firestoreThemesLoaded || !firestoreSongsLoaded) return;
     if (!pendingCustomRouteResolvedRef.current) return;
     if (autoPickedAvailableThemeRef.current) return;
@@ -353,6 +402,7 @@ export default function App() {
     saveUserStationSession(nextSession);
   }, [
     isAdminRoute,
+    activeStaticPage,
     firestoreThemesLoaded,
     firestoreSongsLoaded,
     catalogThemes,
@@ -438,17 +488,22 @@ export default function App() {
 
   // Automatically start playback as soon as songs load for the visitor's available theme
   useEffect(() => {
-    if (isAdminRoute || autoStartTriggeredRef.current) return;
+    if (isAdminRoute || activeStaticPage || autoStartTriggeredRef.current) return;
     if (!firestoreThemesLoaded || !firestoreSongsLoaded) return;
     if (!currentTrack) return;
     autoStartTriggeredRef.current = true;
     setIsPlaying(true);
-  }, [isAdminRoute, firestoreThemesLoaded, firestoreSongsLoaded, currentTrack]);
+  }, [isAdminRoute, activeStaticPage, firestoreThemesLoaded, firestoreSongsLoaded, currentTrack]);
 
-  // Dynamic Firebase Firestore live listener presence across all themes
+  // Low-read Firebase live listener presence (getCountFromServer + throttled adaptive heartbeats for 100k+ scale)
+  const adminThemeIds = useMemo(
+    () => (isAdminRoute ? catalogThemes.map((t) => t.id) : undefined),
+    [isAdminRoute, catalogThemes],
+  );
   const presence = useThemePresence(activeTheme.id, {
-    isPlaying: isPlaying && !isAdminRoute,
-    trackSelf: !isAdminRoute,
+    isPlaying: isPlaying && !isAdminRoute && !activeStaticPage,
+    trackSelf: !isAdminRoute && !activeStaticPage,
+    adminThemeIds,
   });
   const listenersAboard = presence.activeCount;
 
@@ -529,6 +584,9 @@ export default function App() {
     (targetThemeId?: ThemeId, options?: { replace?: boolean }) => {
       const nextId = targetThemeId && catalogThemeMap[targetThemeId] ? targetThemeId : activeTheme.id;
       setIsAdminRoute(false);
+      setActiveStaticPage(null);
+      clearLocalCatalogCache();
+      void refreshPublicCatalog(true);
       if (nextId !== activeThemeId) {
         const saved = getStoredThemeFilter(userSession, nextId);
         setActiveThemeId(nextId);
@@ -539,29 +597,92 @@ export default function App() {
       }
       navigateToThemeUrl(nextId, Boolean(options?.replace));
     },
-    [activeTheme.id, activeThemeId, catalogThemeMap, userSession, navigateToThemeUrl],
+    [
+      activeTheme.id,
+      activeThemeId,
+      catalogThemeMap,
+      userSession,
+      navigateToThemeUrl,
+      refreshPublicCatalog,
+    ],
+  );
+
+  const navigateToStaticPage = useCallback((page: StaticPageId) => {
+    setIsPlaying(false);
+    setIsAdminRoute(false);
+    setActiveStaticPage(page);
+    if (typeof window !== 'undefined') {
+      const targetPath = getStaticPageRoutePath(page);
+      if (window.location.pathname !== targetPath) {
+        window.history.pushState({ staticPage: page }, '', targetPath);
+      }
+    }
+  }, []);
+
+  const closeStaticPage = useCallback(
+    (targetThemeId?: ThemeId) => {
+      const nextId = targetThemeId && catalogThemeMap[targetThemeId] ? targetThemeId : activeTheme.id;
+      setActiveStaticPage(null);
+      if (nextId !== activeThemeId) {
+        const saved = getStoredThemeFilter(userSession, nextId);
+        setActiveThemeId(nextId);
+        setSelectedLanguage(saved.language);
+        setSelectedMood(saved.mood);
+        setCurrentTrackIndex(0);
+        setCurrentSec(0);
+        setDurationSec(0);
+        persistSessionForTheme(nextId, saved.language, saved.mood);
+      }
+      navigateToThemeUrl(nextId, false);
+    },
+    [
+      activeTheme.id,
+      activeThemeId,
+      catalogThemeMap,
+      userSession,
+      persistSessionForTheme,
+      navigateToThemeUrl,
+    ],
   );
 
   useEffect(() => {
     syncDocumentSeo({
       isAdminRoute,
+      staticPage: activeStaticPage,
       theme: activeTheme,
       uiLocale,
       currentTrack,
       selectedLanguage: effectiveLanguage,
       selectedMood: effectiveMood,
     });
-  }, [isAdminRoute, activeTheme, uiLocale, currentTrack, effectiveLanguage, effectiveMood]);
+  }, [
+    isAdminRoute,
+    activeStaticPage,
+    activeTheme,
+    uiLocale,
+    currentTrack,
+    effectiveLanguage,
+    effectiveMood,
+  ]);
 
-  // Browser Back / Forward navigation across station pages and /admin
+  // Browser Back / Forward navigation across station pages, /about, /contact, /privacy-policy, and /admin
   useEffect(() => {
     const handlePopState = () => {
       if (isAdminRoutePath(window.location.pathname)) {
         setIsPlaying(false);
+        setActiveStaticPage(null);
         setIsAdminRoute(true);
         return;
       }
+      const nextStatic = parseStaticPageFromLocation(window.location.pathname);
+      if (nextStatic) {
+        setIsPlaying(false);
+        setIsAdminRoute(false);
+        setActiveStaticPage(nextStatic);
+        return;
+      }
       setIsAdminRoute(false);
+      setActiveStaticPage(null);
       const routeThemeId = parseThemeIdFromLocation(
         window.location.pathname,
         window.location.search,
@@ -734,7 +855,7 @@ export default function App() {
 
   // Global keyboard shortcuts for desktop accessibility (Space = Play/Pause, ArrowRight = Next, ArrowLeft = Previous)
   useEffect(() => {
-    if (isAdminRoute) return;
+    if (isAdminRoute || activeStaticPage) return;
 
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -766,7 +887,7 @@ export default function App() {
 
     window.addEventListener('keydown', handleGlobalKeyDown);
     return () => window.removeEventListener('keydown', handleGlobalKeyDown);
-  }, [isAdminRoute, tracks.length, handleTogglePlay, advanceTrack, handlePrev]);
+  }, [isAdminRoute, activeStaticPage, tracks.length, handleTogglePlay, advanceTrack, handlePrev]);
 
   const handleFeedback = useCallback(
     (action: 'like' | 'skip') => {
@@ -898,7 +1019,20 @@ export default function App() {
   }, [activeTheme.sfxKind]);
 
   const ActivePageComponent = THEME_PAGE_MAP[activeTheme.id]?.Component ?? StationPageView;
-  const { palette } = activeTheme;
+  const effectivePalette = useMemo(
+    () => getMoodAdjustedPalette(activeTheme.palette, effectiveMood),
+    [activeTheme.palette, effectiveMood],
+  );
+  const moodOverlayTint = useMemo(() => getMoodOverlayTint(effectiveMood), [effectiveMood]);
+  const effectiveTheme = useMemo<ThemeConfig>(
+    () => ({
+      ...activeTheme,
+      palette: effectivePalette,
+    }),
+    [activeTheme, effectivePalette],
+  );
+  const palette = effectivePalette;
+  const copyrightYearRange = getCopyrightYearRange();
   const playlistSourceLabel =
     resolvedPlaylist.customSlots.length === 0
       ? getLocalizedThemeCopy(activeTheme, uiLocale).playlistSourceDefault
@@ -910,6 +1044,17 @@ export default function App() {
         liveCountsByTheme={presence.countsByTheme}
         totalLiveListeners={presence.totalListeners}
         onBackToRadio={closeAdminRoute}
+      />
+    );
+  }
+
+  if (activeStaticPage) {
+    return (
+      <InfoPageView
+        page={activeStaticPage}
+        themes={catalogThemes}
+        onNavigateStatic={navigateToStaticPage}
+        onBackToRadio={closeStaticPage}
       />
     );
   }
@@ -938,23 +1083,28 @@ export default function App() {
           color: palette.textPrimary,
         }}
         data-station-page={activeTheme.slug}
+        data-active-mood={effectiveMood}
       >
-        {/* Full-bleed Responsive Artwork Backdrop with smooth blur crossfade */}
+        {/* Full-bleed Responsive Artwork Backdrop (SVG library / custom image / video / built-in) */}
         <ThemeArtwork
-          themeId={activeTheme.id}
+          themeId={effectiveTheme.id}
           isPlaying={isPlaying}
           accent={palette.accent}
           variant="background"
+          artworkMode={effectiveTheme.artworkMode}
+          artworkPresetId={effectiveTheme.artworkPresetId}
+          artworkUrl={effectiveTheme.artworkUrl}
+          moodTint={moodOverlayTint}
         />
 
         {/* Gentle Monsoon Rain + Drifting Clouds + Soft Lightning Ambience */}
         <RainAtmosphere enabled={rainEnabled} />
 
-        {/* Persistent Top Navigation — smoothly transitions accent colors across themes */}
+        {/* Persistent Top Navigation — smoothly transitions accent colors across themes & moods */}
         <div className="relative shrink-0">
           <TopBar
             themes={dropdownThemes}
-            activeTheme={activeTheme}
+            activeTheme={effectiveTheme}
             listenersAboard={listenersAboard}
             uiLocale={uiLocale}
             overrides={playlistOverrides}
@@ -986,7 +1136,7 @@ export default function App() {
               className="w-full flex-1 min-h-0 flex flex-col will-change-[opacity,transform,filter]"
             >
               <ActivePageComponent
-                theme={activeTheme}
+                theme={effectiveTheme}
                 allThemes={catalogThemes}
                 listenersAboard={listenersAboard}
                 uiLocale={uiLocale}
@@ -1050,7 +1200,7 @@ export default function App() {
           style={{ paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))' }}
         >
           <PlayerDock
-            theme={activeTheme}
+            theme={effectiveTheme}
             tracks={tracks}
             currentIndex={currentTrackIndex}
             isPlaying={isPlaying}
@@ -1082,23 +1232,76 @@ export default function App() {
             onFeedback={handleFeedback}
           />
 
-          {/* Copyright Footer — always kept in English across all UI languages */}
+          {/* Copyright Footer & Info Navigation — always kept in English across all UI languages */}
           <footer
             data-testid="brand-footer"
             lang="en"
             className="pt-1 pb-1 px-4 text-center select-none"
           >
-            <p
-              className="inline-flex items-center gap-1.5 text-[11px] font-mono-tabular tracking-[0.14em] uppercase transition-colors duration-500"
-              style={{ color: palette.textMuted, opacity: 0.72 }}
+            <div
+              className="inline-flex flex-wrap items-center justify-center gap-x-2.5 gap-y-0.5 text-[10px] sm:text-[11px] font-mono-tabular tracking-[0.12em] uppercase transition-colors duration-500"
+              style={{ color: palette.textMuted, opacity: 0.78 }}
             >
-              <span>©</span>
-              <span className="font-semibold" style={{ color: palette.textPrimary }}>
-                SONICLET
+              <span className="inline-flex items-center gap-1.5">
+                <span>© {copyrightYearRange}</span>
+                <span className="font-semibold" style={{ color: palette.textPrimary }}>
+                  SONICLET
+                </span>
+                <span aria-hidden="true">·</span>
+                <span>
+                  BY{' '}
+                  <a
+                    href="https://kexora.in"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-semibold underline-offset-2 hover:underline transition-opacity hover:opacity-100"
+                    style={{ color: palette.textPrimary }}
+                  >
+                    KEXORA
+                  </a>
+                </span>
               </span>
-              <span aria-hidden="true">·</span>
-              <span>BY KEXORA</span>
-            </p>
+
+              <span aria-hidden="true" className="opacity-45">
+                |
+              </span>
+
+              <nav aria-label="Site information" className="inline-flex items-center gap-2.5">
+                <a
+                  href="/about"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigateToStaticPage('about');
+                  }}
+                  className="hover:underline underline-offset-2 transition-opacity hover:opacity-100"
+                  style={{ color: palette.textMuted }}
+                >
+                  About
+                </a>
+                <a
+                  href="/contact"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigateToStaticPage('contact');
+                  }}
+                  className="hover:underline underline-offset-2 transition-opacity hover:opacity-100"
+                  style={{ color: palette.textMuted }}
+                >
+                  Contact
+                </a>
+                <a
+                  href="/privacy-policy"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigateToStaticPage('privacy-policy');
+                  }}
+                  className="hover:underline underline-offset-2 transition-opacity hover:opacity-100"
+                  style={{ color: palette.textMuted }}
+                >
+                  Privacy
+                </a>
+              </nav>
+            </div>
           </footer>
         </div>
       </div>

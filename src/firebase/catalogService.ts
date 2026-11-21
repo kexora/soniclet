@@ -3,6 +3,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  getCountFromServer,
   getDoc,
   getDocs,
   onSnapshot,
@@ -18,6 +19,7 @@ import { THEMES as BUILTIN_THEMES } from '../pages/routes';
 import type {
   FirestoreAdminUser,
   FirestorePresenceDoc,
+  FirestorePublicCatalogSnapshot,
   FirestoreSongDoc,
   FirestoreThemeDoc,
   SongFormInput,
@@ -79,6 +81,216 @@ export async function verifyAdminAccess(user: User | null): Promise<{
   } catch {
     return { isAdmin: false, role: null };
   }
+}
+
+const PUBLIC_CATALOG_CACHE_KEY = 'soniclet-public-catalog-cache-v2';
+const PUBLIC_CATALOG_TTL_MS = 30 * 60 * 1000; // 30 minutes local cache -> 0 Firestore reads on revisit/refresh
+
+export interface CachedPublicCatalog {
+  themes: FirestoreThemeDoc[];
+  songs: FirestoreSongDoc[];
+  fetchedAt: number;
+  source: 'cache' | 'snapshot' | 'collections';
+}
+
+export function readLocalCatalogCache(allowStale = false): CachedPublicCatalog | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(PUBLIC_CATALOG_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as {
+      themes?: FirestoreThemeDoc[];
+      songs?: FirestoreSongDoc[];
+      fetchedAt?: number;
+    };
+    if (!Array.isArray(parsed.themes) || !Array.isArray(parsed.songs) || !parsed.fetchedAt) {
+      return null;
+    }
+    const age = Date.now() - parsed.fetchedAt;
+    if (!allowStale && age > PUBLIC_CATALOG_TTL_MS) {
+      return null;
+    }
+    return {
+      themes: parsed.themes,
+      songs: parsed.songs,
+      fetchedAt: parsed.fetchedAt,
+      source: 'cache',
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function clearLocalCatalogCache(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.removeItem(PUBLIC_CATALOG_CACHE_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function writeLocalCatalogCache(themes: FirestoreThemeDoc[], songs: FirestoreSongDoc[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(
+      PUBLIC_CATALOG_CACHE_KEY,
+      JSON.stringify({
+        themes,
+        songs,
+        fetchedAt: Date.now(),
+      }),
+    );
+  } catch {
+    // ignore quota errors
+  }
+}
+
+/**
+ * High-scale, ultra-low-read public catalog loader designed for 100,000+ concurrent listeners:
+ * 1. Serves fresh 30-min browser cache in 0 Firestore reads.
+ * 2. On cache miss, fetches the single pre-compiled `publicCatalog/snapshot` document (1 read total!).
+ * 3. Falls back cleanly to one-shot `getDocs` on `themes` + `songs` if snapshot hasn't been published yet.
+ * Never attaches continuous `onSnapshot` fan-out listeners on public radio pages.
+ */
+export async function fetchPublicCatalogCached(options?: {
+  forceRefresh?: boolean;
+}): Promise<CachedPublicCatalog> {
+  if (!options?.forceRefresh) {
+    const cached = readLocalCatalogCache(false);
+    if (cached) {
+      return cached;
+    }
+  }
+
+  // Try single-document snapshot first (1 Firestore read for the entire station catalog)
+  try {
+    const snapRef = doc(db, 'publicCatalog', 'snapshot');
+    const snap = await getDoc(snapRef);
+    if (snap.exists()) {
+      const data = snap.data() as FirestorePublicCatalogSnapshot;
+      if (Array.isArray(data.themes) && Array.isArray(data.songs) && data.themes.length > 0) {
+        const themes = [...data.themes]
+          .filter((t) => !t.isBlocked)
+          .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0)) as FirestoreThemeDoc[];
+        const songs = [...data.songs]
+          .filter((s) => !s.isBlocked)
+          .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0)) as FirestoreSongDoc[];
+        writeLocalCatalogCache(themes, songs);
+        return { themes, songs, fetchedAt: Date.now(), source: 'snapshot' };
+      }
+    }
+  } catch {
+    // Fall back to one-shot collection queries if snapshot does not exist yet
+  }
+
+  try {
+    const [themesSnap, songsSnap] = await Promise.all([
+      getDocs(query(collection(db, 'themes'), where('isBlocked', '==', false))),
+      getDocs(query(collection(db, 'songs'), where('isBlocked', '==', false))),
+    ]);
+
+    const themes = themesSnap.docs
+      .map((d) => d.data() as FirestoreThemeDoc)
+      .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+    const songs = songsSnap.docs
+      .map((d) => d.data() as FirestoreSongDoc)
+      .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+
+    writeLocalCatalogCache(themes, songs);
+    return { themes, songs, fetchedAt: Date.now(), source: 'collections' };
+  } catch (error) {
+    // Serve stale local cache if network/quota is temporarily unavailable so radio never lags or fails
+    const stale = readLocalCatalogCache(true);
+    if (stale) return stale;
+    try {
+      handleFirestoreError(error, OperationType.LIST, 'themes');
+    } catch {
+      // Logged
+    }
+    return { themes: [], songs: [], fetchedAt: Date.now(), source: 'collections' };
+  }
+}
+
+/**
+ * Compiles all unblocked themes & songs into a single `publicCatalog/snapshot` document.
+ * Called automatically after every Admin mutation so 100k+ listeners load everything in 1 read.
+ */
+export async function publishPublicCatalogSnapshot(adminUid: string): Promise<{
+  themeCount: number;
+  songCount: number;
+}> {
+  const [themesSnap, songsSnap] = await Promise.all([
+    getDocs(query(collection(db, 'themes'), where('isBlocked', '==', false))),
+    getDocs(query(collection(db, 'songs'), where('isBlocked', '==', false))),
+  ]);
+
+  const compactThemes = themesSnap.docs
+    .map((d) => {
+      const t = d.data() as FirestoreThemeDoc;
+      return {
+        id: t.id,
+        slug: t.slug,
+        name: t.name,
+        hindiTitle: t.hindiTitle,
+        topKicker: t.topKicker,
+        subKicker: t.subKicker,
+        description: t.description,
+        sfxKind: t.sfxKind,
+        sfxEnglishLabel: t.sfxEnglishLabel,
+        sfxHindiLabel: t.sfxHindiLabel,
+        moods: t.moods,
+        bestTimePeriod: t.bestTimePeriod,
+        accentColor: t.accentColor,
+        bgColor: t.bgColor,
+        heroShadow: t.heroShadow,
+        isBuiltIn: t.isBuiltIn,
+        isBlocked: false,
+        sortOrder: t.sortOrder,
+        iconId: t.iconId ?? '',
+        artworkMode: t.artworkMode ?? 'default',
+        artworkPresetId: t.artworkPresetId ?? '',
+        artworkUrl: t.artworkUrl ?? '',
+        createdBy: t.createdBy,
+      };
+    })
+    .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
+    .slice(0, 200);
+
+  const activeThemeIdSet = new Set(compactThemes.map((t) => t.id));
+  const compactSongs = songsSnap.docs
+    .map((d) => {
+      const s = d.data() as FirestoreSongDoc;
+      return {
+        id: s.id,
+        themeId: s.themeId,
+        videoId: s.videoId,
+        title: s.title,
+        artist: s.artist,
+        language: s.language,
+        moods: s.moods,
+        durationSec: s.durationSec,
+        durationLabel: s.durationLabel,
+        thumbnail: s.thumbnail,
+        isBlocked: false,
+        sortOrder: s.sortOrder,
+        createdBy: s.createdBy,
+      };
+    })
+    .filter((s) => activeThemeIdSet.has(s.themeId))
+    .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
+    .slice(0, 2500);
+
+  await setDoc(doc(db, 'publicCatalog', 'snapshot'), {
+    version: Date.now(),
+    themes: compactThemes,
+    songs: compactSongs,
+    updatedBy: clampString(adminUid, 128),
+    updatedAt: serverTimestamp(),
+  });
+
+  clearLocalCatalogCache();
+  return { themeCount: compactThemes.length, songCount: compactSongs.length };
 }
 
 export function subscribePublicThemes(
@@ -220,11 +432,52 @@ export function subscribeLivePresence(
   );
 }
 
+/**
+ * Ultra-low-read aggregation query using Firestore `getCountFromServer`:
+ * counts up to 1,000 active sessions per 1 read (vs 1,000 reads with onSnapshot).
+ * Uses equality filters only so zero composite indexes are required.
+ */
+export async function fetchThemeLiveCount(themeId: string): Promise<number> {
+  try {
+    const q = query(
+      collection(db, 'livePresence'),
+      where('isActive', '==', true),
+      where('themeId', '==', themeId),
+    );
+    const agg = await getCountFromServer(q);
+    return agg.data().count;
+  } catch {
+    return 0;
+  }
+}
+
+export async function fetchAllThemesLiveCounts(themeIds: string[]): Promise<{
+  countsByTheme: Record<string, number>;
+  totalListeners: number;
+}> {
+  const countsByTheme: Record<string, number> = {};
+  let totalListeners = 0;
+
+  try {
+    const results = await Promise.all(
+      themeIds.map(async (id) => ({ id, count: await fetchThemeLiveCount(id) })),
+    );
+    for (const item of results) {
+      countsByTheme[item.id] = item.count;
+      totalListeners += item.count;
+    }
+  } catch {
+    // Non-blocking fallback
+  }
+
+  return { countsByTheme, totalListeners };
+}
+
 export async function upsertPresenceHeartbeat(
   sessionId: string,
   themeId: string,
   isPlaying: boolean,
-): Promise<void> {
+): Promise<{ quotaExhausted?: boolean }> {
   const path = `livePresence/${sessionId}`;
   try {
     await setDoc(
@@ -238,13 +491,19 @@ export async function upsertPresenceHeartbeat(
       },
       { merge: false },
     );
+    return {};
   } catch (error) {
+    const code = (error as { code?: string })?.code ?? '';
+    if (code === 'resource-exhausted') {
+      return { quotaExhausted: true };
+    }
     // Non-blocking heartbeat error logged structurally
     try {
       handleFirestoreError(error, OperationType.WRITE, path);
     } catch {
       // Do not crash playback on transient presence network error
     }
+    return {};
   }
 }
 
@@ -434,8 +693,13 @@ export async function updateThemeInFirestore(
       heroShadow: sanitized.heroShadow,
       isBlocked: sanitized.isBlocked,
       sortOrder: sanitized.sortOrder,
+      iconId: sanitized.iconId ?? '',
+      artworkMode: sanitized.artworkMode ?? 'default',
+      artworkPresetId: sanitized.artworkPresetId ?? '',
+      artworkUrl: sanitized.artworkUrl ?? '',
       updatedAt: serverTimestamp(),
     });
+    clearLocalCatalogCache();
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
   }

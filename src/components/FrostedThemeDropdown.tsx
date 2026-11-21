@@ -114,7 +114,11 @@ export function FrostedThemeDropdown({
             className="flex items-center justify-center shrink-0"
             style={{ color: selectedTheme.palette.accent }}
           >
-            <ThemeIcon themeId={selectedTheme.id} className="w-3.5 h-3.5" />
+            <ThemeIcon
+              themeId={selectedTheme.id}
+              iconId={selectedTheme.iconId}
+              className="w-3.5 h-3.5"
+            />
           </span>
           <span className={`truncate ${uiLocale === 'hi' ? 'font-hindi' : ''}`}>
             {isTopbar ? t.changeTheme : selectedCopy.displayName}
@@ -182,7 +186,11 @@ export function FrostedThemeDropdown({
                         className="flex items-center justify-center shrink-0"
                         style={{ color: themeItem.palette.accent }}
                       >
-                        <ThemeIcon themeId={themeItem.id} className="w-3.5 h-3.5" />
+                        <ThemeIcon
+                          themeId={themeItem.id}
+                          iconId={themeItem.iconId}
+                          className="w-3.5 h-3.5"
+                        />
                       </span>
                       <span
                         className={`text-xs font-medium truncate ${uiLocale === 'hi' ? 'font-hindi' : ''}`}

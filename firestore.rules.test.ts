@@ -134,3 +134,21 @@ test('Dirty Dozen #11 & #12: defensive payload sanitization enforces blueprint c
     ),
   );
 });
+
+test('High-scale /publicCatalog/snapshot rule allows single-doc public get and blocks non-admin writes', () => {
+  assert.ok(BLUEPRINT.entities.PublicCatalogSnapshot);
+  const blockStart = RULES_CONTENT.indexOf('match /publicCatalog/{docId}');
+  assert.ok(blockStart !== -1, 'Missing /publicCatalog/{docId} block');
+  const block = RULES_CONTENT.slice(blockStart, RULES_CONTENT.indexOf('match /livePresence/{sessionId}'));
+  assert.match(block, /allow get:\s*if docId == 'snapshot';/);
+  assert.match(block, /allow list:\s*if isAdmin\(\);/);
+  assert.match(block, /allow create:[\s\S]*?isValidCatalogSnapshot\(incoming\(\)\)[\s\S]*?isAdmin\(\)/);
+  assert.match(block, /allow update:[\s\S]*?isValidCatalogSnapshot\(incoming\(\)\)[\s\S]*?isAdmin\(\)/);
+  assert.match(block, /allow delete:[\s\S]*?isAdmin\(\)/);
+});
+
+test('Theme optional iconId & artworkUrl rules enforce safe HTTPS URLs and allowlisted modes', () => {
+  assert.match(RULES_CONTENT, /data\.artworkMode in \['default', 'svg', 'image', 'video'\]/);
+  assert.match(RULES_CONTENT, /data\.artworkUrl\.matches\('\^https:\/\/\.\*\$'\)/);
+});
+
