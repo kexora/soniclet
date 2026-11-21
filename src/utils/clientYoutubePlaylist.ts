@@ -128,7 +128,7 @@ async function extractPlaylistVideoIdsViaIframe(playlistId: string): Promise<str
   hostDiv.appendChild(mountEl);
   document.body.appendChild(hostDiv);
 
-  let player: YTPlaylistPlayer | null = null;
+  const playerHolder: { current: YTPlaylistPlayer | null } = { current: null };
 
   try {
     return await new Promise<string[]>((resolve) => {
@@ -162,9 +162,9 @@ async function extractPlaylistVideoIdsViaIframe(playlistId: string): Promise<str
         return false;
       };
 
-      player = new win.YT!.Player(mountEl, {
-        width: 2,
-        height: 2,
+      playerHolder.current = new win.YT!.Player(mountEl, {
+        width: 200,
+        height: 200,
         playerVars: {
           listType: 'playlist',
           list: playlistId,
@@ -189,9 +189,9 @@ async function extractPlaylistVideoIdsViaIframe(playlistId: string): Promise<str
           },
           onError: () => {
             // Some playlists report an error on video 0 (e.g. embed-restricted) while still returning the full list
-            if (!tryReadIds(player)) {
+            if (!tryReadIds(playerHolder.current)) {
               window.setTimeout(() => {
-                if (!tryReadIds(player)) finish([]);
+                if (!tryReadIds(playerHolder.current)) finish([]);
               }, 800);
             }
           },
@@ -199,13 +199,13 @@ async function extractPlaylistVideoIdsViaIframe(playlistId: string): Promise<str
       });
 
       timeoutTimer = window.setTimeout(() => {
-        tryReadIds(player);
+        tryReadIds(playerHolder.current);
         finish([]);
       }, 9000);
     });
   } finally {
     try {
-      player?.destroy?.();
+      playerHolder.current?.destroy?.();
     } catch {
       // Ignore cleanup errors
     }

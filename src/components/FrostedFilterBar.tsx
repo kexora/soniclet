@@ -216,7 +216,7 @@ export function FrostedFilterBar({
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -4, scale: 0.98 }}
               transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
-              className="fixed inset-x-0 top-[96px] mx-auto w-[196px] max-w-[calc(100vw-2rem)] max-h-[min(50dvh,280px)] sm:absolute sm:inset-x-auto sm:top-auto sm:left-1/2 sm:-translate-x-1/2 sm:mt-2 sm:w-[184px] sm:max-h-[min(50vh,280px)] z-50 p-1 rounded-xl border backdrop-blur-2xl backdrop-saturate-150 overflow-y-auto overscroll-contain touch-pan-y no-scrollbar"
+              className="fixed inset-x-0 top-[90px] mx-auto w-[192px] max-w-[calc(100vw-2rem)] max-h-[min(50dvh,280px)] sm:absolute sm:inset-x-auto sm:top-auto sm:left-1/2 sm:-translate-x-1/2 sm:mt-2 sm:w-[184px] sm:max-h-[min(50vh,280px)] z-50 p-1 rounded-xl border backdrop-blur-2xl backdrop-saturate-150 overflow-y-auto overscroll-contain touch-pan-y no-scrollbar"
               style={{
                 backgroundColor: 'rgba(16, 13, 12, 0.92)',
                 borderColor: 'rgba(255, 255, 255, 0.14)',
@@ -377,7 +377,7 @@ export function FrostedFilterBar({
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -4, scale: 0.98 }}
               transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
-              className="fixed inset-x-0 top-[96px] mx-auto w-[204px] max-w-[calc(100vw-2rem)] max-h-[min(50dvh,280px)] sm:absolute sm:inset-x-auto sm:top-auto sm:left-1/2 sm:-translate-x-1/2 sm:mt-2 sm:w-[192px] sm:max-h-[min(50vh,280px)] z-50 p-1 rounded-xl border backdrop-blur-2xl backdrop-saturate-150 overflow-y-auto overscroll-contain touch-pan-y no-scrollbar"
+              className="fixed inset-x-0 top-[90px] mx-auto w-[198px] max-w-[calc(100vw-2rem)] max-h-[min(50dvh,280px)] sm:absolute sm:inset-x-auto sm:top-auto sm:left-1/2 sm:-translate-x-1/2 sm:mt-2 sm:w-[192px] sm:max-h-[min(50vh,280px)] z-50 p-1 rounded-xl border backdrop-blur-2xl backdrop-saturate-150 overflow-y-auto overscroll-contain touch-pan-y no-scrollbar"
               style={{
                 backgroundColor: 'rgba(16, 13, 12, 0.92)',
                 borderColor: 'rgba(255, 255, 255, 0.14)',

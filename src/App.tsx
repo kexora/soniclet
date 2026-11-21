@@ -5,7 +5,7 @@ import { PlayerDock } from './components/PlayerDock';
 import { RainAtmosphere } from './components/RainAtmosphere';
 import { ThemeArtwork } from './components/ThemeArtwork';
 import { TopBar } from './components/TopBar';
-import { YouTubePlayerEngine } from './components/YouTubePlayerEngine';
+import { YouTubePlayerEngine, type YouTubePlayerHandle } from './components/YouTubePlayerEngine';
 import { DEFAULT_PREFERENCES } from './data/themes';
 import { subscribePublicSongs, subscribePublicThemes } from './firebase/catalogService';
 import { useThemePresence } from './hooks/useThemePresence';
@@ -98,6 +98,7 @@ function loadInitialPageConfigs(): Partial<Record<ThemeId, ThemePagePlaylistConf
 function resolveInitialBootState(): {
   isAdmin: boolean;
   themeId: ThemeId;
+  hasExplicitRoute: boolean;
   pendingRoutePath: string | null;
   pendingRouteSearch: string;
   session: UserStationSession;
@@ -110,6 +111,7 @@ function resolveInitialBootState(): {
     return {
       isAdmin: false,
       themeId: session.lastThemeId,
+      hasExplicitRoute: false,
       pendingRoutePath: null as string | null,
       pendingRouteSearch: '',
       session,
@@ -123,6 +125,7 @@ function resolveInitialBootState(): {
     return {
       isAdmin: true,
       themeId: session.lastThemeId,
+      hasExplicitRoute: false,
       pendingRoutePath: null as string | null,
       pendingRouteSearch: '',
       session,
@@ -136,6 +139,7 @@ function resolveInitialBootState(): {
   const routeThemeId = parseThemeIdFromLocation(rawPathname, rawSearch);
   const hasUnresolvedCustomPath =
     !routeThemeId && rawPathname.replace(/^\/+|\/+$/g, '').length > 0;
+  const hasExplicitRoute = Boolean(routeThemeId || hasUnresolvedCustomPath);
   const initialThemeId = routeThemeId ?? session.lastThemeId;
 
   if (!hasUnresolvedCustomPath) {
@@ -155,6 +159,7 @@ function resolveInitialBootState(): {
   return {
     isAdmin: false,
     themeId: initialThemeId,
+    hasExplicitRoute,
     pendingRoutePath: hasUnresolvedCustomPath ? rawPathname : null,
     pendingRouteSearch: hasUnresolvedCustomPath ? rawSearch : '',
     session: nextSession,
@@ -176,7 +181,11 @@ export default function App() {
   const [firestoreThemes, setFirestoreThemes] = useState<FirestoreThemeDoc[]>([]);
   const [firestoreSongs, setFirestoreSongs] = useState<FirestoreSongDoc[]>([]);
   const [firestoreThemesLoaded, setFirestoreThemesLoaded] = useState(false);
+  const [firestoreSongsLoaded, setFirestoreSongsLoaded] = useState(false);
   const pendingCustomRouteResolvedRef = useRef(!bootState.pendingRoutePath);
+  const autoPickedAvailableThemeRef = useRef(false);
+  const autoStartTriggeredRef = useRef(false);
+  const playerEngineRef = useRef<YouTubePlayerHandle | null>(null);
 
   const [preferences, setPreferences] = useState<UserPreferences>(loadStoredPreferences);
   const [pagePlaylistConfigs, setPagePlaylistConfigs] = useState<
@@ -191,7 +200,7 @@ export default function App() {
   const [durationSec, setDurationSec] = useState(0);
   const [volume, setVolume] = useState(82);
   const [seekTargetSec, setSeekTargetSec] = useState<number | null>(null);
-  const [ytReady, setYtReady] = useState(false);
+  const [, setYtReady] = useState(false);
 
   const [autoSwitchBanner, setAutoSwitchBanner] = useState<string | null>(null);
   const [sfxPulse, setSfxPulse] = useState(false);
@@ -205,6 +214,7 @@ export default function App() {
     });
     const unsubSongs = subscribePublicSongs((rows) => {
       setFirestoreSongs(rows);
+      setFirestoreSongsLoaded(true);
     });
     return () => {
       unsubThemes();
@@ -267,12 +277,56 @@ export default function App() {
   useEffect(() => {
     if (!firestoreThemesLoaded || catalogThemes.length === 0) return;
     if (!catalogThemeMap[activeThemeId]) {
-      const fallbackId = catalogThemes[0].id;
-      setActiveThemeId(fallbackId);
+      const firstPlayable = catalogThemes.find((t) => t.seedTracks.length > 0) ?? catalogThemes[0];
+      setActiveThemeId(firstPlayable.id);
       setCurrentTrackIndex(0);
       setCurrentSec(0);
     }
   }, [firestoreThemesLoaded, catalogThemes, catalogThemeMap, activeThemeId]);
+
+  // For new visitors (or when landing on a default theme that currently has 0 songs),
+  // automatically open the first active theme that actually has songs in Firebase.
+  useEffect(() => {
+    if (isAdminRoute) return;
+    if (!firestoreThemesLoaded || !firestoreSongsLoaded) return;
+    if (!pendingCustomRouteResolvedRef.current) return;
+    if (autoPickedAvailableThemeRef.current) return;
+    autoPickedAvailableThemeRef.current = true;
+
+    const currentHasSongs = (catalogThemeMap[activeThemeId]?.seedTracks.length ?? 0) > 0;
+    if (currentHasSongs) return;
+
+    const firstAvailableWithSongs = catalogThemes.find((t) => t.seedTracks.length > 0);
+    if (!firstAvailableWithSongs || firstAvailableWithSongs.id === activeThemeId) return;
+
+    // Auto-redirect when the user visited the root URL OR when their current station is empty
+    const saved = getStoredThemeFilter(userSession, firstAvailableWithSongs.id);
+    setActiveThemeId(firstAvailableWithSongs.id);
+    setSelectedLanguage(saved.language);
+    setSelectedMood(saved.mood);
+    setCurrentTrackIndex(0);
+    setCurrentSec(0);
+    setDurationSec(0);
+
+    const canonical = getThemeRoutePath(firstAvailableWithSongs.id, undefined, catalogThemes);
+    if (typeof window !== 'undefined' && window.location.pathname !== canonical) {
+      window.history.replaceState({ themeId: firstAvailableWithSongs.id }, '', canonical);
+    }
+    const nextSession: UserStationSession = {
+      lastThemeId: firstAvailableWithSongs.id,
+      byTheme: userSession.byTheme,
+    };
+    setUserSession(nextSession);
+    saveUserStationSession(nextSession);
+  }, [
+    isAdminRoute,
+    firestoreThemesLoaded,
+    firestoreSongsLoaded,
+    catalogThemes,
+    catalogThemeMap,
+    activeThemeId,
+    userSession,
+  ]);
 
   const activePageConfig: ThemePagePlaylistConfig = pagePlaylistConfigs[activeTheme.id] ?? {
     themeId: activeTheme.id,
@@ -329,6 +383,15 @@ export default function App() {
       setIsPlaying(false);
     }
   }, [tracks.length, isPlaying]);
+
+  // Automatically start playback as soon as songs load for the visitor's available theme
+  useEffect(() => {
+    if (isAdminRoute || autoStartTriggeredRef.current) return;
+    if (!firestoreThemesLoaded || !firestoreSongsLoaded) return;
+    if (!currentTrack) return;
+    autoStartTriggeredRef.current = true;
+    setIsPlaying(true);
+  }, [isAdminRoute, firestoreThemesLoaded, firestoreSongsLoaded, currentTrack]);
 
   // Dynamic Firebase Firestore live listener presence across all themes
   const presence = useThemePresence(activeTheme.id, {
@@ -504,8 +567,8 @@ export default function App() {
         effectiveMood,
       );
       if (result) {
-        const nextThemeObj = catalogThemeMap[result.nextThemeId] ?? THEME_MAP[result.nextThemeId];
-        if (!nextThemeObj) return;
+        const nextThemeObj = catalogThemeMap[result.nextThemeId];
+        if (!nextThemeObj || nextThemeObj.seedTracks.length === 0) return;
         const t = getUiStrings(uiLocale);
         const nextCopy = getLocalizedThemeCopy(nextThemeObj, uiLocale);
         const savedFilter = getStoredThemeFilter(userSession, result.nextThemeId);
@@ -533,21 +596,16 @@ export default function App() {
     persistSessionForTheme,
   ]);
 
-  // Fallback progress ticker when YouTube iframe API is unreachable in restricted sandboxes
-  useEffect(() => {
-    if (!isPlaying || ytReady || Boolean(currentTrack?.directAudioUrl)) return;
-    const targetDur = currentTrack?.durationSec || 210;
-    const id = window.setInterval(() => {
-      setCurrentSec((prev) => {
-        if (prev + 1 >= targetDur) {
-          return targetDur;
-        }
-        return prev + 1;
-      });
-      setDurationSec(targetDur);
-    }, 1000);
-    return () => window.clearInterval(id);
-  }, [isPlaying, ytReady, currentTrack]);
+  const handleTogglePlay = useCallback(() => {
+    if (!currentTrack) return;
+    const next = !isPlaying;
+    if (next) {
+      playerEngineRef.current?.playNow();
+    } else {
+      playerEngineRef.current?.pauseNow();
+    }
+    setIsPlaying(next);
+  }, [currentTrack, isPlaying]);
 
   const switchThemeManually = useCallback(
     (nextId: ThemeId) => {
@@ -562,8 +620,13 @@ export default function App() {
       setAutoSwitchBanner(null);
       navigateToThemeUrl(nextId, false);
       persistSessionForTheme(nextId, saved.language, saved.mood);
+      const targetTracks = catalogThemeMap[nextId]?.seedTracks ?? [];
+      if (targetTracks.length > 0) {
+        setIsPlaying(true);
+        playerEngineRef.current?.playNow();
+      }
     },
-    [userSession, navigateToThemeUrl, persistSessionForTheme],
+    [userSession, navigateToThemeUrl, persistSessionForTheme, catalogThemeMap],
   );
 
   const handleSelectLanguage = useCallback(
@@ -626,23 +689,23 @@ export default function App() {
           nextCount > preferences.tracksPerSwitch ||
           preferences.autoSwitchMode === 'smart-clock')
       ) {
-        const nextTheme =
-          catalogThemeMap[autoResult.nextThemeId] ?? THEME_MAP[autoResult.nextThemeId];
-        if (!nextTheme) return;
-        const t = getUiStrings(uiLocale);
-        const nextCopy = getLocalizedThemeCopy(nextTheme, uiLocale);
-        const savedFilter = getStoredThemeFilter(userSession, autoResult.nextThemeId);
-        setActiveThemeId(autoResult.nextThemeId);
-        setSelectedLanguage(savedFilter.language);
-        setSelectedMood(savedFilter.mood);
-        setCurrentTrackIndex(0);
-        setTracksPlayedInTheme(1);
-        setCurrentSec(0);
-        setDurationSec(0);
-        navigateToThemeUrl(autoResult.nextThemeId, true);
-        persistSessionForTheme(autoResult.nextThemeId, savedFilter.language, savedFilter.mood);
-        setAutoSwitchBanner(t.bannerAutoSwitched(nextCopy.displayName, autoResult.reason));
-        return;
+        const nextTheme = catalogThemeMap[autoResult.nextThemeId];
+        if (nextTheme && nextTheme.seedTracks.length > 0) {
+          const t = getUiStrings(uiLocale);
+          const nextCopy = getLocalizedThemeCopy(nextTheme, uiLocale);
+          const savedFilter = getStoredThemeFilter(userSession, autoResult.nextThemeId);
+          setActiveThemeId(autoResult.nextThemeId);
+          setSelectedLanguage(savedFilter.language);
+          setSelectedMood(savedFilter.mood);
+          setCurrentTrackIndex(0);
+          setTracksPlayedInTheme(1);
+          setCurrentSec(0);
+          setDurationSec(0);
+          navigateToThemeUrl(autoResult.nextThemeId, true);
+          persistSessionForTheme(autoResult.nextThemeId, savedFilter.language, savedFilter.mood);
+          setAutoSwitchBanner(t.bannerAutoSwitched(nextCopy.displayName, autoResult.reason));
+          return;
+        }
       }
 
       setTracksPlayedInTheme(nextCount);
@@ -683,6 +746,42 @@ export default function App() {
     if (tracks.length === 0) return;
     setCurrentTrackIndex((prev) => (prev - 1 + tracks.length) % tracks.length);
   }, [tracks.length]);
+
+  // Global keyboard shortcuts for desktop accessibility (Space = Play/Pause, ArrowRight = Next, ArrowLeft = Previous)
+  useEffect(() => {
+    if (isAdminRoute) return;
+
+    const handleGlobalKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName ?? '';
+      if (
+        tag === 'INPUT' ||
+        tag === 'TEXTAREA' ||
+        tag === 'SELECT' ||
+        target?.isContentEditable
+      ) {
+        return;
+      }
+
+      if (e.code === 'Space' || e.key === ' ') {
+        if (tag === 'BUTTON' || tag === 'A') return;
+        e.preventDefault();
+        handleTogglePlay();
+      } else if (e.key === 'ArrowRight') {
+        if (tracks.length === 0) return;
+        e.preventDefault();
+        advanceTrack(false);
+      } else if (e.key === 'ArrowLeft') {
+        if (tracks.length === 0) return;
+        e.preventDefault();
+        handlePrev();
+      }
+    };
+
+    window.addEventListener('keydown', handleGlobalKeyDown);
+    return () => window.removeEventListener('keydown', handleGlobalKeyDown);
+  }, [isAdminRoute, tracks.length, handleTogglePlay, advanceTrack, handlePrev]);
 
   const handleFeedback = useCallback(
     (action: 'like' | 'skip') => {
@@ -833,14 +932,18 @@ export default function App() {
   return (
     <>
       <YouTubePlayerEngine
+        ref={playerEngineRef}
         track={currentTrack}
+        themeName={activeTheme.name}
         isPlaying={isPlaying}
         volume={volume}
         seekTargetSec={seekTargetSec}
         onSeekConsumed={handleSeekConsumed}
         onProgress={handleProgress}
         onTrackEnded={() => advanceTrack(false)}
+        onPrevTrack={handlePrev}
         onPlaybackReadyChange={setYtReady}
+        onPlayingStateSync={setIsPlaying}
       />
 
       <div
@@ -925,17 +1028,19 @@ export default function App() {
                 onChangeUiLocale={handleChangeUiLocale}
                 onSfxClick={handleSfxClick}
                 onToggleRain={() => setRainEnabled((prev) => !prev)}
-                onTogglePlay={() => setIsPlaying((p) => !p)}
+                onTogglePlay={handleTogglePlay}
                 onPrev={handlePrev}
                 onNext={advanceTrack}
                 onSelectTrack={(idx) => {
                   setCurrentTrackIndex(idx);
                   setCurrentSec(0);
                   setIsPlaying(true);
+                  playerEngineRef.current?.playNow();
                 }}
                 onSeek={(sec) => {
                   setCurrentSec(sec);
                   setSeekTargetSec(sec);
+                  playerEngineRef.current?.seekNow(sec);
                 }}
                 onVolumeChange={setVolume}
                 onToggleShuffle={() =>
@@ -968,17 +1073,19 @@ export default function App() {
             playlistSourceLabel={playlistSourceLabel}
             autoSwitchBanner={autoSwitchBanner}
             uiLocale={uiLocale}
-            onTogglePlay={() => setIsPlaying((p) => !p)}
+            onTogglePlay={handleTogglePlay}
             onPrev={handlePrev}
             onNext={() => advanceTrack(false)}
             onSelectTrack={(idx) => {
               setCurrentTrackIndex(idx);
               setCurrentSec(0);
               setIsPlaying(true);
+              playerEngineRef.current?.playNow();
             }}
             onSeek={(sec) => {
               setCurrentSec(sec);
               setSeekTargetSec(sec);
+              playerEngineRef.current?.seekNow(sec);
             }}
             onVolumeChange={setVolume}
             onToggleShuffle={() =>

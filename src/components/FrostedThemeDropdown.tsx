@@ -141,7 +141,7 @@ export function FrostedThemeDropdown({
             transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
             className={`z-50 p-1 rounded-xl border backdrop-blur-2xl backdrop-saturate-150 overflow-y-auto overscroll-contain touch-pan-y no-scrollbar ${
               isTopbar
-                ? 'fixed inset-x-0 top-[96px] mx-auto w-[232px] max-w-[calc(100vw-2rem)] max-h-[min(52dvh,320px)] sm:absolute sm:inset-x-auto sm:top-auto sm:left-1/2 sm:-translate-x-1/2 sm:mt-2 sm:w-[216px] sm:max-h-[min(55vh,320px)]'
+                ? 'fixed inset-x-0 top-[56px] mx-auto w-[224px] max-w-[calc(100vw-2rem)] max-h-[min(52dvh,320px)] sm:absolute sm:inset-x-auto sm:top-auto sm:left-1/2 sm:-translate-x-1/2 sm:mt-2 sm:w-[216px] sm:max-h-[min(55vh,320px)]'
                 : 'absolute mt-2 left-0 right-0 w-full min-w-[200px] max-h-[min(52dvh,300px)]'
             }`}
             style={{
