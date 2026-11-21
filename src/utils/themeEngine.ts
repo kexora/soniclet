@@ -185,7 +185,57 @@ export function getAvailableMoodsForTracks(
 }
 
 /**
- * Dynamically filters a theme's tracks by selected language and mood without ever yielding an empty dead-end.
+ * Returns a high-entropy random integer in [0, maxExclusive).
+ * Uses Web Crypto when available so every visitor gets an independent shuffle order.
+ */
+function secureRandomInt(maxExclusive: number): number {
+  if (maxExclusive <= 1) return 0;
+  if (typeof globalThis.crypto !== 'undefined' && typeof globalThis.crypto.getRandomValues === 'function') {
+    const buf = new Uint32Array(1);
+    const limit = Math.floor(0x100000000 / maxExclusive) * maxExclusive;
+    let value = 0;
+    do {
+      globalThis.crypto.getRandomValues(buf);
+      value = buf[0];
+    } while (value >= limit);
+    return value % maxExclusive;
+  }
+  return Math.floor(Math.random() * maxExclusive);
+}
+
+/**
+ * Unbiased Fisher-Yates shuffle so every user hears tracks in a unique random sequence.
+ * Optionally avoids placing a specific track ID at index 0 (prevents back-to-back repeat on loop).
+ */
+export function shuffleTracksForListener<T extends { id?: string; videoId?: string }>(
+  tracks: T[],
+  avoidFirstKey?: string,
+): T[] {
+  if (tracks.length <= 1) return [...tracks];
+  const copy = [...tracks];
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = secureRandomInt(i + 1);
+    const tmp = copy[i];
+    copy[i] = copy[j];
+    copy[j] = tmp;
+  }
+
+  if (avoidFirstKey) {
+    const firstKey = copy[0]?.id ?? copy[0]?.videoId;
+    if (firstKey && firstKey === avoidFirstKey) {
+      const swapIdx = 1 + secureRandomInt(copy.length - 1);
+      const tmp = copy[0];
+      copy[0] = copy[swapIdx];
+      copy[swapIdx] = tmp;
+    }
+  }
+
+  return copy;
+}
+
+/**
+ * Dynamically filters a theme's tracks by selected language and mood without ever leaving
+ * the selected theme or violating an explicitly chosen language when tracks exist in it.
  */
 export function filterTracksDynamically(
   tracks: TrackItem[],
@@ -221,20 +271,7 @@ export function filterTracksDynamically(
     };
   }
 
-  // Fallback 1: match mood across all languages inside this theme
-  if (requestedMood !== 'all') {
-    const moodOnly = tracks.filter(matchesMood);
-    if (moodOnly.length > 0) {
-      return {
-        tracks: moodOnly,
-        effectiveLanguage: 'all',
-        effectiveMood: requestedMood,
-        usedFallback: true,
-      };
-    }
-  }
-
-  // Fallback 2: match language across all moods inside this theme
+  // Fallback 1: strictly stay inside the selected language (never play another language if chosen)
   if (effectiveLanguage !== 'all') {
     const langOnly = tracks.filter(matchesLang);
     if (langOnly.length > 0) {
@@ -242,6 +279,19 @@ export function filterTracksDynamically(
         tracks: langOnly,
         effectiveLanguage,
         effectiveMood: 'all',
+        usedFallback: true,
+      };
+    }
+  }
+
+  // Fallback 2: match mood across all languages inside this theme when no language lock applies
+  if (requestedMood !== 'all') {
+    const moodOnly = tracks.filter(matchesMood);
+    if (moodOnly.length > 0) {
+      return {
+        tracks: moodOnly,
+        effectiveLanguage: 'all',
+        effectiveMood: requestedMood,
         usedFallback: true,
       };
     }

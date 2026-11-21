@@ -25,6 +25,7 @@ interface TopBarProps {
   onSelectLanguage: (lang: string | 'all') => void;
   onSelectMood: (mood: MoodTag | 'all') => void;
   onChangeUiLocale: (locale: UiLocale) => void;
+  onShareStation?: () => void;
   onOpenInfo?: (tab: 'about' | 'faq' | 'support') => void;
 }
 
@@ -44,6 +45,7 @@ export function TopBar({
   onSelectLanguage,
   onSelectMood,
   onChangeUiLocale,
+  onShareStation,
 }: TopBarProps) {
   const { palette } = activeTheme;
   const t = getUiStrings(uiLocale);
@@ -120,6 +122,7 @@ export function TopBar({
               totalTrackCount={totalTrackCount}
               onSelectLanguage={onSelectLanguage}
               onSelectMood={onSelectMood}
+              onShareStation={onShareStation}
               uiLocale={uiLocale}
               inTopBar
             />

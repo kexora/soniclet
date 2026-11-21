@@ -156,7 +156,6 @@ export function FrostedThemeDropdown({
                 const isSelected = themeItem.id === selectedTheme.id;
                 const isFocused = idx === focusedIndex;
                 const itemCopy = getLocalizedThemeCopy(themeItem, uiLocale);
-                const songCount = themeItem.seedTracks.length;
 
                 return (
                   <button
@@ -195,21 +194,13 @@ export function FrostedThemeDropdown({
                       </span>
                     </span>
 
-                    <span className="flex items-center gap-1.5 shrink-0">
-                      <span
-                        className="font-mono-tabular text-[10px]"
-                        style={{ color: 'rgba(226, 232, 240, 0.48)' }}
-                      >
-                        {songCount}
-                      </span>
-                      {isSelected && (
-                        <Check
-                          className="w-3.5 h-3.5 stroke-[2.5]"
-                          style={{ color: themeItem.palette.accent }}
-                          aria-hidden="true"
-                        />
-                      )}
-                    </span>
+                    {isSelected && (
+                      <Check
+                        className="w-3.5 h-3.5 stroke-[2.5] shrink-0"
+                        style={{ color: themeItem.palette.accent }}
+                        aria-hidden="true"
+                      />
+                    )}
                   </button>
                 );
               })}

@@ -21,7 +21,7 @@ export const TIME_PERIOD_LABELS: Record<TimePeriod, { label: string; window: str
 };
 
 export const DEFAULT_PREFERENCES: UserPreferences = {
-  autoSwitchEnabled: true,
+  autoSwitchEnabled: false,
   autoSwitchMode: 'every-n-tracks',
   tracksPerSwitch: 3,
   preferredThemeIds: THEMES.map((t) => t.id),
@@ -41,6 +41,6 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
     'papa-ke-gaane': 7,
     'corporate-majdoor': 8,
   },
-  shuffleEnabled: false,
+  shuffleEnabled: true,
   adFreeStrictMode: true,
 };

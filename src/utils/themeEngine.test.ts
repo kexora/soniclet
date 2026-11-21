@@ -8,6 +8,7 @@ import {
   getTimePeriod,
   recordThemeFeedback,
   selectNextAutoTheme,
+  shuffleTracksForListener,
 } from './themeEngine';
 
 test('getTimePeriod maps hours into morning, workday, evening, and lateNight', () => {
@@ -155,4 +156,63 @@ test('getAvailableMoodsForTracks strictly returns moods present in the active th
   ]);
   assert.equal(moods.some((item) => item.mood === 'chill' || item.mood === 'focus'), false);
 });
+
+test('shuffleTracksForListener preserves all tracks, randomizes order, and avoids repeating last track at index 0', () => {
+  const input = Array.from({ length: 24 }, (_, idx) => ({
+    id: `song-${idx + 1}`,
+    videoId: `vid${String(idx + 1).padStart(8, '0')}`,
+  }));
+
+  const runA = shuffleTracksForListener(input);
+  const runB = shuffleTracksForListener(input);
+  assert.equal(runA.length, input.length);
+  assert.deepEqual(
+    [...runA.map((s) => s.id)].sort(),
+    [...input.map((s) => s.id)].sort(),
+  );
+  // Across 24 items (24! permutations), two independent shuffles should not be identical
+  assert.notDeepEqual(
+    runA.map((s) => s.id),
+    runB.map((s) => s.id),
+  );
+
+  // Repeating with avoidFirstKey must never place that key at index 0
+  for (let i = 0; i < 20; i += 1) {
+    const nextCycle = shuffleTracksForListener(input, 'song-1');
+    assert.notEqual(nextCycle[0].id, 'song-1');
+  }
+});
+
+test('filterTracksDynamically strictly keeps selected language before relaxing mood', () => {
+  const busTheme = THEME_MAP['bus-driver'];
+  const sampleTracks = [
+    {
+      id: 'p1',
+      videoId: 'VNs_cCtdbPc',
+      title: 'Brown Munde',
+      artist: 'AP Dhillon',
+      durationSec: 254,
+      durationLabel: '4:14',
+      language: 'Punjabi',
+      moods: ['high-energy' as const],
+    },
+    {
+      id: 'h1',
+      videoId: 'T94PHkuydcw',
+      title: 'Kun Faya Kun',
+      artist: 'A.R. Rahman',
+      durationSec: 470,
+      durationLabel: '7:50',
+      language: 'Hindi',
+      moods: ['chill' as const],
+    },
+  ];
+
+  // User explicitly selected Punjabi + chill (no Punjabi chill song exists, only Hindi chill exists).
+  // Must stay strictly in Punjabi rather than leaking Hindi songs!
+  const res = filterTracksDynamically(sampleTracks, busTheme.moods, 'Punjabi', 'chill');
+  assert.equal(res.effectiveLanguage, 'Punjabi');
+  assert.ok(res.tracks.every((t) => t.language === 'Punjabi'));
+});
+
 

@@ -72,6 +72,10 @@ export interface UiStrings {
   rainOnPrimary: string;
   rainOnSecondary: string;
   rainToggleAria: (enabled: boolean) => string;
+  shareStation: string;
+  shareAria: string;
+  shareCopiedBanner: (themeName: string) => string;
+  shareSharedBanner: (themeName: string) => string;
 }
 
 const EN_STRINGS: UiStrings = {
@@ -126,6 +130,10 @@ const EN_STRINGS: UiStrings = {
   rainOnSecondary: 'RAIN ACTIVE',
   rainToggleAria: (enabled) =>
     enabled ? 'Turn off rain, clouds and lightning ambience' : 'Turn on gentle rain, clouds and lightning ambience',
+  shareStation: 'Share',
+  shareAria: 'Share this radio station with details',
+  shareCopiedBanner: (themeName) => `${themeName} share link & details copied`,
+  shareSharedBanner: (themeName) => `Shared ${themeName} station`,
 };
 
 const HI_STRINGS: UiStrings = {
@@ -180,6 +188,10 @@ const HI_STRINGS: UiStrings = {
   rainOnSecondary: 'बारिश चालू',
   rainToggleAria: (enabled) =>
     enabled ? 'बारिश, बादल और बिजली का इफ़ेक्ट बंद करें' : 'हल्की बारिश, बादल और बिजली का इफ़ेक्ट चालू करें',
+  shareStation: 'शेयर',
+  shareAria: 'इस रेडियो स्टेशन को जानकारी के साथ शेयर करें',
+  shareCopiedBanner: (themeName) => `${themeName} का लिंक और विवरण कॉपी हो गया`,
+  shareSharedBanner: (themeName) => `${themeName} स्टेशन शेयर किया गया`,
 };
 
 export function getUiStrings(locale: UiLocale): UiStrings {

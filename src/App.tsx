@@ -52,10 +52,15 @@ import {
 } from './utils/sessionStorage';
 import { playThemeSfx } from './utils/sfx';
 import {
+  buildShareStationPayload,
+  shareStationLink,
+  syncDocumentSeo,
+} from './utils/seo';
+import {
   filterTracksDynamically,
   getAvailableMoodsForTracks,
   recordThemeFeedback,
-  selectNextAutoTheme,
+  shuffleTracksForListener,
 } from './utils/themeEngine';
 
 const PREFS_STORAGE_KEY = 'desi-radio-preferences-v1';
@@ -77,6 +82,9 @@ function loadStoredPreferences(): UserPreferences {
     return {
       ...DEFAULT_PREFERENCES,
       ...parsed,
+      // Auto-switch is strictly disabled — playback always stays locked to the user's selected theme & language
+      autoSwitchEnabled: false,
+      shuffleEnabled: true,
       timeSlots: {
         ...DEFAULT_PREFERENCES.timeSlots,
         ...(parsed.timeSlots ?? {}),
@@ -195,6 +203,8 @@ export default function App() {
 
   const [currentTrackIndex, setCurrentTrackIndex] = useState(0);
   const [tracksPlayedInTheme, setTracksPlayedInTheme] = useState(1);
+  const [shuffleEpoch, setShuffleEpoch] = useState(0);
+  const avoidFirstTrackIdRef = useRef<string | undefined>(undefined);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentSec, setCurrentSec] = useState(0);
   const [durationSec, setDurationSec] = useState(0);
@@ -203,8 +213,31 @@ export default function App() {
   const [, setYtReady] = useState(false);
 
   const [autoSwitchBanner, setAutoSwitchBanner] = useState<string | null>(null);
+  const bannerTimerRef = useRef<number | null>(null);
   const [sfxPulse, setSfxPulse] = useState(false);
   const [rainEnabled, setRainEnabled] = useState(false);
+
+  const showStatusBanner = useCallback((message: string | null) => {
+    if (bannerTimerRef.current !== null) {
+      window.clearTimeout(bannerTimerRef.current);
+      bannerTimerRef.current = null;
+    }
+    setAutoSwitchBanner(message);
+    if (message) {
+      bannerTimerRef.current = window.setTimeout(() => {
+        setAutoSwitchBanner(null);
+        bannerTimerRef.current = null;
+      }, 3600);
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (bannerTimerRef.current !== null) {
+        window.clearTimeout(bannerTimerRef.current);
+      }
+    };
+  }, []);
 
   // Subscribe to public active Firestore themes & songs
   useEffect(() => {
@@ -373,9 +406,28 @@ export default function App() {
     return withSongs.length > 0 ? withSongs : catalogThemes;
   }, [catalogThemes, activeTheme.id]);
 
-  const tracks = filteredResult.tracks;
   const effectiveLanguage = filteredResult.effectiveLanguage;
   const effectiveMood = filteredResult.effectiveMood;
+
+  // Give every listener an independent Fisher-Yates randomized track sequence
+  // strictly scoped to the selected theme, language, and mood.
+  const trackPoolSignature = useMemo(
+    () =>
+      `${activeTheme.id}::${effectiveLanguage}::${effectiveMood}::${filteredResult.tracks
+        .map((tr) => tr.id)
+        .sort()
+        .join(',')}`,
+    [activeTheme.id, effectiveLanguage, effectiveMood, filteredResult.tracks],
+  );
+
+  const tracks = useMemo(() => {
+    const avoidKey = avoidFirstTrackIdRef.current;
+    avoidFirstTrackIdRef.current = undefined;
+    return shuffleTracksForListener(filteredResult.tracks, avoidKey);
+    // Intentionally re-shuffle only when the filtered song pool or shuffle cycle changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [trackPoolSignature, shuffleEpoch]);
+
   const currentTrack = tracks[currentTrackIndex] ?? tracks[0];
 
   useEffect(() => {
@@ -474,7 +526,7 @@ export default function App() {
   );
 
   const closeAdminRoute = useCallback(
-    (targetThemeId?: ThemeId) => {
+    (targetThemeId?: ThemeId, options?: { replace?: boolean }) => {
       const nextId = targetThemeId && catalogThemeMap[targetThemeId] ? targetThemeId : activeTheme.id;
       setIsAdminRoute(false);
       if (nextId !== activeThemeId) {
@@ -485,20 +537,21 @@ export default function App() {
         setCurrentTrackIndex(0);
         setCurrentSec(0);
       }
-      navigateToThemeUrl(nextId, false);
+      navigateToThemeUrl(nextId, Boolean(options?.replace));
     },
     [activeTheme.id, activeThemeId, catalogThemeMap, userSession, navigateToThemeUrl],
   );
 
   useEffect(() => {
-    if (isAdminRoute) {
-      document.title = 'Admin Console — Soniclet by Kexora';
-      return;
-    }
-    const t = getUiStrings(uiLocale);
-    const copy = getLocalizedThemeCopy(activeTheme, uiLocale);
-    document.title = `${copy.displayName} — ${t.siteBrand} ${t.poweredByLabel}`;
-  }, [activeTheme, uiLocale, isAdminRoute]);
+    syncDocumentSeo({
+      isAdminRoute,
+      theme: activeTheme,
+      uiLocale,
+      currentTrack,
+      selectedLanguage: effectiveLanguage,
+      selectedMood: effectiveMood,
+    });
+  }, [isAdminRoute, activeTheme, uiLocale, currentTrack, effectiveLanguage, effectiveMood]);
 
   // Browser Back / Forward navigation across station pages and /admin
   useEffect(() => {
@@ -555,46 +608,23 @@ export default function App() {
     };
   }, []);
 
-  // Smart-clock periodic check (every 60s) when Smart Clock mode is enabled
-  useEffect(() => {
-    if (!preferences.autoSwitchEnabled || preferences.autoSwitchMode !== 'smart-clock') return;
-    const checkClock = () => {
-      const result = selectNextAutoTheme(
-        preferences,
-        activeThemeId,
-        new Date().getHours(),
-        tracksPlayedInTheme,
-        effectiveMood,
-      );
-      if (result) {
-        const nextThemeObj = catalogThemeMap[result.nextThemeId];
-        if (!nextThemeObj || nextThemeObj.seedTracks.length === 0) return;
-        const t = getUiStrings(uiLocale);
-        const nextCopy = getLocalizedThemeCopy(nextThemeObj, uiLocale);
-        const savedFilter = getStoredThemeFilter(userSession, result.nextThemeId);
-        setActiveThemeId(result.nextThemeId);
-        setSelectedLanguage(savedFilter.language);
-        setSelectedMood(savedFilter.mood);
-        setCurrentTrackIndex(0);
-        setTracksPlayedInTheme(1);
-        setCurrentSec(0);
-        navigateToThemeUrl(result.nextThemeId, true);
-        persistSessionForTheme(result.nextThemeId, savedFilter.language, savedFilter.mood);
-        setAutoSwitchBanner(t.bannerAutoSwitched(nextCopy.displayName, result.reason));
-      }
-    };
-    const interval = window.setInterval(checkClock, 60_000);
-    return () => window.clearInterval(interval);
-  }, [
-    preferences,
-    activeThemeId,
-    tracksPlayedInTheme,
-    effectiveMood,
-    uiLocale,
-    userSession,
-    navigateToThemeUrl,
-    persistSessionForTheme,
-  ]);
+  const handleShareStation = useCallback(async () => {
+    const t = getUiStrings(uiLocale);
+    const copy = getLocalizedThemeCopy(activeTheme, uiLocale);
+    const payload = buildShareStationPayload({
+      theme: activeTheme,
+      uiLocale,
+      currentTrack,
+      selectedLanguage: effectiveLanguage,
+      selectedMood: effectiveMood,
+    });
+    const outcome = await shareStationLink(payload);
+    if (outcome === 'copied') {
+      showStatusBanner(t.shareCopiedBanner(copy.displayName));
+    } else if (outcome === 'shared') {
+      showStatusBanner(t.shareSharedBanner(copy.displayName));
+    }
+  }, [activeTheme, uiLocale, currentTrack, effectiveLanguage, effectiveMood, showStatusBanner]);
 
   const handleTogglePlay = useCallback(() => {
     if (!currentTrack) return;
@@ -638,7 +668,7 @@ export default function App() {
       setCurrentSec(0);
       setDurationSec(0);
       persistSessionForTheme(activeThemeId, lang, selectedMood);
-      setAutoSwitchBanner(
+      showStatusBanner(
         lang === 'all'
           ? t.bannerAllLanguages(themeCopy.displayName)
           : t.bannerFilteredLanguage(
@@ -647,7 +677,7 @@ export default function App() {
             ),
       );
     },
-    [activeTheme, activeThemeId, selectedMood, uiLocale, persistSessionForTheme],
+    [activeTheme, activeThemeId, selectedMood, uiLocale, persistSessionForTheme, showStatusBanner],
   );
 
   const handleSelectMood = useCallback(
@@ -662,53 +692,21 @@ export default function App() {
       persistSessionForTheme(activeThemeId, selectedLanguage, mood);
 
       if (mood === 'all') {
-        setAutoSwitchBanner(t.bannerAllMoods(currentCopy.displayName));
+        showStatusBanner(t.bannerAllMoods(currentCopy.displayName));
         return;
       }
 
       const moodLabel = getLocalizedMood(mood, uiLocale).label;
-      setAutoSwitchBanner(t.bannerTunedMood(currentCopy.displayName, moodLabel));
+      showStatusBanner(t.bannerTunedMood(currentCopy.displayName, moodLabel));
     },
-    [activeTheme, activeThemeId, selectedLanguage, uiLocale, persistSessionForTheme],
+    [activeTheme, activeThemeId, selectedLanguage, uiLocale, persistSessionForTheme, showStatusBanner],
   );
 
+  // Strictly stay inside the selected theme, language, and mood (zero auto-switching).
+  // Walks through this listener's personal shuffled queue and freshly re-shuffles on cycle end.
   const advanceTrack = useCallback(
-    (forceNextTheme = false) => {
-      const nextCount = tracksPlayedInTheme + 1;
-      const autoResult = selectNextAutoTheme(
-        preferences,
-        activeThemeId,
-        new Date().getHours(),
-        forceNextTheme ? Math.max(preferences.tracksPerSwitch, nextCount) : nextCount,
-        effectiveMood,
-      );
-
-      if (
-        autoResult &&
-        (forceNextTheme ||
-          nextCount > preferences.tracksPerSwitch ||
-          preferences.autoSwitchMode === 'smart-clock')
-      ) {
-        const nextTheme = catalogThemeMap[autoResult.nextThemeId];
-        if (nextTheme && nextTheme.seedTracks.length > 0) {
-          const t = getUiStrings(uiLocale);
-          const nextCopy = getLocalizedThemeCopy(nextTheme, uiLocale);
-          const savedFilter = getStoredThemeFilter(userSession, autoResult.nextThemeId);
-          setActiveThemeId(autoResult.nextThemeId);
-          setSelectedLanguage(savedFilter.language);
-          setSelectedMood(savedFilter.mood);
-          setCurrentTrackIndex(0);
-          setTracksPlayedInTheme(1);
-          setCurrentSec(0);
-          setDurationSec(0);
-          navigateToThemeUrl(autoResult.nextThemeId, true);
-          persistSessionForTheme(autoResult.nextThemeId, savedFilter.language, savedFilter.mood);
-          setAutoSwitchBanner(t.bannerAutoSwitched(nextCopy.displayName, autoResult.reason));
-          return;
-        }
-      }
-
-      setTracksPlayedInTheme(nextCount);
+    (_forceNextTheme = false) => {
+      setTracksPlayedInTheme((prev) => prev + 1);
       setCurrentSec(0);
       setDurationSec(0);
       if (tracks.length <= 1) {
@@ -716,28 +714,15 @@ export default function App() {
         return;
       }
 
-      if (preferences.shuffleEnabled) {
-        const candidates = tracks
-          .map((_, i) => i)
-          .filter((i) => i !== currentTrackIndex);
-        const pick = candidates[Math.floor(Math.random() * candidates.length)] ?? 0;
-        setCurrentTrackIndex(pick);
+      if (currentTrackIndex + 1 >= tracks.length) {
+        avoidFirstTrackIdRef.current = currentTrack?.id ?? currentTrack?.videoId;
+        setCurrentTrackIndex(0);
+        setShuffleEpoch((epoch) => epoch + 1);
       } else {
-        setCurrentTrackIndex((prev) => (prev + 1) % tracks.length);
+        setCurrentTrackIndex((prev) => prev + 1);
       }
     },
-    [
-      tracksPlayedInTheme,
-      preferences,
-      activeThemeId,
-      effectiveMood,
-      uiLocale,
-      tracks,
-      currentTrackIndex,
-      userSession,
-      navigateToThemeUrl,
-      persistSessionForTheme,
-    ],
+    [tracks.length, currentTrackIndex, currentTrack],
   );
 
   const handlePrev = useCallback(() => {
@@ -983,6 +968,9 @@ export default function App() {
             onSelectLanguage={handleSelectLanguage}
             onSelectMood={handleSelectMood}
             onChangeUiLocale={handleChangeUiLocale}
+            onShareStation={() => {
+              void handleShareStation();
+            }}
           />
         </div>
 

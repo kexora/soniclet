@@ -9,7 +9,7 @@ import { AdminPanel } from './AdminPanel';
 interface AdminRouteContainerProps {
   liveCountsByTheme: Record<string, number>;
   totalLiveListeners: number;
-  onBackToRadio: (themeId?: ThemeId) => void;
+  onBackToRadio: (themeId?: ThemeId, options?: { replace?: boolean }) => void;
 }
 
 export function AdminRouteContainer({
@@ -29,6 +29,36 @@ export function AdminRouteContainer({
 
   useEffect(() => {
     let active = true;
+
+    const ejectNonAdminToPreviousPage = async () => {
+      try {
+        await signOut(auth);
+      } catch {
+        // Best-effort sign-out before redirect
+      }
+      if (!active) return;
+
+      // Return user cleanly to the previous page if same-origin history exists,
+      // otherwise replace /admin with the active radio station page.
+      if (typeof window !== 'undefined' && window.history.length > 1) {
+        const sameOriginReferrer =
+          document.referrer &&
+          (() => {
+            try {
+              const refUrl = new URL(document.referrer);
+              return refUrl.origin === window.location.origin && !refUrl.pathname.startsWith('/admin');
+            } catch {
+              return false;
+            }
+          })();
+        if (sameOriginReferrer) {
+          window.history.back();
+          return;
+        }
+      }
+      onBackToRadio(undefined, { replace: true });
+    };
+
     const unsub = onAuthStateChanged(auth, async (nextUser) => {
       if (!active) return;
       setUser(nextUser);
@@ -44,13 +74,19 @@ export function AdminRouteContainer({
       try {
         const res = await verifyAdminAccess(nextUser);
         if (!active) return;
-        setAdminState({ checked: true, isAdmin: res.isAdmin, role: res.role });
-      } catch (err) {
+        if (!res.isAdmin || !res.role) {
+          setAdminState({ checked: true, isAdmin: false, role: null });
+          setAuthLoading(false);
+          await ejectNonAdminToPreviousPage();
+          return;
+        }
+        setAdminState({ checked: true, isAdmin: true, role: res.role });
+      } catch {
         if (!active) return;
         setAdminState({ checked: true, isAdmin: false, role: null });
-        setErrorMessage(
-          err instanceof Error ? err.message : 'Unable to verify administrator privileges.',
-        );
+        setAuthLoading(false);
+        await ejectNonAdminToPreviousPage();
+        return;
       } finally {
         if (active) setAuthLoading(false);
       }
@@ -60,7 +96,7 @@ export function AdminRouteContainer({
       active = false;
       unsub();
     };
-  }, []);
+  }, [onBackToRadio]);
 
   const handleGoogleSignIn = async () => {
     setErrorMessage(null);
@@ -96,7 +132,7 @@ export function AdminRouteContainer({
         liveCountsByTheme={liveCountsByTheme}
         totalLiveListeners={totalLiveListeners}
         onSignOut={handleSignOut}
-        onBackToRadio={onBackToRadio}
+        onBackToRadio={(themeId) => onBackToRadio(themeId)}
       />
     );
   }
@@ -110,7 +146,7 @@ export function AdminRouteContainer({
       errorMessage={errorMessage}
       onGoogleSignIn={handleGoogleSignIn}
       onSignOut={handleSignOut}
-      onBackToRadio={() => onBackToRadio()}
+      onBackToRadio={() => onBackToRadio(undefined, { replace: true })}
     />
   );
 }

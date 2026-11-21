@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Check, ChevronDown } from 'lucide-react';
+import { Check, ChevronDown, Share2 } from 'lucide-react';
 import type {
   MoodTag,
   ThemeConfig,
@@ -31,6 +31,7 @@ interface FrostedFilterBarProps {
   inTopBar?: boolean;
   onSelectLanguage: (lang: string | 'all') => void;
   onSelectMood: (mood: MoodTag | 'all') => void;
+  onShareStation?: () => void;
 }
 
 function LanguageVectorIcon({ className = 'w-3.5 h-3.5' }: { className?: string }) {
@@ -70,6 +71,7 @@ export function FrostedFilterBar({
   inTopBar = false,
   onSelectLanguage,
   onSelectMood,
+  onShareStation,
 }: FrostedFilterBarProps) {
   const [openMenu, setOpenMenu] = useState<'language' | 'mood' | null>(null);
   const barRef = useRef<HTMLDivElement | null>(null);
@@ -124,7 +126,8 @@ export function FrostedFilterBar({
     }
   }, [openMenu, hasMultipleLanguages, hasMultipleMoods]);
 
-  const moodTotalCount = availableThemeMoods.reduce((sum, item) => sum + item.count, 0);
+  // Keep totalTrackCount referenced cleanly without rendering counts to public listeners
+  void totalTrackCount;
 
   return (
     <div
@@ -168,7 +171,7 @@ export function FrostedFilterBar({
             />
             <span className="truncate">
               {selectedLanguage === 'all'
-                ? `${t.languagePrefix}: ${t.all} (${availableLanguages.length})`
+                ? `${t.languagePrefix}: ${t.all}`
                 : localizeLanguageName(selectedLanguage, uiLocale)}
             </span>
             <ChevronDown
@@ -243,24 +246,16 @@ export function FrostedFilterBar({
                   <span className={`font-medium truncate ${uiLocale === 'hi' ? 'font-hindi' : ''}`}>
                     {t.allLanguages}
                   </span>
-                  <span className="flex items-center gap-1.5 shrink-0">
-                    <span
-                      className="font-mono-tabular text-[10px]"
-                      style={{ color: 'rgba(226, 232, 240, 0.5)' }}
-                    >
-                      {totalTrackCount}
-                    </span>
-                    {selectedLanguage === 'all' && (
-                      <Check
-                        className="w-3.5 h-3.5 stroke-[2.5]"
-                        style={{ color: palette.accent }}
-                        aria-hidden="true"
-                      />
-                    )}
-                  </span>
+                  {selectedLanguage === 'all' && (
+                    <Check
+                      className="w-3.5 h-3.5 stroke-[2.5] shrink-0"
+                      style={{ color: palette.accent }}
+                      aria-hidden="true"
+                    />
+                  )}
                 </button>
 
-                {availableLanguages.map(({ language, count }) => {
+                {availableLanguages.map(({ language }) => {
                   const active = selectedLanguage.toLowerCase() === language.toLowerCase();
                   return (
                     <button
@@ -283,21 +278,13 @@ export function FrostedFilterBar({
                       >
                         {localizeLanguageName(language, uiLocale)}
                       </span>
-                      <span className="flex items-center gap-1.5 shrink-0">
-                        <span
-                          className="font-mono-tabular text-[10px]"
-                          style={{ color: 'rgba(226, 232, 240, 0.5)' }}
-                        >
-                          {count}
-                        </span>
-                        {active && (
-                          <Check
-                            className="w-3.5 h-3.5 stroke-[2.5]"
-                            style={{ color: palette.accent }}
-                            aria-hidden="true"
-                          />
-                        )}
-                      </span>
+                      {active && (
+                        <Check
+                          className="w-3.5 h-3.5 stroke-[2.5] shrink-0"
+                          style={{ color: palette.accent }}
+                          aria-hidden="true"
+                        />
+                      )}
                     </button>
                   );
                 })}
@@ -334,7 +321,7 @@ export function FrostedFilterBar({
             <MoodVectorIcon className="w-3.5 h-3.5 shrink-0" />
             <span className="truncate">
               {selectedMood === 'all'
-                ? `${t.moodPrefix}: ${t.all} (${availableThemeMoods.length})`
+                ? `${t.moodPrefix}: ${t.all}`
                 : getLocalizedMood(selectedMood, uiLocale).label}
             </span>
             <ChevronDown
@@ -404,24 +391,16 @@ export function FrostedFilterBar({
                   <span className={`font-medium truncate ${uiLocale === 'hi' ? 'font-hindi' : ''}`}>
                     {t.allVibes}
                   </span>
-                  <span className="flex items-center gap-1.5 shrink-0">
-                    <span
-                      className="font-mono-tabular text-[10px]"
-                      style={{ color: 'rgba(226, 232, 240, 0.5)' }}
-                    >
-                      {moodTotalCount > 0 ? totalTrackCount : 0}
-                    </span>
-                    {selectedMood === 'all' && (
-                      <Check
-                        className="w-3.5 h-3.5 stroke-[2.5]"
-                        style={{ color: palette.accent }}
-                        aria-hidden="true"
-                      />
-                    )}
-                  </span>
+                  {selectedMood === 'all' && (
+                    <Check
+                      className="w-3.5 h-3.5 stroke-[2.5] shrink-0"
+                      style={{ color: palette.accent }}
+                      aria-hidden="true"
+                    />
+                  )}
                 </button>
 
-                {availableThemeMoods.map(({ mood, count }) => {
+                {availableThemeMoods.map(({ mood }) => {
                   const active = selectedMood === mood;
                   const moodCopy = getLocalizedMood(mood, uiLocale);
                   return (
@@ -445,21 +424,13 @@ export function FrostedFilterBar({
                       >
                         {moodCopy.label}
                       </span>
-                      <span className="flex items-center gap-1.5 shrink-0">
-                        <span
-                          className="font-mono-tabular text-[10px]"
-                          style={{ color: 'rgba(226, 232, 240, 0.5)' }}
-                        >
-                          {count}
-                        </span>
-                        {active && (
-                          <Check
-                            className="w-3.5 h-3.5 stroke-[2.5]"
-                            style={{ color: palette.accent }}
-                            aria-hidden="true"
-                          />
-                        )}
-                      </span>
+                      {active && (
+                        <Check
+                          className="w-3.5 h-3.5 stroke-[2.5] shrink-0"
+                          style={{ color: palette.accent }}
+                          aria-hidden="true"
+                        />
+                      )}
                     </button>
                   );
                 })}
@@ -468,6 +439,27 @@ export function FrostedFilterBar({
           )}
         </AnimatePresence>
       </div>
+
+      {/* Compact Share Button — opens native share sheet or copies rich station details + URL */}
+      {onShareStation && (
+        <button
+          type="button"
+          onClick={onShareStation}
+          aria-label={t.shareAria}
+          title={t.shareAria}
+          data-testid="share-station-button"
+          className={`relative z-10 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-full border text-[11px] sm:text-xs font-medium transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer backdrop-blur-xl hover:bg-white/10 active:scale-95 focus-visible:outline-none focus-visible:ring-2 ${uiLocale === 'hi' ? 'font-hindi' : ''}`}
+          style={{
+            backgroundColor: 'rgba(255, 255, 255, 0.05)',
+            borderColor: 'rgba(255, 255, 255, 0.15)',
+            boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.08)',
+            color: palette.textPrimary,
+          }}
+        >
+          <Share2 className="w-3.5 h-3.5 shrink-0" style={{ color: palette.accent }} aria-hidden="true" />
+          <span className="hidden sm:inline">{t.shareStation}</span>
+        </button>
+      )}
     </div>
   );
 }
