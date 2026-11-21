@@ -15,13 +15,20 @@ import { MOOD_LABELS } from '../../data/themes';
 import type { FirestoreSongDoc, FirestoreThemeDoc, SongFormInput } from '../../types/firebase';
 import type { MoodTag, TrackItem } from '../../types/radio';
 import {
+  enrichYouTubeVideoMetadata,
+  fetchMultiplePlaylistsWithFallback,
+} from '../../utils/clientYoutubePlaylist';
+import {
   COMMON_LANGUAGES,
   parseBulkPlaylistText,
   prepareBulkImportTracks,
   VALID_MOODS,
   type BulkImportDraftTrack,
 } from '../../utils/firebaseCatalog';
-import { extractPlaylistId } from '../../utils/playlistParser';
+import {
+  extractMultiplePlaylistIds,
+  splitBulkInputIntoPlaylistsAndVideos,
+} from '../../utils/playlistParser';
 import { ModernSelect, type ModernSelectOption } from './ModernSelect';
 
 interface AdminPlaylistImportModalProps {
@@ -60,26 +67,30 @@ export function AdminPlaylistImportModal({
   const [selectedMoods, setSelectedMoods] = useState<MoodTag[]>(['chill']);
   const [skipDuplicates, setSkipDuplicates] = useState(true);
 
-  const [playlistUrl, setPlaylistUrl] = useState('');
+  const [playlistUrlsText, setPlaylistUrlsText] = useState('');
   const [bulkText, setBulkText] = useState('');
   const [fetchedTitle, setFetchedTitle] = useState<string | null>(null);
   const [rawFetchedTracks, setRawFetchedTracks] = useState<TrackItem[]>([]);
   const [draftTracks, setDraftTracks] = useState<BulkImportDraftTrack[]>([]);
 
   const [fetching, setFetching] = useState(false);
+  const [fetchStatus, setFetchStatus] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [warningNotice, setWarningNotice] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) return;
     setError(null);
+    setWarningNotice(null);
+    setFetchStatus(null);
     const initialTheme = themes.find((t) => t.id === defaultThemeId) ?? themes[0];
     setTargetThemeId(initialTheme?.id ?? '');
     setSelectedMoods(initialTheme?.moods?.length ? [initialTheme.moods[0]] : ['chill']);
     setFetchedTitle(null);
     setRawFetchedTracks([]);
     setDraftTracks([]);
-    setPlaylistUrl('');
+    setPlaylistUrlsText('');
     setBulkText('');
     setLanguageMode('auto');
     setCustomLanguage('');
@@ -89,6 +100,11 @@ export function AdminPlaylistImportModal({
 
   const effectiveLanguage =
     languageMode === '__custom__' ? customLanguage.trim() || 'Hindi' : languageMode;
+
+  const detectedPlaylistIds = useMemo(
+    () => extractMultiplePlaylistIds(playlistUrlsText),
+    [playlistUrlsText],
+  );
 
   const existingSongsInTarget = useMemo(
     () => existingSongs.filter((s) => s.themeId === targetThemeId),
@@ -116,7 +132,6 @@ export function AdminPlaylistImportModal({
       themes.map((t) => ({
         value: t.id,
         label: t.name,
-        sublabel: t.hindiTitle,
         badge: t.isBlocked ? 'Blocked' : undefined,
         accentColor: t.accentColor,
       })),
@@ -125,7 +140,7 @@ export function AdminPlaylistImportModal({
 
   const languageOptions: Array<ModernSelectOption<string>> = useMemo(
     () => [
-      { value: 'auto', label: 'Auto-Detect per Song', sublabel: 'Detects Hindi / Punjabi / Bhojpuri / English' },
+      { value: 'auto', label: 'Auto-Detect per Song' },
       ...COMMON_LANGUAGES.map((lang) => ({ value: lang, label: lang })),
       { value: '__custom__', label: 'Custom Language...' },
     ],
@@ -146,108 +161,153 @@ export function AdminPlaylistImportModal({
     });
   };
 
-  const handleFetchYouTubePlaylist = async () => {
+  const handleFetchYouTubePlaylists = async () => {
     setError(null);
-    const playlistId = extractPlaylistId(playlistUrl);
-    if (!playlistId) {
+    setWarningNotice(null);
+
+    if (detectedPlaylistIds.length === 0) {
       setError(
-        'Please paste a valid YouTube or YT Music playlist link containing ?list=... (or a playlist ID).',
+        'Please paste one or more valid YouTube / YT Music playlist links containing ?list=... (one per line).',
       );
       return;
     }
 
     setFetching(true);
+    setFetchStatus(
+      detectedPlaylistIds.length > 1
+        ? `Fetching ${detectedPlaylistIds.length} playlists...`
+        : 'Fetching playlist...',
+    );
+
     try {
-      const params = new URLSearchParams({ urlOrId: playlistId });
-      if (effectiveLanguage && effectiveLanguage !== 'auto') {
-        params.set('language', effectiveLanguage);
-      }
-      if (!useAutoMoods && selectedMoods[0]) {
-        params.set('mood', selectedMoods[0]);
-      }
-
-      const res = await fetch(`${API_BASE}/api/playlist?${params.toString()}`, {
-        headers: { Accept: 'application/json' },
+      const result = await fetchMultiplePlaylistsWithFallback(detectedPlaylistIds, {
+        apiBase: API_BASE,
+        explicitLanguage: effectiveLanguage !== 'auto' ? effectiveLanguage : undefined,
+        explicitMood: !useAutoMoods ? selectedMoods[0] : undefined,
+        fallbackMoods: selectedMoods,
+        onProgress: (msg) => setFetchStatus(msg),
       });
-      const contentType = res.headers.get('content-type') ?? '';
-      if (!contentType.includes('application/json')) {
-        throw new Error(
-          'Playlist fetch API is not reachable on this host. Switch to the "Paste Video Links" tab to bulk-import URLs directly.',
+
+      if (result.tracks.length === 0) {
+        const firstReason =
+          result.failedPlaylists[0]?.reason ||
+          'Could not find public tracks in the pasted playlist(s). Make sure visibility is Public or Unlisted.';
+        throw new Error(firstReason);
+      }
+
+      if (result.failedPlaylists.length > 0) {
+        setWarningNotice(
+          `${result.playlistTitles.length} playlist(s) loaded, ${result.failedPlaylists.length} could not be fetched (private or unavailable).`,
         );
       }
 
-      const payload = (await res.json()) as {
-        error?: string;
-        playlistTitle?: string | null;
-        tracks?: TrackItem[];
-      };
+      const titleSummary =
+        result.playlistTitles.length === 1
+          ? result.playlistTitles[0]
+          : `${result.playlistTitles.length} Playlists Combined`;
 
-      if (!res.ok || !payload.tracks || payload.tracks.length === 0) {
-        throw new Error(
-          payload.error ||
-            'Could not find public tracks in this playlist. Make sure the playlist is Public or Unlisted.',
-        );
-      }
-
-      setFetchedTitle(payload.playlistTitle || `Playlist ${playlistId}`);
-      setRawFetchedTracks(payload.tracks);
+      setFetchedTitle(titleSummary);
+      setRawFetchedTracks(result.tracks);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to fetch playlist.');
+      setError(err instanceof Error ? err.message : 'Failed to fetch playlist(s).');
     } finally {
       setFetching(false);
+      setFetchStatus(null);
     }
   };
 
   const handleParseBulkLinks = async () => {
     setError(null);
-    const parsed = parseBulkPlaylistText(bulkText, effectiveLanguage, selectedMoods);
-    if (parsed.length === 0) {
+    setWarningNotice(null);
+
+    const { playlistIds, remainingText } = splitBulkInputIntoPlaylistsAndVideos(bulkText);
+    const parsedVideos = parseBulkPlaylistText(remainingText, effectiveLanguage, selectedMoods);
+
+    if (playlistIds.length === 0 && parsedVideos.length === 0) {
       setError(
-        'No valid YouTube URLs or 11-character Video IDs found. Paste one link per line (or Title | Artist | URL).',
+        'No valid YouTube video links, playlist links, or 11-character Video IDs found. Paste one per line (or Title | Artist | URL).',
       );
       return;
     }
 
     setFetching(true);
     try {
-      // Enrich tracks whose titles defaulted to "YouTube Track (...)" using oEmbed batch endpoint
-      const needsMetadata = parsed
-        .filter((t) => t.title.startsWith('YouTube Track ('))
-        .map((t) => t.videoId);
+      const mergedTracks: TrackItem[] = [];
+      const seenVideoIds = new Set<string>();
 
-      let enriched = parsed;
-      if (needsMetadata.length > 0) {
-        try {
-          const res = await fetch(`${API_BASE}/api/youtube/oembed-batch`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-            body: JSON.stringify({ videoIds: needsMetadata }),
-          });
-          if (res.ok && (res.headers.get('content-type') ?? '').includes('application/json')) {
-            const data = (await res.json()) as {
-              items?: Record<string, { title: string; artist: string; thumbnail: string }>;
-            };
-            const map = data.items ?? {};
-            enriched = parsed.map((t) => {
-              const info = map[t.videoId];
-              if (!info) return t;
-              return {
-                ...t,
-                title: info.title,
-                artist: info.artist,
-                thumbnail: info.thumbnail || t.thumbnail,
-              };
-            });
+      // 1. Expand any playlist links pasted into the bulk box
+      if (playlistIds.length > 0) {
+        setFetchStatus(
+          `Expanding ${playlistIds.length} ${playlistIds.length === 1 ? 'playlist' : 'playlists'}...`,
+        );
+        const playlistResult = await fetchMultiplePlaylistsWithFallback(playlistIds, {
+          apiBase: API_BASE,
+          explicitLanguage: effectiveLanguage !== 'auto' ? effectiveLanguage : undefined,
+          explicitMood: !useAutoMoods ? selectedMoods[0] : undefined,
+          fallbackMoods: selectedMoods,
+          onProgress: (msg) => setFetchStatus(msg),
+        });
+        for (const track of playlistResult.tracks) {
+          if (!seenVideoIds.has(track.videoId)) {
+            seenVideoIds.add(track.videoId);
+            mergedTracks.push(track);
           }
-        } catch {
-          // Proceed with parsed URLs cleanly if offline
+        }
+        if (playlistResult.failedPlaylists.length > 0) {
+          setWarningNotice(
+            `${playlistResult.failedPlaylists.length} playlist link(s) could not be expanded (private or invalid).`,
+          );
         }
       }
 
-      setFetchedTitle(`Bulk Paste (${enriched.length} links)`);
-      setRawFetchedTracks(enriched);
+      // 2. Enrich standalone video links whose titles defaulted to "YouTube Track (...)"
+      if (parsedVideos.length > 0) {
+        const needsMetadata = parsedVideos
+          .filter((t) => t.title.startsWith('YouTube Track ('))
+          .map((t) => t.videoId);
+
+        let enrichedVideos = parsedVideos;
+        if (needsMetadata.length > 0) {
+          setFetchStatus(`Resolving song titles (0/${needsMetadata.length})...`);
+          const metaMap = await enrichYouTubeVideoMetadata(
+            needsMetadata,
+            API_BASE,
+            (done, total) => setFetchStatus(`Resolving song titles (${done}/${total})...`),
+          );
+          enrichedVideos = parsedVideos.map((t) => {
+            const info = metaMap[t.videoId];
+            if (!info) return t;
+            return {
+              ...t,
+              title: info.title,
+              artist: info.artist,
+              thumbnail: info.thumbnail || t.thumbnail,
+            };
+          });
+        }
+
+        for (const track of enrichedVideos) {
+          if (!seenVideoIds.has(track.videoId)) {
+            seenVideoIds.add(track.videoId);
+            mergedTracks.push(track);
+          }
+        }
+      }
+
+      if (mergedTracks.length === 0) {
+        setError('Could not load any songs from the pasted links. Verify the links are public.');
+        return;
+      }
+
+      setFetchedTitle(
+        playlistIds.length > 0
+          ? `Bulk Import (${mergedTracks.length} songs from playlists & links)`
+          : `Bulk Paste (${mergedTracks.length} links)`,
+      );
+      setRawFetchedTracks(mergedTracks);
     } finally {
       setFetching(false);
+      setFetchStatus(null);
     }
   };
 
@@ -324,10 +384,10 @@ export function AdminPlaylistImportModal({
           <div className="min-w-0">
             <h2 className="text-base font-bold text-white flex items-center gap-2 truncate">
               <ListMusic className="w-4 h-4 text-amber-400 shrink-0" aria-hidden="true" />
-              <span className="truncate">Import Full Playlist to Firebase</span>
+              <span className="truncate">Import Playlists to Firebase</span>
             </h2>
             <p className="text-xs text-stone-400 mt-0.5 truncate">
-              Fetch an entire YouTube / YT Music playlist or paste multiple song links at once.
+              Paste one or multiple YouTube / YT Music playlists, or individual song links at once.
             </p>
           </div>
           <button
@@ -341,13 +401,22 @@ export function AdminPlaylistImportModal({
         </div>
 
         {/* Scrollable Body */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5 overscroll-contain">
+        <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar p-4 sm:p-6 space-y-5 overscroll-contain touch-pan-y">
           {error && (
             <div
               role="alert"
               className="rounded-xl border border-rose-500/35 bg-rose-500/10 px-4 py-3 text-xs text-rose-200 leading-relaxed"
             >
               {error}
+            </div>
+          )}
+
+          {warningNotice && (
+            <div
+              role="status"
+              className="rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-3 text-xs text-amber-200 leading-relaxed"
+            >
+              {warningNotice}
             </div>
           )}
 
@@ -359,14 +428,14 @@ export function AdminPlaylistImportModal({
                 setMode('youtube-playlist');
                 setError(null);
               }}
-              className={`min-h-[42px] px-3 py-2 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer ${
+              className={`min-h-[40px] px-3 py-2 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer ${
                 mode === 'youtube-playlist'
                   ? 'bg-amber-500 text-stone-950'
                   : 'text-stone-400 hover:text-white'
               }`}
             >
               <ListMusic className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span className="truncate">YouTube Playlist URL</span>
+              <span className="truncate">YouTube Playlist(s)</span>
             </button>
             <button
               type="button"
@@ -374,7 +443,7 @@ export function AdminPlaylistImportModal({
                 setMode('bulk-links');
                 setError(null);
               }}
-              className={`min-h-[42px] px-3 py-2 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer ${
+              className={`min-h-[40px] px-3 py-2 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer ${
                 mode === 'bulk-links'
                   ? 'bg-amber-500 text-stone-950'
                   : 'text-stone-400 hover:text-white'
@@ -385,7 +454,7 @@ export function AdminPlaylistImportModal({
             </button>
           </div>
 
-          {/* Target Theme & Language (Modern Dropdowns) */}
+          {/* Target Theme & Language (Clean Compact Dropdowns) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div className="space-y-1.5">
               <span className="text-xs text-stone-300 font-medium block">Target Station Theme *</span>
@@ -424,7 +493,7 @@ export function AdminPlaylistImportModal({
                 value={customLanguage}
                 onChange={(e) => setCustomLanguage(e.target.value)}
                 placeholder="e.g. Gujarati, Rajasthani, Bengali"
-                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/12 text-sm text-white focus:outline-none focus:border-amber-500"
+                className="w-full min-h-[42px] px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/12 text-sm text-white focus:outline-none focus:border-amber-500"
               />
             </label>
           )}
@@ -452,7 +521,7 @@ export function AdminPlaylistImportModal({
                       key={mood}
                       type="button"
                       onClick={() => toggleMood(mood)}
-                      className={`min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors cursor-pointer ${
+                      className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors cursor-pointer ${
                         active
                           ? 'bg-amber-500/20 border-amber-500 text-amber-300'
                           : 'bg-white/[0.03] border-white/10 text-stone-400 hover:text-white'
@@ -470,53 +539,73 @@ export function AdminPlaylistImportModal({
           {mode === 'youtube-playlist' ? (
             <div className="space-y-2.5">
               <label className="block space-y-1.5 text-xs">
-                <span className="text-stone-300 font-medium">YouTube / YT Music Playlist URL</span>
-                <div className="flex flex-col sm:flex-row gap-2.5">
-                  <input
-                    type="text"
-                    value={playlistUrl}
-                    onChange={(e) => setPlaylistUrl(e.target.value)}
-                    placeholder="https://music.youtube.com/playlist?list=PL..."
-                    data-testid="import-playlist-url-input"
-                    className="flex-1 min-h-[44px] px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/12 text-sm text-white placeholder:text-stone-500 focus:outline-none focus:border-amber-500"
-                  />
-                  <button
-                    type="button"
-                    onClick={handleFetchYouTubePlaylist}
-                    disabled={fetching || !playlistUrl.trim()}
-                    data-testid="fetch-playlist-button"
-                    className="min-h-[44px] px-5 py-2.5 rounded-xl bg-amber-500 text-stone-950 text-xs font-semibold hover:bg-amber-400 transition-colors cursor-pointer inline-flex items-center justify-center gap-2 whitespace-nowrap disabled:opacity-50"
-                  >
-                    {fetching ? (
-                      <>
-                        <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-                        <span>Fetching...</span>
-                      </>
-                    ) : (
-                      <>
-                        <Download className="w-4 h-4" aria-hidden="true" />
-                        <span>Fetch Playlist</span>
-                      </>
-                    )}
-                  </button>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-stone-300 font-medium">
+                    YouTube / YT Music Playlist URL(s) — 1 or multiple (one per line)
+                  </span>
+                  {detectedPlaylistIds.length > 0 && (
+                    <span
+                      className="text-[11px] font-mono-tabular text-amber-400"
+                      data-testid="detected-playlist-count"
+                    >
+                      {detectedPlaylistIds.length}{' '}
+                      {detectedPlaylistIds.length === 1 ? 'playlist' : 'playlists'} ready
+                    </span>
+                  )}
                 </div>
+                <textarea
+                  rows={3}
+                  value={playlistUrlsText}
+                  onChange={(e) => setPlaylistUrlsText(e.target.value)}
+                  placeholder={`https://youtube.com/playlist?list=PL...\nhttps://music.youtube.com/playlist?list=PL...`}
+                  data-testid="import-playlist-url-input"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/12 text-xs sm:text-sm font-mono-tabular text-white placeholder:text-stone-500 focus:outline-none focus:border-amber-500"
+                />
               </label>
-              <p className="text-[11px] text-stone-500">
-                Make sure your YouTube or YouTube Music playlist visibility is set to Public or Unlisted.
-              </p>
+
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <p className="text-[11px] text-stone-500">
+                  Works on all hosts. Paste 1 or multiple Public / Unlisted YouTube playlists at once.
+                </p>
+                <button
+                  type="button"
+                  onClick={handleFetchYouTubePlaylists}
+                  disabled={fetching || !playlistUrlsText.trim()}
+                  data-testid="fetch-playlist-button"
+                  className="w-full sm:w-auto min-h-[42px] px-5 py-2 rounded-xl bg-amber-500 text-stone-950 text-xs font-semibold hover:bg-amber-400 transition-colors cursor-pointer inline-flex items-center justify-center gap-2 whitespace-nowrap disabled:opacity-50"
+                >
+                  {fetching ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
+                      <span className="truncate max-w-[240px]">
+                        {fetchStatus || 'Fetching...'}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      <span>
+                        {detectedPlaylistIds.length > 1
+                          ? `Fetch ${detectedPlaylistIds.length} Playlists`
+                          : 'Fetch Playlist'}
+                      </span>
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
           ) : (
             <div className="space-y-2.5">
               <label className="block space-y-1.5 text-xs">
                 <span className="text-stone-300 font-medium">
-                  Paste YouTube Video Links (one per line, or Title | Artist | URL)
+                  Paste YouTube Video or Playlist Links (one per line, or Title | Artist | URL)
                 </span>
                 <textarea
                   rows={5}
                   value={bulkText}
                   onChange={(e) => setBulkText(e.target.value)}
                   data-testid="import-bulk-links-textarea"
-                  placeholder={`https://www.youtube.com/watch?v=...\nhttps://youtu.be/...\nKesariya | Arijit Singh | https://music.youtube.com/watch?v=...`}
+                  placeholder={`https://www.youtube.com/watch?v=...\nhttps://youtube.com/playlist?list=PL...\nKesariya | Arijit Singh | https://music.youtube.com/watch?v=...`}
                   className="w-full px-3.5 py-3 rounded-xl bg-white/[0.04] border border-white/12 text-xs font-mono-tabular text-white placeholder:text-stone-500 focus:outline-none focus:border-amber-500"
                 />
               </label>
@@ -525,16 +614,18 @@ export function AdminPlaylistImportModal({
                 onClick={handleParseBulkLinks}
                 disabled={fetching || !bulkText.trim()}
                 data-testid="parse-bulk-links-button"
-                className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl bg-amber-500 text-stone-950 text-xs font-semibold hover:bg-amber-400 transition-colors cursor-pointer inline-flex items-center justify-center gap-2 disabled:opacity-50"
+                className="w-full sm:w-auto min-h-[42px] px-5 py-2 rounded-xl bg-amber-500 text-stone-950 text-xs font-semibold hover:bg-amber-400 transition-colors cursor-pointer inline-flex items-center justify-center gap-2 disabled:opacity-50"
               >
                 {fetching ? (
                   <>
-                    <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-                    <span>Resolving Song Titles...</span>
+                    <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
+                    <span className="truncate max-w-[260px]">
+                      {fetchStatus || 'Resolving Song Titles...'}
+                    </span>
                   </>
                 ) : (
                   <>
-                    <Music2 className="w-4 h-4" aria-hidden="true" />
+                    <Music2 className="w-4 h-4 shrink-0" aria-hidden="true" />
                     <span>Preview Songs</span>
                   </>
                 )}
@@ -573,7 +664,7 @@ export function AdminPlaylistImportModal({
                 </div>
               </div>
 
-              <div className="max-h-64 overflow-y-auto divide-y divide-white/[0.06]">
+              <div className="max-h-64 overflow-y-auto no-scrollbar divide-y divide-white/[0.06]">
                 {draftTracks.map((track) => (
                   <button
                     key={track.tempId}
@@ -632,7 +723,7 @@ export function AdminPlaylistImportModal({
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 sm:flex-none min-h-[44px] px-4 py-2 rounded-xl border border-white/12 text-xs font-medium text-stone-300 hover:bg-white/5 cursor-pointer"
+              className="flex-1 sm:flex-none min-h-[42px] px-4 py-2 rounded-xl border border-white/12 text-xs font-medium text-stone-300 hover:bg-white/5 cursor-pointer"
             >
               Cancel
             </button>
@@ -641,7 +732,7 @@ export function AdminPlaylistImportModal({
               onClick={handleConfirmImport}
               disabled={importing || selectedCount === 0 || !targetThemeId}
               data-testid="confirm-playlist-import-button"
-              className="flex-1 sm:flex-none min-h-[44px] px-5 py-2 rounded-xl bg-amber-500 text-stone-950 text-xs font-semibold hover:bg-amber-400 transition-colors cursor-pointer disabled:opacity-45 inline-flex items-center justify-center gap-2"
+              className="flex-1 sm:flex-none min-h-[42px] px-5 py-2 rounded-xl bg-amber-500 text-stone-950 text-xs font-semibold hover:bg-amber-400 transition-colors cursor-pointer disabled:opacity-45 inline-flex items-center justify-center gap-2"
             >
               {importing ? (
                 <>

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import type { User } from 'firebase/auth';
 import {
   Activity,
@@ -79,10 +79,15 @@ export function AdminPanel({
   onBackToRadio,
 }: AdminPanelProps) {
   const [activeTab, setActiveTab] = useState<AdminTab>('overview');
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const [themes, setThemes] = useState<FirestoreThemeDoc[]>([]);
   const [songs, setSongs] = useState<FirestoreSongDoc[]>([]);
   const [admins, setAdmins] = useState<FirestoreAdminUser[]>([]);
   const [loadingCatalog, setLoadingCatalog] = useState(true);
+
+  useEffect(() => {
+    scrollContainerRef.current?.scrollTo({ top: 0 });
+  }, [activeTab]);
 
   const [seeding, setSeeding] = useState(false);
   const [toast, setToast] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
@@ -470,11 +475,11 @@ export function AdminPanel({
 
   return (
     <div
-      className="min-h-[100dvh] w-full bg-[#0c0a09] text-[#fffbf5] flex flex-col lg:flex-row"
+      className="h-[100dvh] w-full bg-[#0c0a09] text-[#fffbf5] flex flex-col lg:flex-row overflow-hidden"
       data-testid="admin-panel"
     >
       {/* Left Sidebar (Desktop) */}
-      <aside className="hidden lg:flex lg:w-64 lg:shrink-0 flex-col border-r border-white/10 bg-[#110e0c] px-4 py-5 justify-between">
+      <aside className="hidden lg:flex lg:w-64 lg:shrink-0 h-full overflow-y-auto no-scrollbar flex-col border-r border-white/10 bg-[#110e0c] px-4 py-5 justify-between">
         <div className="space-y-6">
           <div className="px-2 space-y-1">
             <div className="text-base font-display font-bold tracking-tight text-white">
@@ -540,9 +545,9 @@ export function AdminPanel({
       </aside>
 
       {/* Main Content Area */}
-      <div className="flex-1 min-w-0 flex flex-col">
-        {/* Top Header — compact on mobile, full action bar on desktop */}
-        <header className="sticky top-0 z-20 border-b border-white/10 bg-[#0c0a09]/92 backdrop-blur-xl px-3.5 sm:px-6 h-14 sm:h-auto sm:py-3.5 flex items-center justify-between gap-2.5">
+      <div className="flex-1 min-w-0 h-full flex flex-col overflow-hidden">
+        {/* Top Header — pinned cleanly above scrollable workspace */}
+        <header className="shrink-0 z-20 border-b border-white/10 bg-[#0c0a09]/92 backdrop-blur-xl px-3.5 sm:px-6 h-14 sm:h-auto sm:py-3.5 flex items-center justify-between gap-2.5">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <button
               type="button"
@@ -640,31 +645,37 @@ export function AdminPanel({
           </div>
         </header>
 
-        {/* Toast feedback */}
-        {toast && (
-          <div className="px-3.5 sm:px-6 pt-3.5">
-            <div
-              role="status"
-              className={`rounded-xl border px-4 py-3 text-xs font-medium flex items-center justify-between gap-3 ${
-                toast.kind === 'ok'
-                  ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-200'
-                  : 'border-rose-500/35 bg-rose-500/10 text-rose-200'
-              }`}
-            >
-              <span>{toast.text}</span>
-              <button
-                type="button"
-                onClick={() => setToast(null)}
-                className="text-current opacity-70 hover:opacity-100 cursor-pointer shrink-0"
+        {/* Scrollable Workspace Area (works on desktop wheel/trackpad and mobile touch) */}
+        <div
+          ref={scrollContainerRef}
+          data-testid="admin-scroll-container"
+          className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y"
+        >
+          {/* Toast feedback */}
+          {toast && (
+            <div className="px-3.5 sm:px-6 pt-3.5">
+              <div
+                role="status"
+                className={`rounded-xl border px-4 py-3 text-xs font-medium flex items-center justify-between gap-3 ${
+                  toast.kind === 'ok'
+                    ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-200'
+                    : 'border-rose-500/35 bg-rose-500/10 text-rose-200'
+                }`}
               >
-                Dismiss
-              </button>
+                <span>{toast.text}</span>
+                <button
+                  type="button"
+                  onClick={() => setToast(null)}
+                  className="text-current opacity-70 hover:opacity-100 cursor-pointer shrink-0"
+                >
+                  Dismiss
+                </button>
+              </div>
             </div>
-          </div>
-        )}
+          )}
 
-        {/* Workspace Viewport — bottom clearance for mobile bottom nav */}
-        <main className="flex-1 px-3.5 py-4 sm:p-6 pb-24 lg:pb-8 max-w-[1280px] w-full mx-auto space-y-5 sm:space-y-6">
+          {/* Workspace Viewport — bottom clearance for mobile bottom nav & open dropdowns */}
+          <main className="px-3.5 py-4 sm:p-6 pb-28 lg:pb-16 max-w-[1280px] w-full mx-auto space-y-5 sm:space-y-6">
           {/* Prompt to seed default station themes if Firestore has none or missing themes */}
           {!loadingCatalog && (themes.length === 0 || missingBuiltInThemeCount > 0) && (
             <div className="rounded-2xl border border-amber-500/30 bg-amber-500/[0.07] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
@@ -1729,7 +1740,8 @@ export function AdminPanel({
               </section>
             </div>
           )}
-        </main>
+          </main>
+        </div>
       </div>
 
       {/* Fixed Mobile Bottom Navigation Bar (< lg) */}

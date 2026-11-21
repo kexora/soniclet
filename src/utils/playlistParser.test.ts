@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  extractMultiplePlaylistIds,
   extractPlaylistId,
   extractVideoId,
   extractYtInitialDataTracks,
@@ -9,6 +10,7 @@ import {
   parseIsoDurationToSeconds,
   parseYouTubeRssFeed,
   resolveEffectiveLanguage,
+  splitBulkInputIntoPlaylistsAndVideos,
 } from './playlistParser';
 
 test('extractPlaylistId handles YT Music URL, YouTube watch URL, and raw ID', () => {
@@ -24,6 +26,35 @@ test('extractPlaylistId handles YT Music URL, YouTube watch URL, and raw ID', ()
   assert.equal(extractPlaylistId('not-a-valid-url'), null);
   assert.equal(extractPlaylistId('https://example.com/not-a-playlist'), null);
   assert.equal(extractPlaylistId(''), null);
+});
+
+test('extractMultiplePlaylistIds extracts and deduplicates multiple playlist URLs and raw IDs', () => {
+  const raw = `
+    https://youtube.com/playlist?list=PLY_r6rBjTL7E&si=Zl2kPjajr6bGTSk
+    https://music.youtube.com/playlist?list=PL4fGSI1pDJn5kI81J1fYWK5eZRl1zJ5nM, PL1234567890abcdef
+    https://youtube.com/playlist?list=PLY_r6rBjTL7E
+  `;
+  assert.deepEqual(extractMultiplePlaylistIds(raw), [
+    'PLY_r6rBjTL7E',
+    'PL4fGSI1pDJn5kI81J1fYWK5eZRl1zJ5nM',
+    'PL1234567890abcdef',
+  ]);
+});
+
+test('splitBulkInputIntoPlaylistsAndVideos separates playlist URLs from individual video lines', () => {
+  const mixed = [
+    'https://youtube.com/playlist?list=PLY_r6rBjTL7E&si=abc',
+    'https://youtu.be/BddP6PYo2gs',
+    'Kesariya | Arijit Singh | https://music.youtube.com/watch?v=sK7riqg2mr4',
+    'PL4fGSI1pDJn5kI81J1fYWK5eZRl1zJ5nM',
+  ].join('\n');
+
+  const split = splitBulkInputIntoPlaylistsAndVideos(mixed);
+  assert.deepEqual(split.playlistIds, ['PLY_r6rBjTL7E', 'PL4fGSI1pDJn5kI81J1fYWK5eZRl1zJ5nM']);
+  assert.equal(
+    split.remainingText,
+    'https://youtu.be/BddP6PYo2gs\nKesariya | Arijit Singh | https://music.youtube.com/watch?v=sK7riqg2mr4',
+  );
 });
 
 test('extractVideoId handles youtu.be, watch URL, and raw 11-char ID', () => {

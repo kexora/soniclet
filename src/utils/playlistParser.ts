@@ -153,6 +153,84 @@ export function extractPlaylistId(input: string): string | null {
 }
 
 /**
+ * Extracts all unique YouTube / YouTube Music playlist IDs from text containing
+ * one or multiple playlist URLs or raw playlist IDs (newline, space, or comma separated).
+ */
+export function extractMultiplePlaylistIds(input: string): string[] {
+  const seen = new Set<string>();
+  const results: string[] = [];
+  if (!input.trim()) return results;
+
+  const tokens = input
+    .split(/[\r\n,\s;]+/)
+    .map((tok) => tok.trim().replace(/^["'<(]+|["'>)]+$/g, ''))
+    .filter(Boolean);
+
+  for (const token of tokens) {
+    const id = extractPlaylistId(token);
+    if (id && !seen.has(id)) {
+      seen.add(id);
+      results.push(id);
+    }
+  }
+  return results;
+}
+
+/**
+ * Separates standalone playlist URLs / raw playlist IDs from individual video lines
+ * when users paste mixed content into the bulk links box.
+ */
+export function splitBulkInputIntoPlaylistsAndVideos(input: string): {
+  playlistIds: string[];
+  remainingText: string;
+} {
+  const playlistIds: string[] = [];
+  const seenPlaylists = new Set<string>();
+  const remainingLines: string[] = [];
+
+  for (const rawLine of input.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line) continue;
+
+    // Lines with pipe metadata (Title | Artist | URL) stay as video lines
+    if (line.includes('|')) {
+      remainingLines.push(line);
+      continue;
+    }
+
+    const tokens = line.split(/[\s,]+/).filter(Boolean);
+    const keptTokens: string[] = [];
+
+    for (const token of tokens) {
+      const cleaned = token.replace(/^["'<(]+|["'>)]+$/g, '');
+      const hasVideoId = Boolean(extractVideoId(cleaned));
+      const playlistId = extractPlaylistId(cleaned);
+      const isDedicatedPlaylistLink =
+        Boolean(playlistId) &&
+        (!hasVideoId || /\/playlist\b/i.test(cleaned));
+
+      if (isDedicatedPlaylistLink && playlistId) {
+        if (!seenPlaylists.has(playlistId)) {
+          seenPlaylists.add(playlistId);
+          playlistIds.push(playlistId);
+        }
+      } else {
+        keptTokens.push(token);
+      }
+    }
+
+    if (keptTokens.length > 0) {
+      remainingLines.push(keptTokens.join(' '));
+    }
+  }
+
+  return {
+    playlistIds,
+    remainingText: remainingLines.join('\n'),
+  };
+}
+
+/**
  * Extracts an 11-character YouTube video ID from a URL or raw ID.
  */
 export function extractVideoId(input: string): string | null {

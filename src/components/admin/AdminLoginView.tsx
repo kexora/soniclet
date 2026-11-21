@@ -24,7 +24,7 @@ export function AdminLoginView({
 }: AdminLoginViewProps) {
   return (
     <div
-      className="min-h-[100dvh] w-full bg-[#0c0a09] text-[#fffbf5] flex flex-col justify-between relative overflow-y-auto"
+      className="h-[100dvh] w-full bg-[#0c0a09] text-[#fffbf5] flex flex-col justify-between relative overflow-y-auto overscroll-y-contain touch-pan-y"
       data-testid="admin-login-page"
     >
       {/* Subtle atmospheric glow matching Soniclet studio */}
