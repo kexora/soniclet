@@ -71,28 +71,35 @@ const STATIC_PAGE_SEO: Record<
   {
     title: string;
     description: string;
+    keywords: string;
     breadcrumbName: string;
     schemaType: 'AboutPage' | 'ContactPage' | 'WebPage';
   }
 > = {
   about: {
-    title: 'About Soniclet by Kexora — Multi-Theme Indian Online Radio',
+    title: 'About Soniclet by Kexora — Free Indian Online Radio & Offline Music App',
     description:
-      'Learn about Soniclet by Kexora — free multi-theme Indian online radio featuring 90s Bollywood, Bhojpuri, Highway Bus Driver, Lo-Fi Focus, mood-reactive visuals & monsoon rain ambience.',
+      'Discover Soniclet by Kexora: free multi-theme Indian online radio for 90s Bollywood, Bhojpuri, Hindi classics & Lo-Fi with monsoon rain ambience, background playback, and the Soniclet offline Android player.',
+    keywords:
+      'About Soniclet, Soniclet by Kexora, free Indian online radio, Hindi online radio without login, 90s Bollywood radio online, Bhojpuri radio live, Lo-Fi Hindi radio, monsoon rain music player, background web radio India, Soniclet Android app, com.kexora.soniclet, Kexora',
     breadcrumbName: 'About',
     schemaType: 'AboutPage',
   },
   contact: {
-    title: 'Contact Us — Soniclet by Kexora (soniclet@kexora.in)',
+    title: 'Contact Us — Soniclet by Kexora Support (soniclet@kexora.in)',
     description:
-      'Contact Soniclet by Kexora at soniclet@kexora.in for new station theme requests, song suggestions, copyright inquiries, technical support, or brand partnerships.',
+      'Contact Soniclet by Kexora at soniclet@kexora.in for new Hindi or Bhojpuri radio station requests, song suggestions, web or Android app support, copyright takedown notices, and partnerships.',
+    keywords:
+      'Contact Soniclet, soniclet@kexora.in, Soniclet support, Kexora contact, Indian online radio support, request Hindi radio station, Soniclet copyright removal, Soniclet Android app help, kexora.in',
     breadcrumbName: 'Contact Us',
     schemaType: 'ContactPage',
   },
   'privacy-policy': {
-    title: 'Privacy Policy — Soniclet by Kexora',
+    title: 'Privacy Policy — Soniclet by Kexora (Web Radio & Android App)',
     description:
-      'Privacy Policy for Soniclet Android App (com.kexora.soniclet) and Soniclet Web Radio (soniclet.kexora.in) by Kexora — strict data minimization, offline local audio processing, permissions, and contact soniclet@kexora.in.',
+      'Read the Privacy Policy for Soniclet Android App (com.kexora.soniclet) and Soniclet Web Radio (soniclet.kexora.in) by Kexora — zero login, offline local audio processing, permissions, and data privacy.',
+    keywords:
+      'Soniclet privacy policy, com.kexora.soniclet privacy policy, Soniclet by Kexora privacy, offline Android music player privacy, Indian online radio no login, Kexora privacy, soniclet@kexora.in',
     breadcrumbName: 'Privacy Policy',
     schemaType: 'WebPage',
   },
@@ -117,14 +124,9 @@ export function syncDocumentSeo({
       : DEFAULT_PUBLIC_ORIGIN;
 
   if (isAdminRoute) {
-    document.title = 'Admin Console — Soniclet by Kexora';
+    document.title = 'Soniclet by Kexora';
     upsertMeta('name', 'robots', 'noindex, nofollow');
     upsertMeta('name', 'googlebot', 'noindex, nofollow');
-    upsertMeta(
-      'name',
-      'description',
-      'Protected administrator console for Soniclet by Kexora.',
-    );
     upsertDynamicJsonLd(null);
     return;
   }
@@ -135,6 +137,7 @@ export function syncDocumentSeo({
     upsertMeta('name', 'robots', 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1');
     upsertMeta('name', 'googlebot', 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1');
     upsertMeta('name', 'description', meta.description);
+    upsertMeta('name', 'keywords', meta.keywords);
     upsertCanonical(pageUrl);
 
     upsertMeta('property', 'og:type', 'website');
@@ -151,50 +154,104 @@ export function syncDocumentSeo({
     upsertMeta('name', 'twitter:image', ogImageUrl);
     upsertMeta('name', 'twitter:image:alt', meta.title);
 
-    upsertDynamicJsonLd({
-      '@context': 'https://schema.org',
-      '@graph': [
-        {
-          '@type': meta.schemaType,
-          name: meta.title,
-          description: meta.description,
-          url: pageUrl,
-          isPartOf: {
-            '@type': 'WebSite',
-            name: 'Soniclet by Kexora',
-            url: `${origin}/`,
-          },
-          publisher: {
-            '@type': 'Organization',
-            name: 'Kexora',
-            url: 'https://kexora.in',
-            email: 'soniclet@kexora.in',
-            contactPoint: {
+    const graphNodes: Record<string, unknown>[] = [
+      {
+        '@type': meta.schemaType,
+        name: meta.title,
+        description: meta.description,
+        url: pageUrl,
+        inLanguage: ['en-IN', 'hi-IN'],
+        isPartOf: {
+          '@type': 'WebSite',
+          name: 'Soniclet by Kexora',
+          url: `${origin}/`,
+        },
+        publisher: {
+          '@type': 'Organization',
+          name: 'Kexora',
+          url: 'https://kexora.in',
+          email: 'soniclet@kexora.in',
+          contactPoint: [
+            {
               '@type': 'ContactPoint',
               contactType: 'customer support',
               email: 'soniclet@kexora.in',
               availableLanguage: ['English', 'Hindi'],
             },
-          },
-        },
-        {
-          '@type': 'BreadcrumbList',
-          itemListElement: [
             {
-              '@type': 'ListItem',
-              position: 1,
-              name: 'Soniclet by Kexora',
-              item: `${origin}/`,
-            },
-            {
-              '@type': 'ListItem',
-              position: 2,
-              name: meta.breadcrumbName,
-              item: pageUrl,
+              '@type': 'ContactPoint',
+              contactType: 'copyright & legal inquiries',
+              email: 'soniclet@kexora.in',
+              availableLanguage: ['English', 'Hindi'],
             },
           ],
         },
-      ],
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          {
+            '@type': 'ListItem',
+            position: 1,
+            name: 'Soniclet by Kexora',
+            item: `${origin}/`,
+          },
+          {
+            '@type': 'ListItem',
+            position: 2,
+            name: meta.breadcrumbName,
+            item: pageUrl,
+          },
+        ],
+      },
+    ];
+
+    if (staticPage === 'about') {
+      graphNodes.push(
+        {
+          '@type': 'SoftwareApplication',
+          name: 'Soniclet Offline Music Player',
+          applicationCategory: 'MusicApplication',
+          operatingSystem: 'Android',
+          identifier: 'com.kexora.soniclet',
+          author: { '@type': 'Organization', name: 'Kexora', url: 'https://kexora.in' },
+          offers: { '@type': 'Offer', price: '0', priceCurrency: 'INR' },
+        },
+        {
+          '@type': 'FAQPage',
+          mainEntity: [
+            {
+              '@type': 'Question',
+              name: 'Is Soniclet by Kexora free to listen without creating an account?',
+              acceptedAnswer: {
+                '@type': 'Answer',
+                text: 'Yes. Soniclet Web Radio is 100% free with zero signup walls, subscriptions, or personal data forms.',
+              },
+            },
+            {
+              '@type': 'Question',
+              name: 'Does the radio keep playing when I explore About, Contact, or Privacy pages?',
+              acceptedAnswer: {
+                '@type': 'Answer',
+                text: 'Yes. Soniclet runs a persistent background audio engine so live radio keeps playing smoothly while you browse any page on the website.',
+              },
+            },
+            {
+              '@type': 'Question',
+              name: 'What genres and languages are available on Soniclet online radio?',
+              acceptedAnswer: {
+                '@type': 'Answer',
+                text: 'Soniclet streams 90s Bollywood romance, retro dance hits, Bhojpuri stage bangers, highway roadtrip songs, golden-era classics, morning chai hits, and late-night Lo-Fi beats in Hindi, Bhojpuri, Punjabi, and indie languages.',
+              },
+            },
+          ],
+        },
+      );
+    }
+
+    upsertDynamicJsonLd({
+      '@context': 'https://schema.org',
+      '@graph': graphNodes,
     });
     return;
   }
@@ -228,6 +285,11 @@ export function syncDocumentSeo({
   upsertMeta('name', 'robots', 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1');
   upsertMeta('name', 'googlebot', 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1');
   upsertMeta('name', 'description', description);
+  upsertMeta(
+    'name',
+    'keywords',
+    `${theme.name}, ${theme.name} radio, Soniclet, Soniclet by Kexora, free Indian online radio, Hindi radio online, Bhojpuri radio, 90s Bollywood radio, Lo-Fi radio India, rain ambience music player`,
+  );
   upsertCanonical(pageUrl);
 
   upsertMeta('property', 'og:type', 'music.radio_station');

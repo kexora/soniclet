@@ -10,6 +10,7 @@ const STATION_PAGES: Array<{
   slug: string;
   title: string;
   description: string;
+  keywords?: string;
 }> = [
   {
     slug: 'deluxe-salon',
@@ -61,21 +62,27 @@ const STATION_PAGES: Array<{
   },
   {
     slug: 'about',
-    title: 'About Soniclet by Kexora — Multi-Theme Indian Online Radio',
+    title: 'About Soniclet by Kexora — Free Indian Online Radio & Offline Music App',
     description:
-      'Learn about Soniclet by Kexora — free multi-theme Indian online radio featuring 90s Bollywood, Bhojpuri, Highway Bus Driver, Lo-Fi Focus, mood-reactive visuals & monsoon rain ambience.',
+      'Discover Soniclet by Kexora: free multi-theme Indian online radio for 90s Bollywood, Bhojpuri, Hindi classics & Lo-Fi with monsoon rain ambience, background playback, and the Soniclet offline Android player.',
+    keywords:
+      'About Soniclet, Soniclet by Kexora, free Indian online radio, Hindi online radio without login, 90s Bollywood radio online, Bhojpuri radio live, Lo-Fi Hindi radio, monsoon rain music player, Soniclet Android app, com.kexora.soniclet, Kexora',
   },
   {
     slug: 'contact',
-    title: 'Contact Us — Soniclet by Kexora (soniclet@kexora.in)',
+    title: 'Contact Us — Soniclet by Kexora Support (soniclet@kexora.in)',
     description:
-      'Contact Soniclet by Kexora at soniclet@kexora.in for new station theme requests, song suggestions, copyright inquiries, technical support, or brand partnerships.',
+      'Contact Soniclet by Kexora at soniclet@kexora.in for new Hindi or Bhojpuri radio station requests, song suggestions, web or Android app support, copyright takedown notices, and partnerships.',
+    keywords:
+      'Contact Soniclet, soniclet@kexora.in, Soniclet support, Kexora contact, Indian online radio support, request Hindi radio station, Soniclet copyright removal, Soniclet Android app help, kexora.in',
   },
   {
     slug: 'privacy-policy',
-    title: 'Privacy Policy — Soniclet by Kexora',
+    title: 'Privacy Policy — Soniclet by Kexora (Web Radio & Android App)',
     description:
-      'Privacy Policy for Soniclet Android App (com.kexora.soniclet) and Soniclet Web Radio (soniclet.kexora.in) by Kexora — strict data minimization, offline local audio processing, permissions, and contact soniclet@kexora.in.',
+      'Read the Privacy Policy for Soniclet Android App (com.kexora.soniclet) and Soniclet Web Radio (soniclet.kexora.in) by Kexora — zero login, offline local audio processing, permissions, and data privacy.',
+    keywords:
+      'Soniclet privacy policy, com.kexora.soniclet privacy policy, Soniclet by Kexora privacy, offline Android music player privacy, Indian online radio no login, Kexora privacy, soniclet@kexora.in',
   },
 ];
 
@@ -155,7 +162,7 @@ export default defineConfig(() => {
             const pageUrl = `${PUBLIC_SITE_ORIGIN}/${page.slug}`;
             const safeTitle = escapeHtmlAttr(page.title);
             const safeDesc = escapeHtmlAttr(page.description);
-            const localizedHtml = indexHtml
+            let localizedHtml = indexHtml
               .replace(/<title>[\s\S]*?<\/title>/, `<title>${safeTitle}</title>`)
               .replace(
                 /<meta\s+name="description"[\s\S]*?\/>/,
@@ -185,6 +192,13 @@ export default defineConfig(() => {
                 /<meta\s+name="twitter:description"[\s\S]*?\/>/,
                 `<meta name="twitter:description" content="${safeDesc}" />`,
               );
+            if (page.keywords) {
+              const safeKeywords = escapeHtmlAttr(page.keywords);
+              localizedHtml = localizedHtml.replace(
+                /<meta\s+name="keywords"[\s\S]*?\/>/,
+                `<meta name="keywords" content="${safeKeywords}" />`,
+              );
+            }
             fs.writeFileSync(path.join(pageDir, 'index.html'), localizedHtml);
           }
 

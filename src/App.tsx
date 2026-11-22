@@ -501,8 +501,8 @@ export default function App() {
     [isAdminRoute, catalogThemes],
   );
   const presence = useThemePresence(activeTheme.id, {
-    isPlaying: isPlaying && !isAdminRoute && !activeStaticPage,
-    trackSelf: !isAdminRoute && !activeStaticPage,
+    isPlaying: isPlaying && !isAdminRoute,
+    trackSelf: !isAdminRoute,
     adminThemeIds,
   });
   const listenersAboard = presence.activeCount;
@@ -608,7 +608,7 @@ export default function App() {
   );
 
   const navigateToStaticPage = useCallback((page: StaticPageId) => {
-    setIsPlaying(false);
+    // Keep background radio playing uninterrupted while exploring About, Contact, or Privacy Policy
     setIsAdminRoute(false);
     setActiveStaticPage(page);
     if (typeof window !== 'undefined') {
@@ -632,6 +632,11 @@ export default function App() {
         setCurrentSec(0);
         setDurationSec(0);
         persistSessionForTheme(nextId, saved.language, saved.mood);
+        const targetTracks = catalogThemeMap[nextId]?.seedTracks ?? [];
+        if (targetTracks.length > 0) {
+          setIsPlaying(true);
+          playerEngineRef.current?.playNow();
+        }
       }
       navigateToThemeUrl(nextId, false);
     },
@@ -676,7 +681,7 @@ export default function App() {
       }
       const nextStatic = parseStaticPageFromLocation(window.location.pathname);
       if (nextStatic) {
-        setIsPlaying(false);
+        // Keep background radio playing smoothly during browser Back/Forward across info pages
         setIsAdminRoute(false);
         setActiveStaticPage(nextStatic);
         return;
@@ -1048,19 +1053,9 @@ export default function App() {
     );
   }
 
-  if (activeStaticPage) {
-    return (
-      <InfoPageView
-        page={activeStaticPage}
-        themes={catalogThemes}
-        onNavigateStatic={navigateToStaticPage}
-        onBackToRadio={closeStaticPage}
-      />
-    );
-  }
-
   return (
     <>
+      {/* Persistent Audio Engine stays mounted across Live Radio, About, Contact & Privacy Policy */}
       <YouTubePlayerEngine
         ref={playerEngineRef}
         track={currentTrack}
@@ -1076,6 +1071,19 @@ export default function App() {
         onPlayingStateSync={setIsPlaying}
       />
 
+      {activeStaticPage ? (
+        <InfoPageView
+          page={activeStaticPage}
+          themes={catalogThemes}
+          activeTheme={effectiveTheme}
+          currentTrack={currentTrack}
+          isPlaying={isPlaying}
+          onTogglePlay={handleTogglePlay}
+          onNextTrack={() => advanceTrack(false)}
+          onNavigateStatic={navigateToStaticPage}
+          onBackToRadio={closeStaticPage}
+        />
+      ) : (
       <div
         className="h-[100dvh] max-h-[100dvh] overflow-hidden flex flex-col relative transition-colors duration-700 ease-out"
         style={{
@@ -1305,6 +1313,7 @@ export default function App() {
           </footer>
         </div>
       </div>
+      )}
     </>
   );
 }
