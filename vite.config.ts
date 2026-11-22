@@ -75,7 +75,7 @@ const STATION_PAGES: Array<{
     slug: 'privacy-policy',
     title: 'Privacy Policy — Soniclet by Kexora',
     description:
-      'Read the Privacy Policy for Soniclet by Kexora. Learn how we protect listener privacy with zero-login radio playback, local preferences, YouTube embeds, and contact soniclet@kexora.in.',
+      'Privacy Policy for Soniclet Android App (com.kexora.soniclet) and Soniclet Web Radio (soniclet.kexora.in) by Kexora — strict data minimization, offline local audio processing, permissions, and contact soniclet@kexora.in.',
   },
 ];
 
