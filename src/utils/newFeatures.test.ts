@@ -4,6 +4,7 @@ import { getCopyrightYearRange } from '../pages/info/InfoPages';
 import { parseStaticPageFromLocation, parseThemeIdFromLocation, THEMES } from '../pages/routes';
 import type { MoodTag, TrackItem } from '../types/radio';
 import { getMoodAdjustedPalette, getMoodOverlayTint } from './moodPalette';
+import { evaluateNetworkSnapshot } from './networkMonitor';
 import { searchSvgArtworks, SVG_ARTWORK_CATALOG } from './svgArtworkLibrary';
 import { searchSvgIcons, SVG_ICON_CATALOG } from './svgIconLibrary';
 import { getAvailableMoodsForTracks } from './themeEngine';
@@ -95,4 +96,17 @@ test('Copyright year range starts at 2025 and auto-updates with current year', (
   if (currentYear > 2025) {
     assert.equal(range, `2025–${currentYear}`);
   }
+});
+
+test('evaluateNetworkSnapshot accurately classifies offline, slow, and online states', () => {
+  assert.equal(evaluateNetworkSnapshot({ onLine: false }).kind, 'offline');
+  assert.equal(evaluateNetworkSnapshot({ onLine: true, effectiveType: '2g' }).kind, 'slow');
+  assert.equal(evaluateNetworkSnapshot({ onLine: true, effectiveType: 'slow-2g' }).kind, 'slow');
+  assert.equal(evaluateNetworkSnapshot({ onLine: true, downlinkMbps: 0.4 }).kind, 'slow');
+  assert.equal(evaluateNetworkSnapshot({ onLine: true, rttMs: 900 }).kind, 'slow');
+  assert.equal(evaluateNetworkSnapshot({ onLine: true, sustainedBuffering: true }).kind, 'slow');
+  assert.equal(
+    evaluateNetworkSnapshot({ onLine: true, effectiveType: '4g', downlinkMbps: 12, rttMs: 45 }).kind,
+    'online',
+  );
 });

@@ -1,0 +1,24 @@
+{
+  "name": "Soniclet by Kexora",
+  "short_name": "Soniclet",
+  "description": "Free multi-theme Indian online radio by Kexora featuring 90s Bollywood, Bhojpuri, Lo-Fi, and monsoon rain ambience.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0F0B0A",
+  "theme_color": "#0F0B0A",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "https://play-lh.googleusercontent.com/ONyj0V4Megr9bcBblYCgoWMK_abMzGFWS4Ezh5e01sFT82GLoTSVePYT8eNCtsg5z5WYmGz3tcc44E5EyIJvwrI=w480-h960-rw",
+      "sizes": "192x192",
+      "type": "image/webp",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "https://play-lh.googleusercontent.com/ONyj0V4Megr9bcBblYCgoWMK_abMzGFWS4Ezh5e01sFT82GLoTSVePYT8eNCtsg5z5WYmGz3tcc44E5EyIJvwrI=w480-h960-rw",
+      "sizes": "512x512",
+      "type": "image/webp",
+      "purpose": "any maskable"
+    }
+  ]
+}

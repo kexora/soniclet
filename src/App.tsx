@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { AdminRouteContainer } from './components/admin/AdminRouteContainer';
+import { NetworkStatusToast } from './components/NetworkStatusToast';
 import { PlayerDock } from './components/PlayerDock';
 import { RainAtmosphere } from './components/RainAtmosphere';
 import { ThemeArtwork } from './components/ThemeArtwork';
@@ -55,6 +56,14 @@ import {
 } from './utils/pagePlaylists';
 import { getAvailableLanguages } from './utils/playlistParser';
 import {
+  evaluateNetworkSnapshot,
+  subscribeToNetworkMonitor,
+  type NetworkConnectionSnapshot,
+  type NetworkHealthKind,
+} from './utils/networkMonitor';
+import {
+  LEGACY_ACTIVE_THEME_KEY,
+  USER_SESSION_STORAGE_KEY,
   getStoredThemeFilter,
   loadUserStationSession,
   saveUserStationSession,
@@ -112,18 +121,40 @@ function loadInitialPageConfigs(): Partial<Record<ThemeId, ThemePagePlaylistConf
   return {};
 }
 
-function resolveInitialBootState(): {
+export interface InitialBootState {
   isAdmin: boolean;
   staticPage: StaticPageId | null;
   themeId: ThemeId;
   hasExplicitRoute: boolean;
+  hasStoredPreference: boolean;
+  isCustomTheme: boolean;
   pendingRoutePath: string | null;
   pendingRouteSearch: string;
   session: UserStationSession;
   language: string | 'all';
   mood: MoodTag | 'all';
-} {
+  preferences: UserPreferences;
+  uiLocale: UiLocale;
+}
+
+function hasStoredThemeInLocalStorage(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return Boolean(
+      window.localStorage.getItem(USER_SESSION_STORAGE_KEY) ||
+        window.localStorage.getItem(LEGACY_ACTIVE_THEME_KEY),
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function resolveInitialBootState(): InitialBootState {
   const session = loadUserStationSession();
+  const hasStoredPreference = hasStoredThemeInLocalStorage();
+  const preferences = loadStoredPreferences();
+  const uiLocale = loadUiLocale();
+
   if (typeof window === 'undefined') {
     const filter = getStoredThemeFilter(session, session.lastThemeId);
     return {
@@ -131,11 +162,15 @@ function resolveInitialBootState(): {
       staticPage: null,
       themeId: session.lastThemeId,
       hasExplicitRoute: false,
-      pendingRoutePath: null as string | null,
+      hasStoredPreference: false,
+      isCustomTheme: !THEME_MAP[session.lastThemeId],
+      pendingRoutePath: null,
       pendingRouteSearch: '',
       session,
       language: filter.language,
       mood: filter.mood,
+      preferences,
+      uiLocale,
     };
   }
 
@@ -146,11 +181,15 @@ function resolveInitialBootState(): {
       staticPage: null,
       themeId: session.lastThemeId,
       hasExplicitRoute: false,
-      pendingRoutePath: null as string | null,
+      hasStoredPreference,
+      isCustomTheme: !THEME_MAP[session.lastThemeId],
+      pendingRoutePath: null,
       pendingRouteSearch: '',
       session,
       language: savedFilter.language,
       mood: savedFilter.mood,
+      preferences,
+      uiLocale,
     };
   }
 
@@ -162,11 +201,15 @@ function resolveInitialBootState(): {
       staticPage,
       themeId: session.lastThemeId,
       hasExplicitRoute: true,
-      pendingRoutePath: null as string | null,
+      hasStoredPreference,
+      isCustomTheme: !THEME_MAP[session.lastThemeId],
+      pendingRoutePath: null,
       pendingRouteSearch: '',
       session,
       language: savedFilter.language,
       mood: savedFilter.mood,
+      preferences,
+      uiLocale,
     };
   }
 
@@ -177,6 +220,7 @@ function resolveInitialBootState(): {
     !routeThemeId && rawPathname.replace(/^\/+|\/+$/g, '').length > 0;
   const hasExplicitRoute = Boolean(routeThemeId || hasUnresolvedCustomPath);
   const initialThemeId = routeThemeId ?? session.lastThemeId;
+  const isCustomTheme = !THEME_MAP[initialThemeId] || hasUnresolvedCustomPath;
 
   if (!hasUnresolvedCustomPath) {
     const canonicalPath = getThemeRoutePath(initialThemeId);
@@ -197,16 +241,42 @@ function resolveInitialBootState(): {
     staticPage: null,
     themeId: initialThemeId,
     hasExplicitRoute,
+    hasStoredPreference,
+    isCustomTheme,
     pendingRoutePath: hasUnresolvedCustomPath ? rawPathname : null,
     pendingRouteSearch: hasUnresolvedCustomPath ? rawSearch : '',
     session: nextSession,
     language: savedFilter.language,
     mood: savedFilter.mood,
+    preferences,
+    uiLocale,
   };
 }
 
 export default function App() {
-  const [bootState] = useState(resolveInitialBootState);
+  // Wait for localStorage theme & session preferences to be fully read before rendering
+  // the initial view (useLayoutEffect runs synchronously before first paint — zero flicker).
+  const [bootState, setBootState] = useState<InitialBootState | null>(null);
+
+  useLayoutEffect(() => {
+    setBootState(resolveInitialBootState());
+  }, []);
+
+  if (!bootState) {
+    return (
+      <div
+        data-testid="boot-loading-gate"
+        className="h-[100dvh] w-full overflow-hidden"
+        style={{ backgroundColor: '#0F0B0A' }}
+        aria-busy="true"
+      />
+    );
+  }
+
+  return <SonicletRadioApp bootState={bootState} />;
+}
+
+function SonicletRadioApp({ bootState }: { bootState: InitialBootState }) {
   const [isAdminRoute, setIsAdminRoute] = useState<boolean>(bootState.isAdmin);
   const [activeStaticPage, setActiveStaticPage] = useState<StaticPageId | null>(
     bootState.staticPage,
@@ -215,7 +285,7 @@ export default function App() {
   const [userSession, setUserSession] = useState<UserStationSession>(bootState.session);
   const [selectedLanguage, setSelectedLanguage] = useState<string | 'all'>(bootState.language);
   const [selectedMood, setSelectedMood] = useState<MoodTag | 'all'>(bootState.mood);
-  const [uiLocale, setUiLocale] = useState<UiLocale>(loadUiLocale);
+  const [uiLocale, setUiLocale] = useState<UiLocale>(bootState.uiLocale);
 
   // Ultra-low-read Firebase catalog (0 reads from 30-min browser cache, 1 read via publicCatalog/snapshot)
   const initialCachedCatalog = useMemo(() => readLocalCatalogCache(false), []);
@@ -231,12 +301,15 @@ export default function App() {
   const [firestoreSongsLoaded, setFirestoreSongsLoaded] = useState<boolean>(() =>
     Boolean(initialCachedCatalog),
   );
+  const [customThemeWaitExpired, setCustomThemeWaitExpired] = useState<boolean>(
+    () => !bootState.isCustomTheme,
+  );
   const pendingCustomRouteResolvedRef = useRef(!bootState.pendingRoutePath);
   const autoPickedAvailableThemeRef = useRef(false);
   const autoStartTriggeredRef = useRef(false);
   const playerEngineRef = useRef<YouTubePlayerHandle | null>(null);
 
-  const [preferences, setPreferences] = useState<UserPreferences>(loadStoredPreferences);
+  const [preferences, setPreferences] = useState<UserPreferences>(bootState.preferences);
   const [pagePlaylistConfigs, setPagePlaylistConfigs] = useState<
     Partial<Record<ThemeId, ThemePagePlaylistConfig>>
   >(loadInitialPageConfigs);
@@ -247,16 +320,96 @@ export default function App() {
   const [shuffleEpoch, setShuffleEpoch] = useState(0);
   const avoidFirstTrackIdRef = useRef<string | undefined>(undefined);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [isPlayerBuffering, setIsPlayerBuffering] = useState(false);
   const [currentSec, setCurrentSec] = useState(0);
   const [durationSec, setDurationSec] = useState(0);
   const [volume, setVolume] = useState(82);
   const [seekTargetSec, setSeekTargetSec] = useState<number | null>(null);
   const [, setYtReady] = useState(false);
 
+  // Network health monitor (offline / slow connection toast & blur overlay)
+  const [networkSnapshot, setNetworkSnapshot] = useState<NetworkConnectionSnapshot>(() =>
+    evaluateNetworkSnapshot(),
+  );
+  const [sustainedSlowBuffering, setSustainedSlowBuffering] = useState(false);
+  const [networkDismissed, setNetworkDismissed] = useState(false);
+  const [showRecoveredToast, setShowRecoveredToast] = useState(false);
+  const prevNetworkKindRef = useRef<NetworkHealthKind>(networkSnapshot.kind);
+  const recoveredTimerRef = useRef<number | null>(null);
+
   const [autoSwitchBanner, setAutoSwitchBanner] = useState<string | null>(null);
   const bannerTimerRef = useRef<number | null>(null);
   const [sfxPulse, setSfxPulse] = useState(false);
   const [rainEnabled, setRainEnabled] = useState(false);
+
+  // Safety timeout so custom Firestore theme boot hydration never stalls offline
+  useEffect(() => {
+    if (customThemeWaitExpired || firestoreThemesLoaded) return;
+    const timer = window.setTimeout(() => {
+      setCustomThemeWaitExpired(true);
+    }, 1200);
+    return () => window.clearTimeout(timer);
+  }, [customThemeWaitExpired, firestoreThemesLoaded]);
+
+  // Subscribe to browser online/offline and Network Information API changes
+  useEffect(() => {
+    return subscribeToNetworkMonitor((snapshot) => {
+      setNetworkSnapshot(snapshot);
+    });
+  }, []);
+
+  // Detect slow network when player stays buffering continuously for > 6.5 seconds
+  useEffect(() => {
+    if (!isPlayerBuffering || !isPlaying || networkSnapshot.kind === 'offline') {
+      setSustainedSlowBuffering(false);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setSustainedSlowBuffering(true);
+    }, 6500);
+    return () => window.clearTimeout(timer);
+  }, [isPlayerBuffering, isPlaying, networkSnapshot.kind]);
+
+  const effectiveNetworkStatus: NetworkHealthKind =
+    networkSnapshot.kind === 'offline'
+      ? 'offline'
+      : networkSnapshot.kind === 'slow' || sustainedSlowBuffering
+        ? 'slow'
+        : 'online';
+
+  useEffect(() => {
+    const prev = prevNetworkKindRef.current;
+    if (prev === effectiveNetworkStatus) return;
+    prevNetworkKindRef.current = effectiveNetworkStatus;
+
+    if (recoveredTimerRef.current !== null) {
+      window.clearTimeout(recoveredTimerRef.current);
+      recoveredTimerRef.current = null;
+    }
+
+    if (effectiveNetworkStatus === 'offline' || effectiveNetworkStatus === 'slow') {
+      setNetworkDismissed(false);
+      setShowRecoveredToast(false);
+    } else if (prev === 'offline' || prev === 'slow') {
+      setNetworkDismissed(false);
+      setShowRecoveredToast(true);
+      if (prev === 'offline' && isPlaying) {
+        playerEngineRef.current?.playNow();
+      }
+      recoveredTimerRef.current = window.setTimeout(() => {
+        setShowRecoveredToast(false);
+        recoveredTimerRef.current = null;
+      }, 3200);
+    }
+  }, [effectiveNetworkStatus, isPlaying]);
+
+  useEffect(() => {
+    return () => {
+      if (recoveredTimerRef.current !== null) {
+        window.clearTimeout(recoveredTimerRef.current);
+      }
+    };
+  }, []);
 
   const showStatusBanner = useCallback((message: string | null) => {
     if (bannerTimerRef.current !== null) {
@@ -1043,6 +1196,37 @@ export default function App() {
       ? getLocalizedThemeCopy(activeTheme, uiLocale).playlistSourceDefault
       : resolvedPlaylist.activeLabel;
 
+  const handleRetryNetwork = useCallback(() => {
+    const fresh = evaluateNetworkSnapshot();
+    setNetworkSnapshot(fresh);
+    setSustainedSlowBuffering(false);
+    if (fresh.kind !== 'offline') {
+      void refreshPublicCatalog(true);
+      if (isPlaying) {
+        playerEngineRef.current?.playNow();
+      }
+    }
+  }, [refreshPublicCatalog, isPlaying]);
+
+  const awaitingCustomThemeCatalog =
+    !isAdminRoute &&
+    !activeStaticPage &&
+    bootState.isCustomTheme &&
+    !catalogThemeMap[activeThemeId] &&
+    !firestoreThemesLoaded &&
+    !customThemeWaitExpired;
+
+  if (awaitingCustomThemeCatalog) {
+    return (
+      <div
+        data-testid="boot-loading-gate"
+        className="h-[100dvh] w-full overflow-hidden"
+        style={{ backgroundColor: '#0F0B0A' }}
+        aria-busy="true"
+      />
+    );
+  }
+
   if (isAdminRoute) {
     return (
       <AdminRouteContainer
@@ -1060,6 +1244,8 @@ export default function App() {
         ref={playerEngineRef}
         track={currentTrack}
         themeName={activeTheme.name}
+        accentColor={palette.accent}
+        bufferingLabel={getUiStrings(uiLocale).bufferingLabel}
         isPlaying={isPlaying}
         volume={volume}
         seekTargetSec={seekTargetSec}
@@ -1069,6 +1255,18 @@ export default function App() {
         onPrevTrack={handlePrev}
         onPlaybackReadyChange={setYtReady}
         onPlayingStateSync={setIsPlaying}
+        onBufferingChange={setIsPlayerBuffering}
+      />
+
+      {/* Network Status Toast & Offline Blur Overlay */}
+      <NetworkStatusToast
+        status={effectiveNetworkStatus}
+        showRecoveredToast={showRecoveredToast}
+        dismissed={networkDismissed}
+        accentColor={palette.accent}
+        uiLocale={uiLocale}
+        onRetry={handleRetryNetwork}
+        onDismiss={() => setNetworkDismissed(true)}
       />
 
       {activeStaticPage ? (

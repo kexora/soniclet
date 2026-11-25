@@ -1,4 +1,5 @@
-import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import type { TrackItem } from '../types/radio';
 
 declare global {
@@ -58,6 +59,8 @@ export interface YouTubePlayerHandle {
 interface YouTubePlayerEngineProps {
   track: TrackItem | undefined;
   themeName: string;
+  accentColor?: string;
+  bufferingLabel?: string;
   isPlaying: boolean;
   volume: number; // 0..100
   seekTargetSec: number | null;
@@ -67,6 +70,7 @@ interface YouTubePlayerEngineProps {
   onPrevTrack: () => void;
   onPlaybackReadyChange: (ready: boolean) => void;
   onPlayingStateSync: (playing: boolean) => void;
+  onBufferingChange?: (buffering: boolean) => void;
 }
 
 let ytApiPromise: Promise<void> | null = null;
@@ -184,6 +188,8 @@ export const YouTubePlayerEngine = forwardRef<YouTubePlayerHandle, YouTubePlayer
     {
       track,
       themeName,
+      accentColor = '#F59E0B',
+      bufferingLabel = 'Buffering audio…',
       isPlaying,
       volume,
       seekTargetSec,
@@ -193,6 +199,7 @@ export const YouTubePlayerEngine = forwardRef<YouTubePlayerHandle, YouTubePlayer
       onPrevTrack,
       onPlaybackReadyChange,
       onPlayingStateSync,
+      onBufferingChange,
     },
     ref,
   ) {
@@ -206,6 +213,8 @@ export const YouTubePlayerEngine = forwardRef<YouTubePlayerHandle, YouTubePlayer
     const pendingAutoplayUnlockRef = useRef(false);
     const bgRecoveryAttemptsRef = useRef(0);
     const consecutiveErrorsRef = useRef(0);
+    const [isBuffering, setIsBuffering] = useState(false);
+    const isBufferingRef = useRef(false);
 
     const trackRef = useRef(track);
     trackRef.current = track;
@@ -221,6 +230,15 @@ export const YouTubePlayerEngine = forwardRef<YouTubePlayerHandle, YouTubePlayer
     onProgressRef.current = onProgress;
     const onPlayingSyncRef = useRef(onPlayingStateSync);
     onPlayingSyncRef.current = onPlayingStateSync;
+    const onBufferingChangeRef = useRef(onBufferingChange);
+    onBufferingChangeRef.current = onBufferingChange;
+
+    const updateBuffering = (next: boolean) => {
+      if (isBufferingRef.current === next) return;
+      isBufferingRef.current = next;
+      setIsBuffering(next);
+      onBufferingChangeRef.current?.(next);
+    };
 
     const hasDirectAudio = Boolean(track?.directAudioUrl);
     const activeVideoId = track?.videoId ?? '';
@@ -288,8 +306,14 @@ export const YouTubePlayerEngine = forwardRef<YouTubePlayerHandle, YouTubePlayer
       try {
         if (vid && loadedVideoIdRef.current !== vid) {
           loadedVideoIdRef.current = vid;
+          updateBuffering(true);
           playerRef.current.loadVideoById(vid);
         } else {
+          const state = playerRef.current.getPlayerState?.();
+          const PLAYING = window.YT?.PlayerState?.PLAYING ?? 1;
+          if (state !== PLAYING) {
+            updateBuffering(true);
+          }
           playerRef.current.playVideo();
         }
       } catch {
@@ -300,6 +324,7 @@ export const YouTubePlayerEngine = forwardRef<YouTubePlayerHandle, YouTubePlayer
     const pausePlaybackSynchronously = () => {
       userPausedRef.current = true;
       pendingAutoplayUnlockRef.current = false;
+      updateBuffering(false);
       stopKeepAliveAudio();
 
       if (trackRef.current?.directAudioUrl && directAudioRef.current) {
@@ -382,6 +407,7 @@ export const YouTubePlayerEngine = forwardRef<YouTubePlayerHandle, YouTubePlayer
                 if (latestVid && latestVid !== bootVideoId) {
                   loadedVideoIdRef.current = latestVid;
                   if (isPlayingRef.current) {
+                    updateBuffering(true);
                     e.target.loadVideoById(latestVid);
                     applyVolumeAndUnmute(e.target, volumeRef.current);
                     startKeepAliveAudio();
@@ -389,6 +415,7 @@ export const YouTubePlayerEngine = forwardRef<YouTubePlayerHandle, YouTubePlayer
                     e.target.cueVideoById(latestVid);
                   }
                 } else if (isPlayingRef.current) {
+                  updateBuffering(true);
                   e.target.playVideo();
                   applyVolumeAndUnmute(e.target, volumeRef.current);
                   startKeepAliveAudio();
@@ -405,6 +432,7 @@ export const YouTubePlayerEngine = forwardRef<YouTubePlayerHandle, YouTubePlayer
                     const BUFFERING = window.YT?.PlayerState?.BUFFERING ?? 3;
                     if (state !== PLAYING && state !== BUFFERING) {
                       pendingAutoplayUnlockRef.current = true;
+                      updateBuffering(false);
                       onPlayingSyncRef.current(false);
                     }
                   }, 1400);
@@ -414,18 +442,25 @@ export const YouTubePlayerEngine = forwardRef<YouTubePlayerHandle, YouTubePlayer
                 if (cancelled) return;
                 const PLAYING = window.YT?.PlayerState?.PLAYING ?? 1;
                 const PAUSED = window.YT?.PlayerState?.PAUSED ?? 2;
+                const BUFFERING = window.YT?.PlayerState?.BUFFERING ?? 3;
                 const ENDED = window.YT?.PlayerState?.ENDED ?? 0;
 
-                if (e.data === PLAYING) {
+                if (e.data === BUFFERING) {
+                  if (isPlayingRef.current && !userPausedRef.current) {
+                    updateBuffering(true);
+                  }
+                } else if (e.data === PLAYING) {
                   consecutiveErrorsRef.current = 0;
                   pendingAutoplayUnlockRef.current = false;
                   bgRecoveryAttemptsRef.current = 0;
+                  updateBuffering(false);
                   applyVolumeAndUnmute(e.target, volumeRef.current);
                   startKeepAliveAudio();
                   if (!isPlayingRef.current && !userPausedRef.current) {
                     onPlayingSyncRef.current(true);
                   }
                 } else if (e.data === PAUSED) {
+                  updateBuffering(false);
                   // If browser/YouTube auto-paused when tab went to background, recover playback!
                   if (
                     document.hidden &&
@@ -448,10 +483,12 @@ export const YouTubePlayerEngine = forwardRef<YouTubePlayerHandle, YouTubePlayer
                   }
                 } else if (e.data === ENDED) {
                   consecutiveErrorsRef.current = 0;
+                  updateBuffering(false);
                   onEndedRef.current();
                 }
               },
               onError: () => {
+                updateBuffering(false);
                 if (cancelled || !isPlayingRef.current) return;
                 consecutiveErrorsRef.current += 1;
                 // Guard against infinite skip loops if offline or all videos are embed-blocked
@@ -584,10 +621,12 @@ export const YouTubePlayerEngine = forwardRef<YouTubePlayerHandle, YouTubePlayer
       loadedVideoIdRef.current = activeVideoId;
       try {
         if (isPlaying) {
+          updateBuffering(true);
           applyVolumeAndUnmute(playerRef.current, volumeRef.current);
           playerRef.current.loadVideoById(activeVideoId);
           startKeepAliveAudio();
         } else {
+          updateBuffering(false);
           playerRef.current.cueVideoById(activeVideoId);
         }
       } catch {
@@ -598,6 +637,9 @@ export const YouTubePlayerEngine = forwardRef<YouTubePlayerHandle, YouTubePlayer
     // Sync play/pause for YouTube or direct audio
     useEffect(() => {
       userPausedRef.current = !isPlaying;
+      if (!isPlaying) {
+        updateBuffering(false);
+      }
 
       if (hasDirectAudio) {
         const audio = directAudioRef.current;
@@ -617,6 +659,11 @@ export const YouTubePlayerEngine = forwardRef<YouTubePlayerHandle, YouTubePlayer
       if (!ytReadyRef.current || !playerRef.current) return;
       try {
         if (isPlaying) {
+          const state = playerRef.current.getPlayerState?.();
+          const PLAYING = window.YT?.PlayerState?.PLAYING ?? 1;
+          if (state !== PLAYING) {
+            updateBuffering(true);
+          }
           applyVolumeAndUnmute(playerRef.current, volumeRef.current);
           playerRef.current.playVideo();
           startKeepAliveAudio();
@@ -759,7 +806,13 @@ export const YouTubePlayerEngine = forwardRef<YouTubePlayerHandle, YouTubePlayer
         try {
           const state = playerRef.current.getPlayerState?.();
           const PLAYING = window.YT?.PlayerState?.PLAYING ?? 1;
+          const BUFFERING = window.YT?.PlayerState?.BUFFERING ?? 3;
+          if (state === BUFFERING) {
+            updateBuffering(true);
+            return;
+          }
           if (state !== PLAYING) return;
+          updateBuffering(false);
 
           const current = playerRef.current.getCurrentTime();
           const duration = playerRef.current.getDuration();
@@ -786,25 +839,81 @@ export const YouTubePlayerEngine = forwardRef<YouTubePlayerHandle, YouTubePlayer
     }, [hasDirectAudio, isPlaying]);
 
     return (
-      <div
-        className="fixed -left-[9999px] top-0 w-[240px] h-[240px] opacity-[0.001] pointer-events-none overflow-hidden"
-        aria-hidden="true"
-      >
-        <div ref={mountHostRef} className="w-[240px] h-[240px]" />
-        <audio ref={keepAliveAudioRef} loop playsInline preload="none" />
-        {hasDirectAudio && track?.directAudioUrl && (
-          <audio
-            ref={directAudioRef}
-            src={track.directAudioUrl}
-            playsInline
-            onTimeUpdate={(e) => {
-              const el = e.currentTarget;
-              onProgress(el.currentTime, el.duration || track.durationSec);
-            }}
-            onEnded={onTrackEnded}
-          />
-        )}
-      </div>
+      <>
+        <div
+          className="fixed -left-[9999px] top-0 w-[240px] h-[240px] opacity-[0.001] pointer-events-none overflow-hidden"
+          aria-hidden="true"
+        >
+          <div ref={mountHostRef} className="w-[240px] h-[240px]" />
+          <audio ref={keepAliveAudioRef} loop playsInline preload="none" />
+          {hasDirectAudio && track?.directAudioUrl && (
+            <audio
+              ref={directAudioRef}
+              src={track.directAudioUrl}
+              playsInline
+              onWaiting={() => {
+                if (isPlayingRef.current) updateBuffering(true);
+              }}
+              onCanPlay={() => updateBuffering(false)}
+              onPlaying={() => updateBuffering(false)}
+              onPause={() => updateBuffering(false)}
+              onError={() => updateBuffering(false)}
+              onTimeUpdate={(e) => {
+                const el = e.currentTarget;
+                onProgress(el.currentTime, el.duration || track.durationSec);
+              }}
+              onEnded={() => {
+                updateBuffering(false);
+                onTrackEnded();
+              }}
+            />
+          )}
+        </div>
+
+        {/* Buffering Animation Overlay — displays while stream buffers and hides when playback is active */}
+        <AnimatePresence>
+          {isBuffering && isPlaying && track && (
+            <motion.div
+              key="yt-buffering-indicator"
+              role="status"
+              aria-live="polite"
+              data-testid="player-buffering-indicator"
+              initial={{ opacity: 0, y: 10, scale: 0.94, filter: 'blur(6px)' }}
+              animate={{ opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }}
+              exit={{ opacity: 0, y: 8, scale: 0.94, filter: 'blur(6px)' }}
+              transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+              className="fixed bottom-[6.25rem] sm:bottom-[6.75rem] left-1/2 -translate-x-1/2 z-40 pointer-events-none"
+            >
+              <div
+                className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full border backdrop-blur-2xl shadow-xl"
+                style={{
+                  backgroundColor: 'rgba(18, 15, 14, 0.82)',
+                  borderColor: `${accentColor}66`,
+                  boxShadow: `0 12px 32px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.14)`,
+                }}
+              >
+                {/* Animated equalizer / buffering wave bars */}
+                <span className="inline-flex items-end gap-[3px] h-3.5" aria-hidden="true">
+                  {[0, 1, 2, 3].map((idx) => (
+                    <span
+                      key={idx}
+                      className="w-[3px] rounded-full origin-bottom"
+                      style={{
+                        height: '100%',
+                        backgroundColor: accentColor,
+                        animation: `eq-bar 0.78s ease-in-out ${idx * 0.14}s infinite`,
+                      }}
+                    />
+                  ))}
+                </span>
+                <span className="text-[11px] font-medium tracking-wide text-white/90 whitespace-nowrap">
+                  {bufferingLabel}
+                </span>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </>
     );
   },
 );

@@ -76,6 +76,15 @@ export interface UiStrings {
   shareAria: string;
   shareCopiedBanner: (themeName: string) => string;
   shareSharedBanner: (themeName: string) => string;
+  bufferingLabel: string;
+  networkOfflineTitle: string;
+  networkOfflineSubtitle: string;
+  networkSlowTitle: string;
+  networkSlowSubtitle: string;
+  networkBackOnlineTitle: string;
+  networkBackOnlineSubtitle: string;
+  retryConnection: string;
+  dismissNotification: string;
 }
 
 const EN_STRINGS: UiStrings = {
@@ -134,6 +143,15 @@ const EN_STRINGS: UiStrings = {
   shareAria: 'Share this radio station with details',
   shareCopiedBanner: (themeName) => `${themeName} share link & details copied`,
   shareSharedBanner: (themeName) => `Shared ${themeName} station`,
+  bufferingLabel: 'Buffering audio…',
+  networkOfflineTitle: 'Offline',
+  networkOfflineSubtitle: 'No internet connection. Waiting to reconnect…',
+  networkSlowTitle: 'Connection Slow',
+  networkSlowSubtitle: 'Weak network detected. Stream may buffer briefly.',
+  networkBackOnlineTitle: 'Back Online',
+  networkBackOnlineSubtitle: 'Connection restored.',
+  retryConnection: 'Retry',
+  dismissNotification: 'Dismiss',
 };
 
 const HI_STRINGS: UiStrings = {
@@ -192,6 +210,15 @@ const HI_STRINGS: UiStrings = {
   shareAria: 'इस रेडियो स्टेशन को जानकारी के साथ शेयर करें',
   shareCopiedBanner: (themeName) => `${themeName} का लिंक और विवरण कॉपी हो गया`,
   shareSharedBanner: (themeName) => `${themeName} स्टेशन शेयर किया गया`,
+  bufferingLabel: 'ऑडियो बफ़र हो रहा है…',
+  networkOfflineTitle: 'ऑफ़लाइन',
+  networkOfflineSubtitle: 'इंटरनेट कनेक्शन नहीं है। पुनः जुड़ने की प्रतीक्षा है…',
+  networkSlowTitle: 'कनेक्शन धीमा है',
+  networkSlowSubtitle: 'नेटवर्क धीमा है। ऑडियो थोड़ी देर बफ़र हो सकता है।',
+  networkBackOnlineTitle: 'वापस ऑनलाइन',
+  networkBackOnlineSubtitle: 'कनेक्शन फिर से जुड़ गया है।',
+  retryConnection: 'पुनः प्रयास',
+  dismissNotification: 'बंद करें',
 };
 
 export function getUiStrings(locale: UiLocale): UiStrings {
