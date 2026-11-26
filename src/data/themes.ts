@@ -4,13 +4,14 @@ import { THEMES, THEME_MAP } from '../pages/routes';
 export { THEMES, THEME_MAP };
 
 export const MOOD_LABELS: Record<MoodTag, { label: string; subtitle: string }> = {
-  'night-drive': { label: 'Night Drive', subtitle: 'Highway cruising & 90s nostalgia' },
-  nostalgia: { label: 'Nostalgia', subtitle: 'Old-school tape & golden melodies' },
-  chill: { label: 'Chill & Grooming', subtitle: 'Easy acoustic & salon vibes' },
-  'high-energy': { label: 'High Energy', subtitle: 'Full bass, dholak & party anthems' },
-  morning: { label: 'Morning Routine', subtitle: 'Chai, kitchen & fresh starts' },
-  focus: { label: 'Deep Focus', subtitle: 'Late-night sprint & lo-fi beats' },
-  'desi-hustle': { label: 'Desi Hustle', subtitle: 'Site work & unstoppable grind' },
+  happy: { label: 'Happy', subtitle: 'Feel-good smiles & upbeat joy' },
+  romantic: { label: 'Romantic', subtitle: 'Love ballads & heartfelt melodies' },
+  sad: { label: 'Sad', subtitle: 'Emotional & soul-stirring songs' },
+  breakup: { label: 'Breakup', subtitle: 'Heartbreak & letting go anthems' },
+  party: { label: 'Party', subtitle: 'Dance floor bangers & dholak hits' },
+  relaxed: { label: 'Relaxed', subtitle: 'Calm, peaceful & easy listening' },
+  energetic: { label: 'Energetic', subtitle: 'High-voltage pump & unstoppable beats' },
+  flirty: { label: 'Flirty & Fun', subtitle: 'Playful teasing & cheeky charm' },
 };
 
 export const TIME_PERIOD_LABELS: Record<TimePeriod, { label: string; window: string }> = {
@@ -25,7 +26,7 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   autoSwitchMode: 'every-n-tracks',
   tracksPerSwitch: 3,
   preferredThemeIds: THEMES.map((t) => t.id),
-  selectedMoods: ['night-drive', 'nostalgia', 'focus'],
+  selectedMoods: ['happy', 'romantic', 'relaxed'],
   timeSlots: {
     morning: 'papa-ke-gaane',
     workday: 'corporate-majdoor',

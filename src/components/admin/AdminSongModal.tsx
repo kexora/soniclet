@@ -36,7 +36,7 @@ export function AdminSongModal({
   const [artist, setArtist] = useState('');
   const [language, setLanguage] = useState('Hindi');
   const [customLanguage, setCustomLanguage] = useState('');
-  const [moods, setMoods] = useState<MoodTag[]>(['chill']);
+  const [moods, setMoods] = useState<MoodTag[]>(['relaxed']);
   const [durationLabel, setDurationLabel] = useState('3:45');
   const [isBlocked, setIsBlocked] = useState(false);
   const [sortOrder, setSortOrder] = useState(defaultSortOrder);
@@ -58,7 +58,7 @@ export function AdminSongModal({
         setLanguage('__custom__');
         setCustomLanguage(editingSong.language);
       }
-      setMoods(editingSong.moods.length > 0 ? editingSong.moods : ['chill']);
+      setMoods(editingSong.moods.length > 0 ? editingSong.moods : ['relaxed']);
       setDurationLabel(editingSong.durationLabel || '3:45');
       setIsBlocked(editingSong.isBlocked);
       setSortOrder(editingSong.sortOrder);
@@ -70,7 +70,7 @@ export function AdminSongModal({
       setArtist('');
       setLanguage('Hindi');
       setCustomLanguage('');
-      setMoods(initialTheme?.moods?.length ? [initialTheme.moods[0]] : ['chill']);
+      setMoods(initialTheme?.moods?.length ? [initialTheme.moods[0]] : ['relaxed']);
       setDurationLabel('3:45');
       setIsBlocked(false);
       setSortOrder(defaultSortOrder);

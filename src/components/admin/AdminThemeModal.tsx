@@ -74,7 +74,7 @@ export function AdminThemeModal({
   const [sfxKind, setSfxKind] = useState<SfxKind>('horn');
   const [sfxEnglishLabel, setSfxEnglishLabel] = useState('Horn OK Please');
   const [sfxHindiLabel, setSfxHindiLabel] = useState('हॉर्न बजाएं');
-  const [moods, setMoods] = useState<MoodTag[]>(['chill']);
+  const [moods, setMoods] = useState<MoodTag[]>(['happy']);
   const [bestTimePeriod, setBestTimePeriod] = useState<TimePeriod>('evening');
   const [accentColor, setAccentColor] = useState('#F59E0B');
   const [bgColor, setBgColor] = useState('#120E0B');
@@ -121,7 +121,7 @@ export function AdminThemeModal({
       setSfxKind(editingTheme.sfxKind);
       setSfxEnglishLabel(editingTheme.sfxEnglishLabel);
       setSfxHindiLabel(editingTheme.sfxHindiLabel);
-      setMoods(editingTheme.moods.length > 0 ? editingTheme.moods : ['chill']);
+      setMoods(editingTheme.moods.length > 0 ? editingTheme.moods : ['happy']);
       setBestTimePeriod(editingTheme.bestTimePeriod);
       setAccentColor(editingTheme.accentColor);
       setBgColor(editingTheme.bgColor);
@@ -142,7 +142,7 @@ export function AdminThemeModal({
       setSfxKind('horn');
       setSfxEnglishLabel('Station SFX');
       setSfxHindiLabel('साउंड इफेक्ट');
-      setMoods(['chill', 'nostalgia']);
+      setMoods(['happy', 'romantic']);
       setBestTimePeriod('evening');
       setAccentColor('#F59E0B');
       setBgColor('#120E0B');

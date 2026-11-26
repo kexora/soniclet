@@ -18,13 +18,14 @@ import { formatDurationSeconds, inferTrackLanguage, inferTrackMoods } from './pl
 
 // Blueprint-synchronized constants (verbatim match with firebase-blueprint.json & firestore.rules)
 export const VALID_MOODS: readonly MoodTag[] = [
-  'night-drive',
-  'nostalgia',
-  'chill',
-  'high-energy',
-  'morning',
-  'focus',
-  'desi-hustle',
+  'happy',
+  'romantic',
+  'sad',
+  'breakup',
+  'party',
+  'relaxed',
+  'energetic',
+  'flirty',
 ] as const;
 
 export const VALID_SFX_KINDS: readonly SfxKind[] = [
@@ -188,8 +189,8 @@ export function sanitizeThemePayload(
 
   const moods = Array.from(
     new Set(input.moods.filter((m): m is MoodTag => VALID_MOODS.includes(m))),
-  ).slice(0, 7);
-  if (moods.length === 0) moods.push('chill');
+  ).slice(0, 8);
+  if (moods.length === 0) moods.push('relaxed');
 
   const sfxKind = VALID_SFX_KINDS.includes(input.sfxKind) ? input.sfxKind : 'horn';
   const bestTimePeriod = VALID_TIME_PERIODS.includes(input.bestTimePeriod)
@@ -272,8 +273,8 @@ export function sanitizeSongPayload(
 
   const moods = Array.from(
     new Set(input.moods.filter((m): m is MoodTag => VALID_MOODS.includes(m))),
-  ).slice(0, 7);
-  if (moods.length === 0) moods.push('chill');
+  ).slice(0, 8);
+  if (moods.length === 0) moods.push('relaxed');
 
   const parsedDur = parseDurationInput(input.durationLabel || input.durationSec);
   const rawId =
@@ -455,7 +456,7 @@ export interface BulkImportDraftTrack {
 export function parseBulkPlaylistText(
   rawText: string,
   defaultLanguage = 'auto',
-  fallbackMoods: MoodTag[] = ['chill'],
+  fallbackMoods: MoodTag[] = ['relaxed'],
 ): TrackItem[] {
   const lines = rawText
     .split(/\r?\n/)
@@ -566,7 +567,7 @@ export function prepareBulkImportTracks(
         ? clampString(languageMode, 40)
         : clampString(t.language || inferTrackLanguage(title, artist), 40);
 
-    const fallbackMoods = selectedMoods.length > 0 ? selectedMoods : (['chill'] as MoodTag[]);
+    const fallbackMoods = selectedMoods.length > 0 ? selectedMoods : (['relaxed'] as MoodTag[]);
     const moods = useAutoMoods
       ? Array.from(
           new Set<MoodTag>(
@@ -574,8 +575,8 @@ export function prepareBulkImportTracks(
               ? t.moods.filter((m): m is MoodTag => VALID_MOODS.includes(m))
               : inferTrackMoods(title, artist, fallbackMoods),
           ),
-        ).slice(0, 7)
-      : fallbackMoods.slice(0, 7);
+        ).slice(0, 8)
+      : fallbackMoods.slice(0, 8);
 
     const dur = parseDurationInput(t.durationLabel || t.durationSec);
 
@@ -588,7 +589,7 @@ export function prepareBulkImportTracks(
       durationLabel: dur.durationLabel,
       thumbnail: clampString(t.thumbnail || `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`, 500),
       language: language.length >= 2 ? language : 'Hindi',
-      moods: moods.length > 0 ? moods : ['chill'],
+      moods: moods.length > 0 ? moods : ['relaxed'],
       selected: !isDuplicate,
       isDuplicate,
     });

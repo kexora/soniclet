@@ -2,89 +2,50 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
-import {defineConfig} from 'vite';
+import { defineConfig } from 'vite';
+import {
+  PUBLIC_SITE_ORIGIN,
+  SITE_BRAND_NAME,
+  buildSeoRoutesFromThemes,
+  buildStationItemListElements,
+  generateSitemapXml,
+  type ThemeSitemapEntry,
+} from './src/utils/sitemapGenerator';
 
-const PUBLIC_SITE_ORIGIN = 'https://soniclet.kexora.in';
+function loadCatalogThemesFromDisk(rootDir: string): {
+  themes: ThemeSitemapEntry[];
+  songsCountBySlug: Record<string, number>;
+} {
+  const themesFile = path.join(rootDir, 'src/songs/themes.json');
+  let themes: ThemeSitemapEntry[] = [];
+  if (fs.existsSync(themesFile)) {
+    try {
+      const parsed = JSON.parse(fs.readFileSync(themesFile, 'utf8'));
+      if (Array.isArray(parsed)) {
+        themes = parsed as ThemeSitemapEntry[];
+      }
+    } catch {
+      themes = [];
+    }
+  }
 
-const STATION_PAGES: Array<{
-  slug: string;
-  title: string;
-  description: string;
-  keywords?: string;
-}> = [
-  {
-    slug: 'deluxe-salon',
-    title: 'Deluxe Salon Radio — Soniclet by Kexora',
-    description:
-      'Listen live to Deluxe Salon on Soniclet by Kexora — 90s Bollywood romance, Kumar Sanu, Alka Yagnik & barbershop classics with rain ambience.',
-  },
-  {
-    slug: 'bhojpuri-bangers',
-    title: 'Bhojpuri Bangers Radio — Soniclet by Kexora',
-    description:
-      'Stream non-stop Bhojpuri Bangers on Soniclet by Kexora — high-energy stage hits, dholak beats & Bhojpuri party anthems free online.',
-  },
-  {
-    slug: '90s-dance',
-    title: '90s Dance Radio — Soniclet by Kexora',
-    description:
-      'Listen to 90s Dance Radio on Soniclet by Kexora — non-stop retro Bollywood dance hits and classic party tracks free online.',
-  },
-  {
-    slug: 'bus-driver',
-    title: 'Bus Driver Radio — Soniclet by Kexora',
-    description:
-      'Cruise NH 48 late at night with Bus Driver Radio on Soniclet by Kexora — evergreen highway Bollywood & Punjabi roadtrip hits.',
-  },
-  {
-    slug: 'bartan-time',
-    title: 'Bartan Time Radio — Soniclet by Kexora',
-    description:
-      'Start your morning with Bartan Time Radio on Soniclet by Kexora — chai, cooker whistle vibes & evergreen Hindi kitchen classics.',
-  },
-  {
-    slug: 'raju-mistri',
-    title: 'Raju Mistri Radio — Soniclet by Kexora',
-    description:
-      'Tune in to Raju Mistri Radio on Soniclet by Kexora — desi hustle anthems, workday beats & non-stop Indian hits.',
-  },
-  {
-    slug: 'papa-ke-gaane',
-    title: 'Papa Ke Gaane Radio — Soniclet by Kexora',
-    description:
-      'Listen to Papa Ke Gaane on Soniclet by Kexora — Kishore Kumar, Mohammed Rafi, Lata Mangeshkar & golden-era vintage Indian melodies.',
-  },
-  {
-    slug: 'corporate-majdoor',
-    title: 'Corporate Majdoor Radio — Soniclet by Kexora',
-    description:
-      'Deep focus late-night lo-fi beats & chill indie radio on Corporate Majdoor by Soniclet Kexora with optional monsoon rain ambience.',
-  },
-  {
-    slug: 'about',
-    title: 'About Soniclet by Kexora — Free Indian Online Radio & Offline Music App',
-    description:
-      'Discover Soniclet by Kexora: free multi-theme Indian online radio for 90s Bollywood, Bhojpuri, Hindi classics & Lo-Fi with monsoon rain ambience, background playback, and the Soniclet offline Android player.',
-    keywords:
-      'About Soniclet, Soniclet by Kexora, free Indian online radio, Hindi online radio without login, 90s Bollywood radio online, Bhojpuri radio live, Lo-Fi Hindi radio, monsoon rain music player, Soniclet Android app, com.kexora.soniclet, Kexora',
-  },
-  {
-    slug: 'contact',
-    title: 'Contact Us — Soniclet by Kexora Support (soniclet@kexora.in)',
-    description:
-      'Contact Soniclet by Kexora at soniclet@kexora.in for new Hindi or Bhojpuri radio station requests, song suggestions, web or Android app support, copyright takedown notices, and partnerships.',
-    keywords:
-      'Contact Soniclet, soniclet@kexora.in, Soniclet support, Kexora contact, Indian online radio support, request Hindi radio station, Soniclet copyright removal, Soniclet Android app help, kexora.in',
-  },
-  {
-    slug: 'privacy-policy',
-    title: 'Privacy Policy — Soniclet by Kexora (Web Radio & Android App)',
-    description:
-      'Read the Privacy Policy for Soniclet Android App (com.kexora.soniclet) and Soniclet Web Radio (soniclet.kexora.in) by Kexora — zero login, offline local audio processing, permissions, and data privacy.',
-    keywords:
-      'Soniclet privacy policy, com.kexora.soniclet privacy policy, Soniclet by Kexora privacy, offline Android music player privacy, Indian online radio no login, Kexora privacy, soniclet@kexora.in',
-  },
-];
+  const songsCountBySlug: Record<string, number> = {};
+  for (const theme of themes) {
+    const slug = (theme.slug || theme.id || '').trim().toLowerCase();
+    if (!slug) continue;
+    const songsPath = path.join(rootDir, 'src/songs', slug, 'songs.json');
+    if (fs.existsSync(songsPath)) {
+      try {
+        const list = JSON.parse(fs.readFileSync(songsPath, 'utf8'));
+        songsCountBySlug[slug] = Array.isArray(list) ? list.length : 0;
+      } catch {
+        songsCountBySlug[slug] = 0;
+      }
+    }
+  }
+
+  return { themes, songsCountBySlug };
+}
 
 function escapeHtmlAttr(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
@@ -98,6 +59,26 @@ function normalizeBasePath(raw?: string): string {
   return `/${trimmed}/`;
 }
 
+function updateStationsInGraphJsonLd(html: string, themes: ThemeSitemapEntry[]): string {
+  const regex =
+    /(<script\s+type="application\/ld\+json"\s+id="soniclet-graph-schema">)([\s\S]*?)(<\/script>)/;
+  const match = html.match(regex);
+  if (!match) return html;
+
+  try {
+    const parsed = JSON.parse(match[2]) as { '@graph'?: Array<Record<string, unknown>> };
+    if (Array.isArray(parsed['@graph'])) {
+      const stationsNode = parsed['@graph'].find((node) => node['@type'] === 'ItemList');
+      if (stationsNode) {
+        stationsNode.itemListElement = buildStationItemListElements(themes, PUBLIC_SITE_ORIGIN);
+      }
+    }
+    return html.replace(regex, `$1\n${JSON.stringify(parsed, null, 2)}\n    $3`);
+  } catch {
+    return html;
+  }
+}
+
 export default defineConfig(() => {
   const base = normalizeBasePath(process.env.VITE_BASE_PATH);
 
@@ -106,9 +87,25 @@ export default defineConfig(() => {
     plugins: [
       react(),
       tailwindcss(),
+      // Serve auto-generated /sitemap.xml dynamically in dev server as well
+      {
+        name: 'dynamic-sitemap-dev-middleware',
+        configureServer(server) {
+          server.middlewares.use((req, res, next) => {
+            if (req.url === '/sitemap.xml') {
+              const { themes, songsCountBySlug } = loadCatalogThemesFromDisk(__dirname);
+              const xml = generateSitemapXml(themes, { songsCountBySlug });
+              res.statusCode = 200;
+              res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+              res.end(xml);
+              return;
+            }
+            next();
+          });
+        },
+      },
       // Copies src/assets into dist/ so root-relative URLs like
-      // "/src/assets/images/..." (e.g. generate_image output) still resolve
-      // in production builds. Do not remove.
+      // "/src/assets/soniclet.jpg" still resolve in production builds. Do not remove.
       {
         name: 'copy-unbundled-src-assets',
         apply: 'build',
@@ -120,34 +117,50 @@ export default defineConfig(() => {
           const srcAssets = path.resolve(__dirname, 'src/assets');
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
-            fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
+            fs.cpSync(srcAssets, distAssets, { recursive: true, force: true });
           }
         },
       },
-      // Optimizes dist/ output for static hosting (Cloudflare Pages / GitHub Pages):
-      // - Strips temporary AI Studio chat screenshots from dist/assets/aistudio
-      // - Emits .nojekyll, 404.html SPA fallback, and SEO-rich HTTP-200 HTML entrypoints per station
+      // Auto-generates sitemap.xml + per-route SEO HTML entrypoints dynamically from src/songs/themes.json:
+      // - Auto-updates dist/sitemap.xml AND public/sitemap.xml whenever any theme/page is added
+      // - Emits .nojekyll, 404.html SPA fallback, and SEO-rich HTTP-200 HTML entrypoints per station/static route
       // - Emits noindex /admin entrypoint so crawlers never index the admin console
       {
-        name: 'github-pages-static-optimizer',
+        name: 'soniclet-auto-seo-and-sitemap',
         apply: 'build',
         closeBundle(error?: Error): void {
           if (error) {
             return;
           }
           const distDir = path.resolve(__dirname, 'dist');
+          const publicDir = path.resolve(__dirname, 'public');
           const indexHtmlPath = path.join(distDir, 'index.html');
           if (!fs.existsSync(distDir) || !fs.existsSync(indexHtmlPath)) {
             return;
           }
 
-          // Exclude chat attachment screenshots from the deployed bundle
+          // Never ship temporary chat upload screenshots in production dist/
           const unusedUploadsDir = path.join(distDir, 'assets', 'aistudio');
           if (fs.existsSync(unusedUploadsDir)) {
-            fs.rmSync(unusedUploadsDir, {recursive: true, force: true});
+            fs.rmSync(unusedUploadsDir, { recursive: true, force: true });
           }
 
-          const indexHtml = fs.readFileSync(indexHtmlPath, 'utf8');
+          const { themes, songsCountBySlug } = loadCatalogThemesFromDisk(__dirname);
+          const seoRoutes = buildSeoRoutesFromThemes(themes, songsCountBySlug);
+
+          // 1. Automatically regenerate sitemap.xml in both dist/ and public/
+          const sitemapXml = generateSitemapXml(themes, { songsCountBySlug });
+          fs.writeFileSync(path.join(distDir, 'sitemap.xml'), sitemapXml, 'utf8');
+          if (fs.existsSync(publicDir)) {
+            fs.writeFileSync(path.join(publicDir, 'sitemap.xml'), sitemapXml, 'utf8');
+          }
+
+          // 2. Keep index.html stations JSON-LD in sync with src/songs/themes.json
+          const rawIndexHtml = fs.readFileSync(indexHtmlPath, 'utf8');
+          const indexHtml = updateStationsInGraphJsonLd(rawIndexHtml, themes);
+          if (indexHtml !== rawIndexHtml) {
+            fs.writeFileSync(indexHtmlPath, indexHtml, 'utf8');
+          }
 
           // Disable Jekyll on GitHub Pages
           fs.writeFileSync(path.join(distDir, '.nojekyll'), '');
@@ -155,13 +168,49 @@ export default defineConfig(() => {
           // SPA fallback for aliases or arbitrary deep links
           fs.writeFileSync(path.join(distDir, '404.html'), indexHtml);
 
-          // Pre-create SEO-rich HTTP 200 entrypoints for every station route (e.g. /deluxe-salon, /bhojpuri-bangers)
-          for (const page of STATION_PAGES) {
+          // 3. Auto-create SEO-rich HTTP 200 entrypoints for every theme in themes.json + static pages
+          for (const page of seoRoutes) {
             const pageDir = path.join(distDir, page.slug);
-            fs.mkdirSync(pageDir, {recursive: true});
+            fs.mkdirSync(pageDir, { recursive: true });
             const pageUrl = `${PUBLIC_SITE_ORIGIN}/${page.slug}`;
             const safeTitle = escapeHtmlAttr(page.title);
             const safeDesc = escapeHtmlAttr(page.description);
+            const routeSchema = {
+              '@context': 'https://schema.org',
+              '@graph': [
+                {
+                  '@type': page.schemaType,
+                  name: page.title,
+                  description: page.description,
+                  url: pageUrl,
+                  inLanguage: ['en-IN', 'hi-IN'],
+                  isPartOf: {
+                    '@type': 'WebSite',
+                    '@id': `${PUBLIC_SITE_ORIGIN}/#website`,
+                    name: SITE_BRAND_NAME,
+                    url: `${PUBLIC_SITE_ORIGIN}/`,
+                  },
+                },
+                {
+                  '@type': 'BreadcrumbList',
+                  itemListElement: [
+                    {
+                      '@type': 'ListItem',
+                      position: 1,
+                      name: SITE_BRAND_NAME,
+                      item: `${PUBLIC_SITE_ORIGIN}/`,
+                    },
+                    {
+                      '@type': 'ListItem',
+                      position: 2,
+                      name: page.breadcrumbName,
+                      item: pageUrl,
+                    },
+                  ],
+                },
+              ],
+            };
+
             let localizedHtml = indexHtml
               .replace(/<title>[\s\S]*?<\/title>/, `<title>${safeTitle}</title>`)
               .replace(
@@ -191,7 +240,12 @@ export default defineConfig(() => {
               .replace(
                 /<meta\s+name="twitter:description"[\s\S]*?\/>/,
                 `<meta name="twitter:description" content="${safeDesc}" />`,
+              )
+              .replace(
+                /<\/head>/,
+                `    <script type="application/ld+json" id="soniclet-route-schema">${JSON.stringify(routeSchema)}</script>\n  </head>`,
               );
+
             if (page.keywords) {
               const safeKeywords = escapeHtmlAttr(page.keywords);
               localizedHtml = localizedHtml.replace(
@@ -204,9 +258,9 @@ export default defineConfig(() => {
 
           // Pre-create /admin/index.html with strict noindex so crawlers never list /admin
           const adminDir = path.join(distDir, 'admin');
-          fs.mkdirSync(adminDir, {recursive: true});
+          fs.mkdirSync(adminDir, { recursive: true });
           const adminHtml = indexHtml
-            .replace(/<title>[\s\S]*?<\/title>/, '<title>Admin Console — Soniclet by Kexora</title>')
+            .replace(/<title>[\s\S]*?<\/title>/, `<title>Admin — ${SITE_BRAND_NAME}</title>`)
             .replace(
               /<meta\s+name="robots"[\s\S]*?\/>/,
               '<meta name="robots" content="noindex, nofollow" />',

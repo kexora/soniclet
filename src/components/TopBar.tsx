@@ -63,7 +63,7 @@ export function TopBar({
             data-testid="live-listeners-badge"
             aria-live="polite"
             title={t.liveListenersTitle(localizedTheme.displayName, listenersAboard)}
-            className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-full border text-[11px] sm:text-xs font-medium whitespace-nowrap backdrop-blur-md transition-colors duration-200"
+            className="inline-flex items-center justify-center gap-1.5 sm:gap-2 h-[34px] sm:h-[36px] w-[114px] sm:w-[130px] px-2.5 rounded-full border text-[11px] sm:text-xs font-medium whitespace-nowrap backdrop-blur-md transition-colors duration-200"
             style={{
               backgroundColor: palette.surface,
               borderColor: palette.border,
@@ -81,13 +81,13 @@ export function TopBar({
               />
             </span>
             <span
-              className="font-mono-tabular font-semibold"
+              className="font-mono-tabular font-semibold leading-normal shrink-0"
               data-testid="live-listeners-count"
             >
               {listenersAboard}
             </span>
             <span
-              className={uiLocale === 'hi' ? 'font-hindi' : ''}
+              className={`truncate leading-[1.7] py-0.5 ${uiLocale === 'hi' ? 'font-hindi' : ''}`}
               style={{ color: palette.textMuted }}
             >
               {t.listeningLabel(listenersAboard)}
@@ -97,7 +97,7 @@ export function TopBar({
 
         {/* Center: Change Theme + Language + Mood frosted controls */}
         <div className="contents lg:order-2 lg:flex lg:items-center lg:justify-center lg:gap-2">
-          <div className="order-2 lg:order-none min-w-0">
+          <div className="order-2 lg:order-none shrink-0">
             <FrostedThemeDropdown
               themes={themes}
               selectedTheme={activeTheme}
@@ -137,7 +137,7 @@ export function TopBar({
             onClick={() => onChangeUiLocale(uiLocale === 'en' ? 'hi' : 'en')}
             aria-label={t.websiteLanguageAria}
             aria-pressed={uiLocale === 'hi'}
-            className="inline-flex items-center p-0.5 rounded-full border text-[11px] sm:text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer backdrop-blur-xl transition-all duration-150 focus-visible:outline-none focus-visible:ring-2"
+            className="inline-flex items-center h-[34px] sm:h-[36px] p-0.5 rounded-full border text-[11px] sm:text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer backdrop-blur-xl transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2"
             style={{
               backgroundColor: 'rgba(255, 255, 255, 0.05)',
               borderColor: 'rgba(255, 255, 255, 0.16)',
@@ -146,7 +146,7 @@ export function TopBar({
             }}
           >
             <span
-              className="px-2 sm:px-2.5 py-1 rounded-full transition-colors duration-150 font-semibold"
+              className="inline-flex items-center justify-center h-[28px] sm:h-[30px] w-[36px] sm:w-[42px] rounded-full transition-colors duration-150 font-semibold leading-normal"
               style={{
                 backgroundColor: uiLocale === 'en' ? palette.accent : 'transparent',
                 color: uiLocale === 'en' ? palette.accentText : palette.textMuted,
@@ -155,7 +155,7 @@ export function TopBar({
               EN
             </span>
             <span
-              className="px-2 sm:px-2.5 py-1 rounded-full transition-colors duration-150 font-hindi font-semibold"
+              className="inline-flex items-center justify-center h-[28px] sm:h-[30px] w-[42px] sm:w-[48px] rounded-full transition-colors duration-150 font-hindi font-semibold leading-[1.6]"
               style={{
                 backgroundColor: uiLocale === 'hi' ? palette.accent : 'transparent',
                 color: uiLocale === 'hi' ? palette.accentText : palette.textMuted,

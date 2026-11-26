@@ -1,10 +1,19 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import test from 'node:test';
 import { getCopyrightYearRange } from '../pages/info/InfoPages';
 import { parseStaticPageFromLocation, parseThemeIdFromLocation, THEMES } from '../pages/routes';
+import { getLocalCatalogThemes, LOCAL_SONGS, LOCAL_SONGS_BY_THEME, LOCAL_THEMES } from '../songs';
 import type { MoodTag, TrackItem } from '../types/radio';
+import { VALID_MOODS } from './firebaseCatalog';
 import { getMoodAdjustedPalette, getMoodOverlayTint } from './moodPalette';
 import { evaluateNetworkSnapshot } from './networkMonitor';
+import {
+  buildSeoRoutesFromThemes,
+  generateSitemapXml,
+  PUBLIC_SITE_ORIGIN,
+} from './sitemapGenerator';
 import { searchSvgArtworks, SVG_ARTWORK_CATALOG } from './svgArtworkLibrary';
 import { searchSvgIcons, SVG_ICON_CATALOG } from './svgIconLibrary';
 import { getAvailableMoodsForTracks } from './themeEngine';
@@ -37,13 +46,14 @@ test('getMoodAdjustedPalette transforms theme colors per mood and preserves base
   assert.equal(getMoodOverlayTint('all'), null);
 
   const moods: MoodTag[] = [
-    'night-drive',
-    'nostalgia',
-    'chill',
-    'high-energy',
-    'morning',
-    'focus',
-    'desi-hustle',
+    'happy',
+    'romantic',
+    'sad',
+    'breakup',
+    'party',
+    'relaxed',
+    'energetic',
+    'flirty',
   ];
   const seenAccents = new Set<string>();
   for (const mood of moods) {
@@ -57,24 +67,45 @@ test('getMoodAdjustedPalette transforms theme colors per mood and preserves base
 });
 
 test('getAvailableMoodsForTracks strictly scopes moods to the active theme', () => {
-  const themeMoods: MoodTag[] = ['night-drive', 'nostalgia'];
+  const themeMoods: MoodTag[] = ['romantic', 'sad'];
   const tracks: TrackItem[] = [
     {
       id: 't1',
       videoId: 'aaaaaaaaaaa',
-      title: 'Highway Track',
+      title: 'Romantic Track',
       artist: 'Artist',
       language: 'Hindi',
       durationSec: 210,
       durationLabel: '3:30',
-      moods: ['night-drive', 'high-energy', 'focus'],
+      moods: ['romantic', 'party', 'energetic'],
     },
   ];
   const available = getAvailableMoodsForTracks(tracks, themeMoods);
   assert.deepEqual(
     available.map((item) => item.mood),
-    ['night-drive'],
+    ['romantic'],
   );
+});
+
+test('local src/songs catalog preserves all 138 migrated songs across theme folders with valid real moods', () => {
+  assert.ok(LOCAL_THEMES.length >= 4);
+  assert.equal(LOCAL_SONGS.length, 138);
+  assert.equal(LOCAL_SONGS_BY_THEME['deluxe-salon'].length, 77);
+  assert.equal(LOCAL_SONGS_BY_THEME['90s-dance'].length, 41);
+  assert.equal(LOCAL_SONGS_BY_THEME['bhojpuri-bangers'].length, 20);
+
+  const validMoodSet = new Set<string>(VALID_MOODS);
+  for (const song of LOCAL_SONGS) {
+    assert.ok(song.moods.length > 0, `Song ${song.id} missing moods`);
+    for (const m of song.moods) {
+      assert.ok(validMoodSet.has(m), `Song ${song.id} has invalid mood "${m}"`);
+    }
+  }
+
+  const mergedThemes = getLocalCatalogThemes(THEMES);
+  const nineties = mergedThemes.find((t) => t.id === '90s-dance');
+  assert.ok(nineties, 'Expected 90s-dance theme in local catalog');
+  assert.equal(nineties.seedTracks.length, 41);
 });
 
 test('Static info routes (/about, /contact, /privacy-policy) resolve cleanly without colliding with themes', () => {
@@ -109,4 +140,57 @@ test('evaluateNetworkSnapshot accurately classifies offline, slow, and online st
     evaluateNetworkSnapshot({ onLine: true, effectiveType: '4g', downlinkMbps: 12, rttMs: 45 }).kind,
     'online',
   );
+});
+
+test('generateSitemapXml automatically includes new themes, static pages, and excludes blocked or admin routes', () => {
+  const mockThemes = [
+    ...LOCAL_THEMES,
+    {
+      id: 'chai-tapri',
+      slug: 'chai-tapri',
+      name: 'Chai Tapri',
+      description: 'Evening cutting chai and retro monsoon hits.',
+      isBlocked: false,
+    },
+    {
+      id: 'hidden-test',
+      slug: 'hidden-test',
+      name: 'Hidden Test',
+      isBlocked: true,
+    },
+  ];
+
+  const xml = generateSitemapXml(mockThemes, { lastmod: '2026-11-25' });
+  assert.ok(xml.includes(`<loc>${PUBLIC_SITE_ORIGIN}/</loc>`));
+  assert.ok(xml.includes(`<loc>${PUBLIC_SITE_ORIGIN}/deluxe-salon</loc>`));
+  assert.ok(xml.includes(`<loc>${PUBLIC_SITE_ORIGIN}/chai-tapri</loc>`));
+  assert.ok(xml.includes(`<loc>${PUBLIC_SITE_ORIGIN}/about</loc>`));
+  assert.ok(xml.includes(`<loc>${PUBLIC_SITE_ORIGIN}/contact</loc>`));
+  assert.ok(xml.includes(`<loc>${PUBLIC_SITE_ORIGIN}/privacy-policy</loc>`));
+  assert.ok(!xml.includes('hidden-test'), 'Blocked theme should not appear in sitemap');
+  assert.ok(!xml.includes('/admin'), 'Admin route must never appear in sitemap');
+
+  const routes = buildSeoRoutesFromThemes(mockThemes);
+  assert.ok(routes.some((r) => r.slug === 'chai-tapri' && r.title === 'Chai Tapri Radio — Soniclet'));
+});
+
+test('index.html head structured data and meta tags declare Soniclet as primary subdomain site name', () => {
+  const indexHtml = fs.readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf8');
+  assert.ok(indexHtml.includes('<meta property="og:site_name" content="Soniclet" />'));
+  assert.ok(indexHtml.includes('<meta name="application-name" content="Soniclet" />'));
+
+  const websiteSchemaMatch = indexHtml.match(
+    /<script type="application\/ld\+json" id="soniclet-website-schema">([\s\S]*?)<\/script>/,
+  );
+  assert.ok(websiteSchemaMatch, 'Expected standalone WebSite JSON-LD script in index.html head');
+  const websiteSchema = JSON.parse(websiteSchemaMatch[1]) as {
+    '@type': string;
+    name: string;
+    url: string;
+    alternateName?: string[];
+  };
+  assert.equal(websiteSchema['@type'], 'WebSite');
+  assert.equal(websiteSchema.name, 'Soniclet');
+  assert.equal(websiteSchema.url, 'https://soniclet.kexora.in/');
+  assert.ok(Array.isArray(websiteSchema.alternateName) && websiteSchema.alternateName.length > 0);
 });

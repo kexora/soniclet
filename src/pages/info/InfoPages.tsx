@@ -13,6 +13,10 @@ import {
 import type { ThemeConfig, ThemeId, TrackItem } from '../../types/radio';
 import { getStaticPageRoutePath, getThemeRoutePath, type StaticPageId } from '../routes';
 
+const SONICLET_WATERMARK_SVG = `${(
+  (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/'
+).replace(/\/+$/, '/')}src/assets/soniclet.svg`;
+
 export interface InfoPageViewProps {
   page: StaticPageId;
   themes: ThemeConfig[];
@@ -167,10 +171,17 @@ export function InfoPageView({
               <span>Radio</span>
             </button>
             <span
-              className="hidden sm:inline text-sm font-display font-bold tracking-tight text-white whitespace-nowrap shrink-0"
+              className="hidden sm:inline-flex items-center gap-2 text-sm font-display font-bold tracking-tight text-white whitespace-nowrap shrink-0"
               aria-label="Soniclet by Kexora"
             >
-              Soniclet
+              <img
+                src={SONICLET_WATERMARK_SVG}
+                alt=""
+                aria-hidden="true"
+                draggable={false}
+                className="w-5 h-5 object-contain shrink-0"
+              />
+              <span>Soniclet</span>
             </span>
           </div>
 

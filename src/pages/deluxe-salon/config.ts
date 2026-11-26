@@ -13,7 +13,7 @@ export const deluxeSalonConfig: ThemeConfig = {
   sfxKind: 'snip',
   sfxHindiLabel: 'कैंची कट',
   sfxEnglishLabel: 'SNIP & SPRAY',
-  moods: ['chill', 'nostalgia'],
+  moods: ['romantic', 'happy', 'party', 'energetic', 'relaxed', 'flirty', 'sad'],
   bestTimePeriod: 'evening',
   defaultPlaylistUrl: '',
   defaultPlaylistId: '',

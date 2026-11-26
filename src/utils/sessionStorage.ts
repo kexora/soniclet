@@ -14,13 +14,14 @@ const VALID_THEME_IDS: ThemeId[] = [
 ];
 
 const VALID_MOODS = new Set<MoodTag>([
-  'night-drive',
-  'nostalgia',
-  'chill',
-  'high-energy',
-  'morning',
-  'focus',
-  'desi-hustle',
+  'happy',
+  'romantic',
+  'sad',
+  'breakup',
+  'party',
+  'relaxed',
+  'energetic',
+  'flirty',
 ]);
 
 export function isValidThemeId(value: string | null | undefined): value is ThemeId {

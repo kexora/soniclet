@@ -64,7 +64,7 @@ export function AdminPlaylistImportModal({
   const [languageMode, setLanguageMode] = useState<string>('auto');
   const [customLanguage, setCustomLanguage] = useState('');
   const [useAutoMoods, setUseAutoMoods] = useState(true);
-  const [selectedMoods, setSelectedMoods] = useState<MoodTag[]>(['chill']);
+  const [selectedMoods, setSelectedMoods] = useState<MoodTag[]>(['relaxed']);
   const [skipDuplicates, setSkipDuplicates] = useState(true);
 
   const [playlistUrlsText, setPlaylistUrlsText] = useState('');
@@ -86,7 +86,7 @@ export function AdminPlaylistImportModal({
     setFetchStatus(null);
     const initialTheme = themes.find((t) => t.id === defaultThemeId) ?? themes[0];
     setTargetThemeId(initialTheme?.id ?? '');
-    setSelectedMoods(initialTheme?.moods?.length ? [initialTheme.moods[0]] : ['chill']);
+    setSelectedMoods(initialTheme?.moods?.length ? [initialTheme.moods[0]] : ['relaxed']);
     setFetchedTitle(null);
     setRawFetchedTracks([]);
     setDraftTracks([]);

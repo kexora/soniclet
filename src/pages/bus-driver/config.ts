@@ -13,7 +13,7 @@ export const busDriverConfig: ThemeConfig = {
   sfxKind: 'horn',
   sfxHindiLabel: 'हॉर्न ओके प्लीज़',
   sfxEnglishLabel: 'HORN OK PLEASE',
-  moods: ['night-drive', 'nostalgia', 'high-energy'],
+  moods: ['romantic', 'sad', 'breakup', 'relaxed', 'happy'],
   bestTimePeriod: 'lateNight',
   defaultPlaylistUrl: '',
   defaultPlaylistId: '',

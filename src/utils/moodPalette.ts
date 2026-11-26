@@ -10,61 +10,69 @@ interface MoodColorOverride {
 }
 
 const MOOD_PALETTE_MAP: Record<MoodTag, MoodColorOverride> = {
-  'night-drive': {
-    bg: '#080D1A',
+  happy: {
+    bg: '#171408',
+    accent: '#FACC15',
+    heroShadow: '#CA8A04',
+    surfaceTint: 'rgba(28, 24, 10, 0.78)',
+    surfaceElevatedTint: 'rgba(42, 36, 15, 0.92)',
+    glowTint: 'rgba(250, 204, 21, 0.25)',
+  },
+  romantic: {
+    bg: '#1A0B12',
+    accent: '#F472B6',
+    heroShadow: '#BE185D',
+    surfaceTint: 'rgba(30, 12, 22, 0.78)',
+    surfaceElevatedTint: 'rgba(46, 18, 34, 0.92)',
+    glowTint: 'rgba(244, 114, 182, 0.26)',
+  },
+  sad: {
+    bg: '#09101C',
     accent: '#60A5FA',
-    heroShadow: '#2563EB',
-    surfaceTint: 'rgba(10, 18, 34, 0.78)',
-    surfaceElevatedTint: 'rgba(16, 28, 52, 0.92)',
+    heroShadow: '#1D4ED8',
+    surfaceTint: 'rgba(11, 20, 36, 0.78)',
+    surfaceElevatedTint: 'rgba(17, 31, 56, 0.92)',
     glowTint: 'rgba(96, 165, 250, 0.24)',
   },
-  nostalgia: {
-    bg: '#18100B',
-    accent: '#F59E0B',
-    heroShadow: '#B45309',
-    surfaceTint: 'rgba(26, 18, 12, 0.78)',
-    surfaceElevatedTint: 'rgba(40, 27, 17, 0.92)',
-    glowTint: 'rgba(245, 158, 11, 0.24)',
+  breakup: {
+    bg: '#140B1C',
+    accent: '#A78BFA',
+    heroShadow: '#6D28D9',
+    surfaceTint: 'rgba(24, 14, 34, 0.78)',
+    surfaceElevatedTint: 'rgba(36, 20, 52, 0.92)',
+    glowTint: 'rgba(167, 139, 250, 0.25)',
   },
-  chill: {
-    bg: '#091715',
-    accent: '#2DD4BF',
-    heroShadow: '#0F766E',
-    surfaceTint: 'rgba(11, 27, 24, 0.78)',
-    surfaceElevatedTint: 'rgba(17, 40, 36, 0.92)',
-    glowTint: 'rgba(45, 212, 191, 0.24)',
-  },
-  'high-energy': {
+  party: {
     bg: '#1B0914',
     accent: '#FB7185',
-    heroShadow: '#BE123C',
+    heroShadow: '#E11D48',
     surfaceTint: 'rgba(30, 12, 23, 0.78)',
     surfaceElevatedTint: 'rgba(46, 18, 34, 0.92)',
     glowTint: 'rgba(251, 113, 133, 0.26)',
   },
-  morning: {
-    bg: '#161309',
-    accent: '#FACC15',
-    heroShadow: '#CA8A04',
-    surfaceTint: 'rgba(26, 22, 12, 0.78)',
-    surfaceElevatedTint: 'rgba(40, 34, 18, 0.92)',
-    glowTint: 'rgba(250, 204, 21, 0.24)',
+  relaxed: {
+    bg: '#081715',
+    accent: '#2DD4BF',
+    heroShadow: '#0F766E',
+    surfaceTint: 'rgba(10, 27, 24, 0.78)',
+    surfaceElevatedTint: 'rgba(16, 40, 36, 0.92)',
+    glowTint: 'rgba(45, 212, 191, 0.24)',
   },
-  focus: {
-    bg: '#0B0D1D',
-    accent: '#818CF8',
-    heroShadow: '#4338CA',
-    surfaceTint: 'rgba(14, 17, 36, 0.78)',
-    surfaceElevatedTint: 'rgba(22, 27, 56, 0.92)',
-    glowTint: 'rgba(129, 140, 248, 0.24)',
-  },
-  'desi-hustle': {
+  energetic: {
     bg: '#1A0D07',
     accent: '#FB923C',
-    heroShadow: '#C2410C',
+    heroShadow: '#EA580C',
     surfaceTint: 'rgba(30, 16, 10, 0.78)',
     surfaceElevatedTint: 'rgba(46, 25, 14, 0.92)',
     glowTint: 'rgba(251, 146, 60, 0.26)',
+  },
+  flirty: {
+    bg: '#170B18',
+    accent: '#E879F9',
+    heroShadow: '#A21CAF',
+    surfaceTint: 'rgba(27, 13, 30, 0.78)',
+    surfaceElevatedTint: 'rgba(42, 20, 46, 0.92)',
+    glowTint: 'rgba(232, 121, 249, 0.25)',
   },
 };
 

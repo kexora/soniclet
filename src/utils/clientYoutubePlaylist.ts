@@ -375,7 +375,7 @@ async function fetchSinglePlaylist(
     options.onProgress?.(`Resolving song titles (${done}/${total})...`);
   });
 
-  const fallbackMoods = options.fallbackMoods?.length ? options.fallbackMoods : (['chill'] as MoodTag[]);
+  const fallbackMoods = options.fallbackMoods?.length ? options.fallbackMoods : (['relaxed'] as MoodTag[]);
   const tracks: TrackItem[] = videoIds.map((vid, idx) => {
     const meta = metaMap[vid];
     const title = meta?.title || `YouTube Track (${vid})`;

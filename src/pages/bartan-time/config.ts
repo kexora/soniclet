@@ -13,7 +13,7 @@ export const bartanTimeConfig: ThemeConfig = {
   sfxKind: 'whistle',
   sfxHindiLabel: 'सीटी बजाओ',
   sfxEnglishLabel: 'COOKER WHISTLE',
-  moods: ['morning', 'chill'],
+  moods: ['happy', 'relaxed', 'romantic'],
   bestTimePeriod: 'morning',
   defaultPlaylistUrl: '',
   defaultPlaylistId: '',

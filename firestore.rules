@@ -45,16 +45,17 @@ service cloud.firestore {
     function isValidMoodList(moods) {
       return moods is list
         && moods.size() >= 1
-        && moods.size() <= 7
+        && moods.size() <= 8
         && moods[0] is string
         && moods.hasOnly([
-          'night-drive',
-          'nostalgia',
-          'chill',
-          'high-energy',
-          'morning',
-          'focus',
-          'desi-hustle'
+          'happy',
+          'romantic',
+          'sad',
+          'breakup',
+          'party',
+          'relaxed',
+          'energetic',
+          'flirty'
         ]);
     }
 

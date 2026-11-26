@@ -97,7 +97,7 @@ export function FrostedThemeDropdown({
         aria-label={isTopbar ? t.changeTheme : ariaLabel}
         className={
           isTopbar
-            ? `relative ${open ? 'z-50' : 'z-10'} inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-1.5 rounded-full border text-xs font-medium transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer backdrop-blur-xl focus-visible:outline-none focus-visible:ring-2`
+            ? `relative ${open ? 'z-50' : 'z-10'} inline-flex items-center justify-between gap-1.5 h-[34px] sm:h-[36px] w-[136px] sm:w-[152px] px-2.5 sm:px-3 rounded-full border text-[11px] sm:text-xs font-medium transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer backdrop-blur-xl focus-visible:outline-none focus-visible:ring-2`
             : `relative ${open ? 'z-50' : 'z-10'} w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-xs font-medium transition-all duration-150 cursor-pointer backdrop-blur-xl focus-visible:outline-none focus-visible:ring-2`
         }
         style={{
@@ -109,7 +109,7 @@ export function FrostedThemeDropdown({
           color: activePalette.textPrimary,
         }}
       >
-        <span className="flex items-center gap-1.5 truncate">
+        <span className="flex items-center gap-1.5 min-w-0 flex-1">
           <span
             className="flex items-center justify-center shrink-0"
             style={{ color: selectedTheme.palette.accent }}
@@ -120,7 +120,9 @@ export function FrostedThemeDropdown({
               className="w-3.5 h-3.5"
             />
           </span>
-          <span className={`truncate ${uiLocale === 'hi' ? 'font-hindi' : ''}`}>
+          <span
+            className={`flex-1 text-center truncate leading-[1.7] py-0.5 ${uiLocale === 'hi' ? 'font-hindi' : ''}`}
+          >
             {isTopbar ? t.changeTheme : selectedCopy.displayName}
           </span>
         </span>

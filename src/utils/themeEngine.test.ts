@@ -56,7 +56,7 @@ test('selectNextAutoTheme picks highest affinity/mood theme in mood-affinity mod
     autoSwitchEnabled: true,
     autoSwitchMode: 'mood-affinity' as const,
     tracksPerSwitch: 2,
-    selectedMoods: ['high-energy' as const],
+    selectedMoods: ['party' as const],
     themeAffinities: {
       ...DEFAULT_PREFERENCES.themeAffinities,
       'bhojpuri-bangers': 18,
@@ -86,7 +86,7 @@ test('filterTracksDynamically filters by language & mood with graceful non-empty
       durationSec: 254,
       durationLabel: '4:14',
       language: 'Punjabi',
-      moods: ['night-drive' as const, 'high-energy' as const],
+      moods: ['energetic' as const, 'party' as const],
     },
     {
       id: 't2',
@@ -96,7 +96,7 @@ test('filterTracksDynamically filters by language & mood with graceful non-empty
       durationSec: 470,
       durationLabel: '7:50',
       language: 'Hindi',
-      moods: ['night-drive' as const, 'chill' as const],
+      moods: ['relaxed' as const, 'sad' as const],
     },
   ];
   const punjabiOnly = filterTracksDynamically(sampleTracks, busTheme.moods, 'Punjabi', 'all');
@@ -104,27 +104,30 @@ test('filterTracksDynamically filters by language & mood with graceful non-empty
   assert.equal(punjabiOnly.usedFallback, false);
   assert.ok(punjabiOnly.tracks.every((t) => t.language === 'Punjabi'));
 
-  // Impossible combination (Bhojpuri + nostalgia) gracefully falls back rather than returning 0 tracks
-  const combo = filterTracksDynamically(sampleTracks, busTheme.moods, 'Bhojpuri', 'nostalgia');
+  // Impossible combination (Bhojpuri + breakup) gracefully falls back rather than returning 0 tracks
+  const combo = filterTracksDynamically(sampleTracks, busTheme.moods, 'Bhojpuri', 'breakup');
   assert.ok(combo.tracks.length > 0);
   assert.equal(combo.usedFallback, true);
 });
 
 test('findBestThemeForMood keeps matching theme or dynamically switches to best matching station', () => {
-  // 'night-drive' is already in 'bus-driver', so keep 'bus-driver'
+  // 'romantic' is already in 'bus-driver', so keep 'bus-driver'
   assert.equal(
-    findBestThemeForMood(THEMES, {}, DEFAULT_PREFERENCES, 'bus-driver', 'night-drive'),
+    findBestThemeForMood(THEMES, {}, DEFAULT_PREFERENCES, 'bus-driver', 'romantic'),
     'bus-driver',
   );
-  // 'focus' is not in 'bhojpuri-bangers', so dynamically switch to 'corporate-majdoor'
+  // 'relaxed' is not in 'bhojpuri-bangers', so dynamically switch to highest-affinity matching theme ('bus-driver')
   assert.equal(
-    findBestThemeForMood(THEMES, {}, DEFAULT_PREFERENCES, 'bhojpuri-bangers', 'focus'),
-    'corporate-majdoor',
+    findBestThemeForMood(THEMES, {}, DEFAULT_PREFERENCES, 'bhojpuri-bangers', 'relaxed'),
+    'bus-driver',
   );
 });
 
 test('getAvailableMoodsForTracks strictly returns moods present in the active theme songs without leaking other moods', () => {
-  assert.deepEqual(getAvailableMoodsForTracks([], ['night-drive', 'chill']), []);
+  assert.deepEqual(getAvailableMoodsForTracks([], ['romantic', 'relaxed']), [
+    { mood: 'romantic', count: 0 },
+    { mood: 'relaxed', count: 0 },
+  ]);
 
   const scopedTracks = [
     {
@@ -135,7 +138,7 @@ test('getAvailableMoodsForTracks strictly returns moods present in the active th
       durationSec: 385,
       durationLabel: '6:25',
       language: 'Hindi',
-      moods: ['high-energy' as const, 'nostalgia' as const],
+      moods: ['party' as const, 'romantic' as const],
     },
     {
       id: 's2',
@@ -145,16 +148,16 @@ test('getAvailableMoodsForTracks strictly returns moods present in the active th
       durationSec: 360,
       durationLabel: '6:00',
       language: 'Hindi',
-      moods: ['high-energy' as const],
+      moods: ['party' as const],
     },
   ];
 
-  const moods = getAvailableMoodsForTracks(scopedTracks, ['chill', 'focus']);
+  const moods = getAvailableMoodsForTracks(scopedTracks, ['relaxed', 'breakup']);
   assert.deepEqual(moods, [
-    { mood: 'high-energy', count: 2 },
-    { mood: 'nostalgia', count: 1 },
+    { mood: 'party', count: 2 },
+    { mood: 'romantic', count: 1 },
   ]);
-  assert.equal(moods.some((item) => item.mood === 'chill' || item.mood === 'focus'), false);
+  assert.equal(moods.some((item) => item.mood === 'relaxed' || item.mood === 'breakup'), false);
 });
 
 test('shuffleTracksForListener preserves all tracks, randomizes order, and avoids repeating last track at index 0', () => {
@@ -194,7 +197,7 @@ test('filterTracksDynamically strictly keeps selected language before relaxing m
       durationSec: 254,
       durationLabel: '4:14',
       language: 'Punjabi',
-      moods: ['high-energy' as const],
+      moods: ['party' as const],
     },
     {
       id: 'h1',
@@ -204,13 +207,13 @@ test('filterTracksDynamically strictly keeps selected language before relaxing m
       durationSec: 470,
       durationLabel: '7:50',
       language: 'Hindi',
-      moods: ['chill' as const],
+      moods: ['relaxed' as const],
     },
   ];
 
-  // User explicitly selected Punjabi + chill (no Punjabi chill song exists, only Hindi chill exists).
+  // User explicitly selected Punjabi + relaxed (no Punjabi relaxed song exists, only Hindi relaxed exists).
   // Must stay strictly in Punjabi rather than leaking Hindi songs!
-  const res = filterTracksDynamically(sampleTracks, busTheme.moods, 'Punjabi', 'chill');
+  const res = filterTracksDynamically(sampleTracks, busTheme.moods, 'Punjabi', 'relaxed');
   assert.equal(res.effectiveLanguage, 'Punjabi');
   assert.ok(res.tracks.every((t) => t.language === 'Punjabi'));
 });

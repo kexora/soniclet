@@ -99,7 +99,7 @@ test('Dirty Dozen #11 & #12: defensive payload sanitization enforces blueprint c
       sfxKind: 'horn',
       sfxEnglishLabel: 'Horn',
       sfxHindiLabel: 'हॉर्न',
-      moods: ['chill'],
+      moods: ['relaxed'],
       bestTimePeriod: 'evening',
       accentColor: 'not-a-hex',
       bgColor: '#111111',
@@ -124,7 +124,7 @@ test('Dirty Dozen #11 & #12: defensive payload sanitization enforces blueprint c
         title: 'Test',
         artist: 'Artist',
         language: 'Hindi',
-        moods: ['chill'],
+        moods: ['relaxed'],
         durationSec: 200,
         durationLabel: '3:20',
         isBlocked: false,
@@ -150,5 +150,6 @@ test('High-scale /publicCatalog/snapshot rule allows single-doc public get and b
 test('Theme optional iconId & artworkUrl rules enforce safe HTTPS URLs and allowlisted modes', () => {
   assert.match(RULES_CONTENT, /data\.artworkMode in \['default', 'svg', 'image', 'video'\]/);
   assert.match(RULES_CONTENT, /data\.artworkUrl\.matches\('\^https:\/\/\.\*\$'\)/);
+  assert.match(RULES_CONTENT, /'happy'[\s\S]*'romantic'[\s\S]*'sad'[\s\S]*'breakup'[\s\S]*'party'[\s\S]*'relaxed'[\s\S]*'energetic'[\s\S]*'flirty'/);
 });
 

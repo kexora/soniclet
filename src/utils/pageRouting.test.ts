@@ -27,7 +27,7 @@ test('parseThemeIdFromLocation resolves canonical URLs and friendly aliases clea
 
 test('resolveThemeEffectivePlaylist stores and merges Language x Mood custom slots independently per page', () => {
   const deluxe = THEME_MAP['deluxe-salon'];
-  const customSlotKey = buildPlaylistSlotKey('Punjabi', 'nostalgia');
+  const customSlotKey = buildPlaylistSlotKey('Punjabi', 'romantic');
 
   const pageConfig: ThemePagePlaylistConfig = {
     themeId: 'deluxe-salon',
@@ -36,10 +36,10 @@ test('resolveThemeEffectivePlaylist stores and merges Language x Mood custom slo
         slotKey: customSlotKey,
         themeId: 'deluxe-salon',
         language: 'Punjabi',
-        mood: 'nostalgia',
-        playlistUrl: 'https://music.youtube.com/playlist?list=PL_CUSTOM_PUNJABI_NOSTALGIA',
-        playlistId: 'PL_CUSTOM_PUNJABI_NOSTALGIA',
-        playlistTitle: 'Custom Punjabi Retro',
+        mood: 'romantic',
+        playlistUrl: 'https://music.youtube.com/playlist?list=PL_CUSTOM_PUNJABI_ROMANTIC',
+        playlistId: 'PL_CUSTOM_PUNJABI_ROMANTIC',
+        playlistTitle: 'Custom Punjabi Romantic',
         tracks: [
           {
             id: 'custom-p1',
@@ -59,7 +59,7 @@ test('resolveThemeEffectivePlaylist stores and merges Language x Mood custom slo
 
   assert.ok(customTrack);
   assert.equal(customTrack.language, 'Punjabi');
-  assert.ok(customTrack.moods?.includes('nostalgia'));
+  assert.ok(customTrack.moods?.includes('romantic'));
   // Embedded playlists have been removed, so only the custom slot track is present
   assert.equal(resolved.tracks.length, 1);
 });

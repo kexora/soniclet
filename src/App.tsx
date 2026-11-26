@@ -8,11 +8,6 @@ import { ThemeArtwork } from './components/ThemeArtwork';
 import { TopBar } from './components/TopBar';
 import { YouTubePlayerEngine, type YouTubePlayerHandle } from './components/YouTubePlayerEngine';
 import { DEFAULT_PREFERENCES } from './data/themes';
-import {
-  clearLocalCatalogCache,
-  fetchPublicCatalogCached,
-  readLocalCatalogCache,
-} from './firebase/catalogService';
 import { useThemePresence } from './hooks/useThemePresence';
 import { InfoPageView, getCopyrightYearRange } from './pages/info/InfoPages';
 import {
@@ -27,7 +22,7 @@ import {
   parseThemeIdFromLocation,
   type StaticPageId,
 } from './pages/registry';
-import type { FirestoreSongDoc, FirestoreThemeDoc } from './types/firebase';
+import { getLocalCatalogThemes } from './songs';
 import type {
   MoodTag,
   ThemeConfig,
@@ -37,7 +32,6 @@ import type {
   UserPreferences,
   UserStationSession,
 } from './types/radio';
-import { mergePublicCatalog } from './utils/firebaseCatalog';
 import {
   getLocalizedMood,
   getLocalizedThemeCopy,
@@ -82,6 +76,13 @@ import {
 } from './utils/themeEngine';
 
 const PREFS_STORAGE_KEY = 'desi-radio-preferences-v1';
+const LOCAL_CATALOG_THEMES: ThemeConfig[] = getLocalCatalogThemes(THEMES);
+const LOCAL_CATALOG_THEME_MAP: Record<string, ThemeConfig> = Object.fromEntries(
+  LOCAL_CATALOG_THEMES.map((t) => [t.id, t]),
+);
+const SONICLET_WATERMARK_SVG = `${(
+  (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/'
+).replace(/\/+$/, '/')}src/assets/soniclet.svg`;
 const API_BASE = ((import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '').replace(
   /\/+$/,
   '',
@@ -163,7 +164,7 @@ export function resolveInitialBootState(): InitialBootState {
       themeId: session.lastThemeId,
       hasExplicitRoute: false,
       hasStoredPreference: false,
-      isCustomTheme: !THEME_MAP[session.lastThemeId],
+      isCustomTheme: !LOCAL_CATALOG_THEME_MAP[session.lastThemeId],
       pendingRoutePath: null,
       pendingRouteSearch: '',
       session,
@@ -182,7 +183,7 @@ export function resolveInitialBootState(): InitialBootState {
       themeId: session.lastThemeId,
       hasExplicitRoute: false,
       hasStoredPreference,
-      isCustomTheme: !THEME_MAP[session.lastThemeId],
+      isCustomTheme: !LOCAL_CATALOG_THEME_MAP[session.lastThemeId],
       pendingRoutePath: null,
       pendingRouteSearch: '',
       session,
@@ -202,7 +203,7 @@ export function resolveInitialBootState(): InitialBootState {
       themeId: session.lastThemeId,
       hasExplicitRoute: true,
       hasStoredPreference,
-      isCustomTheme: !THEME_MAP[session.lastThemeId],
+      isCustomTheme: !LOCAL_CATALOG_THEME_MAP[session.lastThemeId],
       pendingRoutePath: null,
       pendingRouteSearch: '',
       session,
@@ -215,18 +216,33 @@ export function resolveInitialBootState(): InitialBootState {
 
   const rawPathname = window.location.pathname;
   const rawSearch = window.location.search;
-  const routeThemeId = parseThemeIdFromLocation(rawPathname, rawSearch);
-  const hasUnresolvedCustomPath =
-    !routeThemeId && rawPathname.replace(/^\/+|\/+$/g, '').length > 0;
-  const hasExplicitRoute = Boolean(routeThemeId || hasUnresolvedCustomPath);
-  const initialThemeId = routeThemeId ?? session.lastThemeId;
-  const isCustomTheme = !THEME_MAP[initialThemeId] || hasUnresolvedCustomPath;
+  const routeThemeId = parseThemeIdFromLocation(
+    rawPathname,
+    rawSearch,
+    undefined,
+    LOCAL_CATALOG_THEMES,
+  );
+  const hasExplicitRoute = Boolean(routeThemeId);
+  let initialThemeId: ThemeId = routeThemeId ?? session.lastThemeId;
 
-  if (!hasUnresolvedCustomPath) {
-    const canonicalPath = getThemeRoutePath(initialThemeId);
-    if (rawPathname !== canonicalPath || rawSearch) {
-      window.history.replaceState({ themeId: initialThemeId }, '', canonicalPath);
+  if (!LOCAL_CATALOG_THEME_MAP[initialThemeId]) {
+    initialThemeId =
+      LOCAL_CATALOG_THEMES.find((t) => t.seedTracks.length > 0)?.id ??
+      LOCAL_CATALOG_THEMES[0]?.id ??
+      'deluxe-salon';
+  } else if (
+    !hasExplicitRoute &&
+    (LOCAL_CATALOG_THEME_MAP[initialThemeId]?.seedTracks.length ?? 0) === 0
+  ) {
+    const firstWithSongs = LOCAL_CATALOG_THEMES.find((t) => t.seedTracks.length > 0);
+    if (firstWithSongs) {
+      initialThemeId = firstWithSongs.id;
     }
+  }
+
+  const canonicalPath = getThemeRoutePath(initialThemeId, undefined, LOCAL_CATALOG_THEMES);
+  if (rawPathname !== canonicalPath || rawSearch) {
+    window.history.replaceState({ themeId: initialThemeId }, '', canonicalPath);
   }
 
   const nextSession: UserStationSession = {
@@ -242,9 +258,9 @@ export function resolveInitialBootState(): InitialBootState {
     themeId: initialThemeId,
     hasExplicitRoute,
     hasStoredPreference,
-    isCustomTheme,
-    pendingRoutePath: hasUnresolvedCustomPath ? rawPathname : null,
-    pendingRouteSearch: hasUnresolvedCustomPath ? rawSearch : '',
+    isCustomTheme: false,
+    pendingRoutePath: null,
+    pendingRouteSearch: '',
     session: nextSession,
     language: savedFilter.language,
     mood: savedFilter.mood,
@@ -287,25 +303,7 @@ function SonicletRadioApp({ bootState }: { bootState: InitialBootState }) {
   const [selectedMood, setSelectedMood] = useState<MoodTag | 'all'>(bootState.mood);
   const [uiLocale, setUiLocale] = useState<UiLocale>(bootState.uiLocale);
 
-  // Ultra-low-read Firebase catalog (0 reads from 30-min browser cache, 1 read via publicCatalog/snapshot)
-  const initialCachedCatalog = useMemo(() => readLocalCatalogCache(false), []);
-  const [firestoreThemes, setFirestoreThemes] = useState<FirestoreThemeDoc[]>(
-    () => initialCachedCatalog?.themes ?? [],
-  );
-  const [firestoreSongs, setFirestoreSongs] = useState<FirestoreSongDoc[]>(
-    () => initialCachedCatalog?.songs ?? [],
-  );
-  const [firestoreThemesLoaded, setFirestoreThemesLoaded] = useState<boolean>(() =>
-    Boolean(initialCachedCatalog),
-  );
-  const [firestoreSongsLoaded, setFirestoreSongsLoaded] = useState<boolean>(() =>
-    Boolean(initialCachedCatalog),
-  );
-  const [customThemeWaitExpired, setCustomThemeWaitExpired] = useState<boolean>(
-    () => !bootState.isCustomTheme,
-  );
-  const pendingCustomRouteResolvedRef = useRef(!bootState.pendingRoutePath);
-  const autoPickedAvailableThemeRef = useRef(false);
+  // Local single-file-per-theme song catalog (`src/songs/<theme>/songs.json`) — instant boot, zero flicker
   const autoStartTriggeredRef = useRef(false);
   const playerEngineRef = useRef<YouTubePlayerHandle | null>(null);
 
@@ -341,15 +339,6 @@ function SonicletRadioApp({ bootState }: { bootState: InitialBootState }) {
   const bannerTimerRef = useRef<number | null>(null);
   const [sfxPulse, setSfxPulse] = useState(false);
   const [rainEnabled, setRainEnabled] = useState(false);
-
-  // Safety timeout so custom Firestore theme boot hydration never stalls offline
-  useEffect(() => {
-    if (customThemeWaitExpired || firestoreThemesLoaded) return;
-    const timer = window.setTimeout(() => {
-      setCustomThemeWaitExpired(true);
-    }, 1200);
-    return () => window.clearTimeout(timer);
-  }, [customThemeWaitExpired, firestoreThemesLoaded]);
 
   // Subscribe to browser online/offline and Network Information API changes
   useEffect(() => {
@@ -433,136 +422,11 @@ function SonicletRadioApp({ bootState }: { bootState: InitialBootState }) {
     };
   }, []);
 
-  // Load public catalog with 30-min local cache -> 1-read publicCatalog/snapshot (zero onSnapshot listeners)
-  const refreshPublicCatalog = useCallback(async (forceRefresh = false) => {
-    const result = await fetchPublicCatalogCached({ forceRefresh });
-    setFirestoreThemes(result.themes);
-    setFirestoreSongs(result.songs);
-    setFirestoreThemesLoaded(true);
-    setFirestoreSongsLoaded(true);
-  }, []);
-
-  useEffect(() => {
-    if (isAdminRoute) return;
-    let active = true;
-    void fetchPublicCatalogCached({ forceRefresh: false }).then((result) => {
-      if (!active) return;
-      setFirestoreThemes(result.themes);
-      setFirestoreSongs(result.songs);
-      setFirestoreThemesLoaded(true);
-      setFirestoreSongsLoaded(true);
-    });
-    return () => {
-      active = false;
-    };
-  }, [isAdminRoute]);
-
-  const catalogResult = useMemo(
-    () => mergePublicCatalog(THEMES, firestoreThemes, firestoreSongs),
-    [firestoreThemes, firestoreSongs],
-  );
-  const catalogThemes = catalogResult.themes;
-  const catalogThemeMap = useMemo<Record<string, ThemeConfig>>(
-    () => Object.fromEntries(catalogThemes.map((t) => [t.id, t])),
-    [catalogThemes],
-  );
+  const catalogThemes = LOCAL_CATALOG_THEMES;
+  const catalogThemeMap = LOCAL_CATALOG_THEME_MAP;
 
   const activeTheme =
-    catalogThemeMap[activeThemeId] ?? catalogThemes[0] ?? THEME_MAP['bus-driver'];
-
-  // Resolve custom Firestore theme URLs (e.g. /90s-dance) once the first snapshot arrives
-  useEffect(() => {
-    if (!firestoreThemesLoaded || pendingCustomRouteResolvedRef.current) return;
-    pendingCustomRouteResolvedRef.current = true;
-    const pendingPath = bootState.pendingRoutePath;
-    if (!pendingPath) return;
-
-    const matchedCustomId = parseThemeIdFromLocation(
-      pendingPath,
-      bootState.pendingRouteSearch,
-      undefined,
-      catalogThemes,
-    );
-    if (matchedCustomId && catalogThemeMap[matchedCustomId]) {
-      const saved = getStoredThemeFilter(userSession, matchedCustomId);
-      setActiveThemeId(matchedCustomId);
-      setSelectedLanguage(saved.language);
-      setSelectedMood(saved.mood);
-      const canonical = getThemeRoutePath(matchedCustomId, undefined, catalogThemes);
-      if (window.location.pathname !== canonical || window.location.search) {
-        window.history.replaceState({ themeId: matchedCustomId }, '', canonical);
-      }
-    } else {
-      const canonical = getThemeRoutePath(activeTheme.id, undefined, catalogThemes);
-      if (window.location.pathname !== canonical || window.location.search) {
-        window.history.replaceState({ themeId: activeTheme.id }, '', canonical);
-      }
-    }
-  }, [
-    firestoreThemesLoaded,
-    bootState.pendingRoutePath,
-    bootState.pendingRouteSearch,
-    catalogThemes,
-    catalogThemeMap,
-    userSession,
-    activeTheme.id,
-  ]);
-
-  // If the currently open theme gets blocked by an admin, smoothly switch to the first active theme
-  useEffect(() => {
-    if (!firestoreThemesLoaded || catalogThemes.length === 0) return;
-    if (!catalogThemeMap[activeThemeId]) {
-      const firstPlayable = catalogThemes.find((t) => t.seedTracks.length > 0) ?? catalogThemes[0];
-      setActiveThemeId(firstPlayable.id);
-      setCurrentTrackIndex(0);
-      setCurrentSec(0);
-    }
-  }, [firestoreThemesLoaded, catalogThemes, catalogThemeMap, activeThemeId]);
-
-  // For new visitors (or when landing on a default theme that currently has 0 songs),
-  // automatically open the first active theme that actually has songs in Firebase.
-  useEffect(() => {
-    if (isAdminRoute || activeStaticPage) return;
-    if (!firestoreThemesLoaded || !firestoreSongsLoaded) return;
-    if (!pendingCustomRouteResolvedRef.current) return;
-    if (autoPickedAvailableThemeRef.current) return;
-    autoPickedAvailableThemeRef.current = true;
-
-    const currentHasSongs = (catalogThemeMap[activeThemeId]?.seedTracks.length ?? 0) > 0;
-    if (currentHasSongs) return;
-
-    const firstAvailableWithSongs = catalogThemes.find((t) => t.seedTracks.length > 0);
-    if (!firstAvailableWithSongs || firstAvailableWithSongs.id === activeThemeId) return;
-
-    // Auto-redirect when the user visited the root URL OR when their current station is empty
-    const saved = getStoredThemeFilter(userSession, firstAvailableWithSongs.id);
-    setActiveThemeId(firstAvailableWithSongs.id);
-    setSelectedLanguage(saved.language);
-    setSelectedMood(saved.mood);
-    setCurrentTrackIndex(0);
-    setCurrentSec(0);
-    setDurationSec(0);
-
-    const canonical = getThemeRoutePath(firstAvailableWithSongs.id, undefined, catalogThemes);
-    if (typeof window !== 'undefined' && window.location.pathname !== canonical) {
-      window.history.replaceState({ themeId: firstAvailableWithSongs.id }, '', canonical);
-    }
-    const nextSession: UserStationSession = {
-      lastThemeId: firstAvailableWithSongs.id,
-      byTheme: userSession.byTheme,
-    };
-    setUserSession(nextSession);
-    saveUserStationSession(nextSession);
-  }, [
-    isAdminRoute,
-    activeStaticPage,
-    firestoreThemesLoaded,
-    firestoreSongsLoaded,
-    catalogThemes,
-    catalogThemeMap,
-    activeThemeId,
-    userSession,
-  ]);
+    catalogThemeMap[activeThemeId] ?? catalogThemes[0] ?? THEME_MAP['deluxe-salon'];
 
   const activePageConfig: ThemePagePlaylistConfig = pagePlaylistConfigs[activeTheme.id] ?? {
     themeId: activeTheme.id,
@@ -642,11 +506,10 @@ function SonicletRadioApp({ bootState }: { bootState: InitialBootState }) {
   // Automatically start playback as soon as songs load for the visitor's available theme
   useEffect(() => {
     if (isAdminRoute || activeStaticPage || autoStartTriggeredRef.current) return;
-    if (!firestoreThemesLoaded || !firestoreSongsLoaded) return;
     if (!currentTrack) return;
     autoStartTriggeredRef.current = true;
     setIsPlaying(true);
-  }, [isAdminRoute, activeStaticPage, firestoreThemesLoaded, firestoreSongsLoaded, currentTrack]);
+  }, [isAdminRoute, activeStaticPage, currentTrack]);
 
   // Low-read Firebase live listener presence (getCountFromServer + throttled adaptive heartbeats for 100k+ scale)
   const adminThemeIds = useMemo(
@@ -738,8 +601,6 @@ function SonicletRadioApp({ bootState }: { bootState: InitialBootState }) {
       const nextId = targetThemeId && catalogThemeMap[targetThemeId] ? targetThemeId : activeTheme.id;
       setIsAdminRoute(false);
       setActiveStaticPage(null);
-      clearLocalCatalogCache();
-      void refreshPublicCatalog(true);
       if (nextId !== activeThemeId) {
         const saved = getStoredThemeFilter(userSession, nextId);
         setActiveThemeId(nextId);
@@ -756,7 +617,6 @@ function SonicletRadioApp({ bootState }: { bootState: InitialBootState }) {
       catalogThemeMap,
       userSession,
       navigateToThemeUrl,
-      refreshPublicCatalog,
     ],
   );
 
@@ -1200,32 +1060,10 @@ function SonicletRadioApp({ bootState }: { bootState: InitialBootState }) {
     const fresh = evaluateNetworkSnapshot();
     setNetworkSnapshot(fresh);
     setSustainedSlowBuffering(false);
-    if (fresh.kind !== 'offline') {
-      void refreshPublicCatalog(true);
-      if (isPlaying) {
-        playerEngineRef.current?.playNow();
-      }
+    if (fresh.kind !== 'offline' && isPlaying) {
+      playerEngineRef.current?.playNow();
     }
-  }, [refreshPublicCatalog, isPlaying]);
-
-  const awaitingCustomThemeCatalog =
-    !isAdminRoute &&
-    !activeStaticPage &&
-    bootState.isCustomTheme &&
-    !catalogThemeMap[activeThemeId] &&
-    !firestoreThemesLoaded &&
-    !customThemeWaitExpired;
-
-  if (awaitingCustomThemeCatalog) {
-    return (
-      <div
-        data-testid="boot-loading-gate"
-        className="h-[100dvh] w-full overflow-hidden"
-        style={{ backgroundColor: '#0F0B0A' }}
-        aria-busy="true"
-      />
-    );
-  }
+  }, [isPlaying]);
 
   if (isAdminRoute) {
     return (
@@ -1306,6 +1144,20 @@ function SonicletRadioApp({ bootState }: { bootState: InitialBootState }) {
         {/* Gentle Monsoon Rain + Drifting Clouds + Soft Lightning Ambience */}
         <RainAtmosphere enabled={rainEnabled} />
 
+        {/* Subtle Transparent SVG Brand Watermark */}
+        <div
+          aria-hidden="true"
+          data-testid="soniclet-svg-watermark"
+          className="pointer-events-none select-none fixed right-3.5 bottom-[7.25rem] sm:right-6 sm:bottom-6 z-[5] opacity-25 transition-opacity duration-500"
+        >
+          <img
+            src={SONICLET_WATERMARK_SVG}
+            alt=""
+            draggable={false}
+            className="w-10 h-10 sm:w-12 sm:h-12 object-contain drop-shadow-[0_4px_16px_rgba(0,0,0,0.45)]"
+          />
+        </div>
+
         {/* Persistent Top Navigation — smoothly transitions accent colors across themes & moods */}
         <div className="relative shrink-0">
           <TopBar
@@ -1334,7 +1186,7 @@ function SonicletRadioApp({ bootState }: { bootState: InitialBootState }) {
         <main className="relative z-10 flex-1 min-h-0 flex flex-col items-center px-3 sm:px-4 pt-2 pb-1 sm:py-4">
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
-              key={`${activeTheme.id}-${uiLocale}`}
+              key={activeTheme.id}
               initial={{ opacity: 0, y: 14, scale: 0.96, filter: 'blur(18px)' }}
               animate={{ opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }}
               exit={{ opacity: 0, y: -10, scale: 1.03, filter: 'blur(16px)' }}
@@ -1449,6 +1301,13 @@ function SonicletRadioApp({ bootState }: { bootState: InitialBootState }) {
               style={{ color: palette.textMuted, opacity: 0.78 }}
             >
               <span className="inline-flex items-center gap-1.5">
+                <img
+                  src={SONICLET_WATERMARK_SVG}
+                  alt=""
+                  aria-hidden="true"
+                  draggable={false}
+                  className="w-3.5 h-3.5 sm:w-4 sm:h-4 object-contain shrink-0"
+                />
                 <span>© {copyrightYearRange}</span>
                 <span className="font-semibold" style={{ color: palette.textPrimary }}>
                   SONICLET

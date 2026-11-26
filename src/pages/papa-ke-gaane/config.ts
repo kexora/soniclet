@@ -13,7 +13,7 @@ export const papaKeGaaneConfig: ThemeConfig = {
   sfxKind: 'radio',
   sfxHindiLabel: 'रेडियो ट्यून',
   sfxEnglishLabel: 'RADIO STATIC',
-  moods: ['nostalgia', 'morning'],
+  moods: ['relaxed', 'romantic', 'happy', 'sad'],
   bestTimePeriod: 'morning',
   defaultPlaylistUrl: '',
   defaultPlaylistId: '',

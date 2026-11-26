@@ -56,31 +56,34 @@ export function inferTrackLanguage(
 export function inferTrackMoods(
   title: string,
   artist: string,
-  fallbackMoods: MoodTag[] = ['chill'],
+  fallbackMoods: MoodTag[] = ['relaxed'],
 ): MoodTag[] {
   const hay = `${title} ${artist}`.toLowerCase();
   const inferred = new Set<MoodTag>();
 
-  if (/kishore|rafi|mukesh|90s|pardes|sanu|udit|blackmail|aradhana|anari|chaahat|aashiqui/.test(hay)) {
-    inferred.add('nostalgia');
+  if (/breakup|bewafa|judai|tadap|channa mereya|dhoka|alvida|tanha|jhanjhariya|toota|dil tod/.test(hay)) {
+    inferred.add('breakup');
   }
-  if (/night|chaahat|kesariya|tum hi ho|kala chashma|highway|drive/.test(hay)) {
-    inferred.add('night-drive');
+  if (/sad|dard|babul|bidai|rona|aansu|gham|khairiyat|agar tum saath|tum hi ho|yaad|tanha/.test(hay)) {
+    inferred.add('sad');
   }
-  if (/lofi|focus|study|beats|kun faya|iktara|ud chala|relax|ship/.test(hay)) {
-    inferred.add('focus');
+  if (/pyar|pyaar|ishq|mohabbat|dil|sanam|mehboob|saamne|nain|pehla nasha|kesariya|chaahat|romantic|love|aashiqui/.test(hay)) {
+    inferred.add('romantic');
   }
-  if (/lollipop|khesari|pawan|brown munde|kala chashma|bass|dj|party|bhojpuri/.test(hay)) {
-    inferred.add('high-energy');
+  if (/party|disco|dance|dj|nachle|kajra|balle balle|dhol|bolo ta ra|muqabala|bass|item|bhojpuri|lollipop|kala chashma/.test(hay)) {
+    inferred.add('party');
   }
-  if (/brown munde|pawan|khesari|hustle|mistri/.test(hay)) {
-    inferred.add('desi-hustle');
+  if (/energetic|energy|pump|hustle|brown munde|khiladi|gaddi|rangeela|balle|dholak|beat|remix|power/.test(hay)) {
+    inferred.add('energetic');
   }
-  if (/pasoori|iktara|vaaste|morning|subah|kishore|mukesh|chai/.test(hay)) {
-    inferred.add('morning');
+  if (/flirt|aankh maare|goli maare|choli|ole ole|husn|mast|chamiya|dilbar|nakhra|lahariya|makaiya|raja ji|thumka|lehenga|लहंगा/.test(hay)) {
+    inferred.add('flirty');
   }
-  if (/pehla nasha|do dil|khairiyat|agar tum|pasoori|lofi|chill|salon/.test(hay)) {
-    inferred.add('chill');
+  if (/happy|khush|smile|soni|mela|holi|celebrat|bhangra|shava|chai|morning|subah|jolly/.test(hay)) {
+    inferred.add('happy');
+  }
+  if (/lofi|chill|relax|calm|peace|kun faya|iktara|acoustic|unplugged|sooth|ambient|sukoon/.test(hay)) {
+    inferred.add('relaxed');
   }
 
   if (inferred.size === 0) {

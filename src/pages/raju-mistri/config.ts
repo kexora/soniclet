@@ -13,7 +13,7 @@ export const rajuMistriConfig: ThemeConfig = {
   sfxKind: 'hammer',
   sfxHindiLabel: 'थपाकी मार',
   sfxEnglishLabel: 'HAMMER TAP',
-  moods: ['desi-hustle', 'high-energy'],
+  moods: ['energetic', 'party', 'happy'],
   bestTimePeriod: 'workday',
   defaultPlaylistUrl: '',
   defaultPlaylistId: '',

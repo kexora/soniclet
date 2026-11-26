@@ -12,7 +12,7 @@ export const bhojpuriBangersConfig: ThemeConfig = {
   sfxKind: 'dholak',
   sfxHindiLabel: 'ढोलक बीट',
   sfxEnglishLabel: 'DHOLAK DROP',
-  moods: ['high-energy', 'desi-hustle'],
+  moods: ['party', 'flirty', 'energetic', 'happy', 'romantic', 'sad', 'breakup'],
   bestTimePeriod: 'evening',
   defaultPlaylistUrl: '',
   defaultPlaylistId: '',

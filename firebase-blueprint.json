@@ -115,7 +115,7 @@
         },
         "moods": {
           "type": "array",
-          "description": "Allowed mood tags for this theme (1 to 7 entries)."
+          "description": "Allowed real mood tags for this theme (1 to 8 entries: happy, romantic, sad, breakup, party, relaxed, energetic, flirty)."
         },
         "bestTimePeriod": {
           "type": "string",
@@ -268,7 +268,7 @@
         },
         "moods": {
           "type": "array",
-          "description": "Mood tags for dynamic filtering (1 to 7 entries)."
+          "description": "Real mood tags for dynamic filtering (1 to 8 entries: happy, romantic, sad, breakup, party, relaxed, energetic, flirty)."
         },
         "durationSec": {
           "type": "number",

@@ -56,7 +56,7 @@ test('mergePublicCatalog excludes blocked themes and blocked songs and never fal
       sfxKind: 'hammer',
       sfxEnglishLabel: 'Hammer Tap',
       sfxHindiLabel: 'थपाकी मार',
-      moods: ['desi-hustle'],
+      moods: ['energetic'],
       bestTimePeriod: 'workday',
       accentColor: '#F97316',
       bgColor: '#120C08',
@@ -77,7 +77,7 @@ test('mergePublicCatalog excludes blocked themes and blocked songs and never fal
       sfxKind: 'horn',
       sfxEnglishLabel: 'Horn',
       sfxHindiLabel: 'हॉर्न',
-      moods: ['chill'],
+      moods: ['relaxed'],
       bestTimePeriod: 'evening',
       accentColor: '#38BDF8',
       bgColor: '#0C1118',
@@ -97,7 +97,7 @@ test('mergePublicCatalog excludes blocked themes and blocked songs and never fal
       title: 'Allowed Song',
       artist: 'AP Dhillon',
       language: 'Punjabi',
-      moods: ['desi-hustle'],
+      moods: ['energetic'],
       durationSec: 254,
       durationLabel: '4:14',
       thumbnail: '',
@@ -112,7 +112,7 @@ test('mergePublicCatalog excludes blocked themes and blocked songs and never fal
       title: 'Blocked Song',
       artist: 'Hidden Artist',
       language: 'Hindi',
-      moods: ['desi-hustle'],
+      moods: ['energetic'],
       durationSec: 210,
       durationLabel: '3:30',
       thumbnail: '',
@@ -143,7 +143,7 @@ test('parseBulkPlaylistText & prepareBulkImportTracks parse mixed links and flag
     'not a valid line',
   ].join('\n');
 
-  const parsed = parseBulkPlaylistText(input, 'Hindi', ['chill']);
+  const parsed = parseBulkPlaylistText(input, 'Hindi', ['relaxed']);
   assert.equal(parsed.length, 2);
   assert.equal(parsed[0].videoId, 'BddP6PYo2gs');
   assert.equal(parsed[0].title, 'Kesariya');
@@ -158,7 +158,7 @@ test('parseBulkPlaylistText & prepareBulkImportTracks parse mixed links and flag
       title: 'Brown Munde',
       artist: 'AP Dhillon',
       language: 'Punjabi',
-      moods: ['desi-hustle'],
+      moods: ['energetic'],
       durationSec: 254,
       durationLabel: '4:14',
       thumbnail: '',
@@ -168,12 +168,12 @@ test('parseBulkPlaylistText & prepareBulkImportTracks parse mixed links and flag
     },
   ];
 
-  const prepared = prepareBulkImportTracks(parsed, existing, 'Hindi', ['focus'], false);
+  const prepared = prepareBulkImportTracks(parsed, existing, 'Hindi', ['sad'], false);
   assert.equal(prepared.length, 2);
   assert.equal(prepared[0].isDuplicate, false);
   assert.equal(prepared[0].selected, true);
   assert.equal(prepared[0].language, 'Hindi');
-  assert.deepEqual(prepared[0].moods, ['focus']);
+  assert.deepEqual(prepared[0].moods, ['sad']);
   assert.equal(prepared[1].isDuplicate, true);
   assert.equal(prepared[1].selected, false);
 });

@@ -7,11 +7,10 @@
    width="1254"
    height="1254"
    viewBox="0 0 1254 1254"
-   sodipodi:docname="somiclet colorful bg.svg"
+   sodipodi:docname="somicletx.svg"
    inkscape:version="1.4.2 (f4327f4, 2025-05-13)"
    xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
    xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
-   xmlns:xlink="http://www.w3.org/1999/xlink"
    xmlns="http://www.w3.org/2000/svg"
    xmlns:svg="http://www.w3.org/2000/svg"
    xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
@@ -20,37 +19,10 @@
   <title
      id="title111">sonicletx</title>
   <defs
-     id="defs1">
-    <linearGradient
-       id="linearGradient125"
-       inkscape:collect="always">
-      <stop
-         style="stop-color:#9000fb;stop-opacity:0.86122447;"
-         offset="0"
-         id="stop125" />
-      <stop
-         style="stop-color:#0200ff;stop-opacity:0.56326532;"
-         offset="0.51216495"
-         id="stop127" />
-      <stop
-         style="stop-color:#00fbff;stop-opacity:0.60816324;"
-         offset="1"
-         id="stop126" />
-    </linearGradient>
-    <linearGradient
-       inkscape:collect="always"
-       xlink:href="#linearGradient125"
-       id="linearGradient126"
-       x1="135.34311"
-       y1="1011.553"
-       x2="1122.3141"
-       y2="240.44679"
-       gradientUnits="userSpaceOnUse"
-       spreadMethod="pad" />
-  </defs>
+     id="defs1" />
   <sodipodi:namedview
      id="namedview1"
-     pagecolor="#fffff7"
+     pagecolor="#000000"
      bordercolor="#000000"
      borderopacity="0.25"
      inkscape:showpageshadow="2"
@@ -58,9 +30,9 @@
      inkscape:pagecheckerboard="0"
      inkscape:deskcolor="#d1d1d1"
      showgrid="false"
-     inkscape:zoom="0.1767767"
-     inkscape:cx="585.48441"
-     inkscape:cy="823.07229"
+     inkscape:zoom="0.5"
+     inkscape:cx="202"
+     inkscape:cy="455"
      inkscape:window-width="1366"
      inkscape:window-height="715"
      inkscape:window-x="-8"
@@ -71,14 +43,6 @@
      inkscape:groupmode="layer"
      inkscape:label="Image"
      id="g1">
-    <rect
-       style="opacity:1;mix-blend-mode:soft-light;fill:url(#linearGradient126);fill-opacity:0.966118;fill-rule:evenodd;stroke:#ffffff;stroke-width:0.484;stroke-opacity:1;paint-order:stroke fill markers"
-       id="rect125"
-       width="1252"
-       height="1260"
-       x="2.8284268"
-       y="-4"
-       ry="0" />
     <path
        style="fill:#ffffff;fill-opacity:0.96611804"
        d="M 384.65606,541.91053 C 0,0 0,0 384.65606,541.91053 Z"
@@ -92,10 +56,9 @@
        d="m 812.87166,893.44178 c 54.32905,-7.96518 102.78479,-38.9967 123.29662,-78.96033 5.84675,-11.39135 9.06728,-20.42512 11.96504,-33.56267 3.26092,-14.78402 3.29805,-39.6982 0.0821,-55.10144 C 944.84481,709.67322 940.72153,697.95121 932.97832,682.5 924.20094,664.98517 915.57253,652.83403 901.51105,638.18561 883.05118,618.9552 865.4404,605.96444 843.5,595.39321 c -20.99136,-10.11396 -38.22522,-14.12437 -56.34598,-13.11202 -19.33188,1.08002 -32.25754,6.70311 -45.19765,19.66247 -9.75314,9.76765 -14.66423,18.37027 -17.96358,31.4663 C 722.06969,641.0433 722,644.75104 722,739.43006 c 0,95.49038 0.0542,98.30556 2.02807,105.42868 6.98083,25.19117 25.72175,43.29202 50.37669,48.65613 8.39446,1.82637 25.73581,1.79342 38.4669,-0.0731 z"
        id="path122" />
     <path
-       style="fill:#ffffff;fill-opacity:0.966118"
-       d="m 480.5,893.48476 c 8.92451,-1.88756 21.43049,-7.89965 28.54566,-13.72297 C 522.76204,868.89493 531.45633,853.14224 533.5,836.5 V 739 c 0,-109.45449 0.39951,-103.09182 -7.5034,-119.5 -15.53358,-32.2511 -51.30922,-44.90759 -92.88359,-32.85982 -16.79874,4.86809 -40.48072,17.67882 -57.50107,31.10511 -36.36749,28.68805 -59.88611,64.99799 -68.65392,105.99341 -2.96575,13.86689 -3.74533,39.55529 -1.57747,51.97996 3.01973,17.30692 10.21148,35.79424 19.17094,49.28134 22.53674,33.92561 68.78584,61.37171 114.44851,67.91841 4.125,0.59141 8.625,1.24042 10,1.44226 6.6617,0.97785 25.16835,0.46325 31.5,-0.87591 z"
-       id="path120"
-       sodipodi:nodetypes="sscssssssssss" />
+       style="fill:#ffffff;fill-opacity:0.96611804"
+       d="m 480.5,893.48476 c 8.92451,-1.88756 21.43049,-7.89965 28.54566,-13.72297 10.13245,-8.29276 17.93069,-20.75321 22.19391,-35.46261 L 533.5,836.5 V 739 c 0,-109.45449 0.39951,-103.09182 -7.5034,-119.5 -15.53358,-32.2511 -51.30922,-44.90759 -92.88359,-32.85982 -16.79874,4.86809 -40.48072,17.67882 -57.50107,31.10511 -36.36749,28.68805 -59.88611,64.99799 -68.65392,105.99341 -2.96575,13.86689 -3.74533,39.55529 -1.57747,51.97996 3.01973,17.30692 10.21148,35.79424 19.17094,49.28134 22.53674,33.92561 68.78584,61.37171 114.44851,67.91841 4.125,0.59141 8.625,1.24042 10,1.44226 6.6617,0.97785 25.16835,0.46325 31.5,-0.87591 z"
+       id="path120" />
     <path
        style="opacity:0.493438;fill:#1cffff;fill-opacity:0.96611804;stroke-width:0.00924306;paint-order:stroke fill markers"
        d="m 722.01823,742.57639 c 0,-5.41088 0.006,-8.13542 0.0191,-8.13542 0.0127,0 0.0191,2.72454 0.0191,8.13542 0,5.41088 -0.006,8.13542 -0.0191,8.13542 -0.0127,0 -0.0191,-2.72454 -0.0191,-8.13542 z"

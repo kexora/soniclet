@@ -10,13 +10,14 @@ export type BuiltInThemeId =
 export type ThemeId = BuiltInThemeId | (string & {});
 
 export type MoodTag =
-  | 'night-drive'
-  | 'nostalgia'
-  | 'chill'
-  | 'high-energy'
-  | 'morning'
-  | 'focus'
-  | 'desi-hustle';
+  | 'happy'
+  | 'romantic'
+  | 'sad'
+  | 'breakup'
+  | 'party'
+  | 'relaxed'
+  | 'energetic'
+  | 'flirty';
 
 export type TimePeriod = 'morning' | 'workday' | 'evening' | 'lateNight';
 

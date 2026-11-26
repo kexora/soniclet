@@ -16,6 +16,10 @@ import {
   parseIsoDurationToSeconds,
   parseYouTubeRssFeed,
 } from './src/utils/playlistParser.ts';
+import {
+  generateSitemapXml,
+  type ThemeSitemapEntry,
+} from './src/utils/sitemapGenerator.ts';
 import type { ThemeId, ThemePlaylistOverride, TrackItem } from './src/types/radio.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -486,6 +490,36 @@ async function startServer() {
 
   app.get('/api/presence', (_req, res) => {
     res.json(presence.getSnapshot());
+  });
+
+  // Automatically generated XML sitemap backed by src/songs/themes.json
+  app.get('/sitemap.xml', async (_req, res) => {
+    try {
+      const themesRaw = await fs.readFile(path.join(__dirname, 'src/songs/themes.json'), 'utf8');
+      const themes = JSON.parse(themesRaw) as ThemeSitemapEntry[];
+      const songsCountBySlug: Record<string, number> = {};
+      await Promise.all(
+        themes.map(async (theme) => {
+          const slug = (theme.slug || theme.id || '').trim().toLowerCase();
+          if (!slug) return;
+          try {
+            const raw = await fs.readFile(
+              path.join(__dirname, 'src/songs', slug, 'songs.json'),
+              'utf8',
+            );
+            const list = JSON.parse(raw);
+            songsCountBySlug[slug] = Array.isArray(list) ? list.length : 0;
+          } catch {
+            songsCountBySlug[slug] = 0;
+          }
+        }),
+      );
+      const xml = generateSitemapXml(themes, { songsCountBySlug });
+      res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+      res.send(xml);
+    } catch {
+      res.status(500).send('Unable to generate sitemap.xml');
+    }
   });
 
   if (process.env.NODE_ENV === 'production') {

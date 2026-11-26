@@ -242,23 +242,25 @@ export function localizeLanguageName(language: string, locale: UiLocale): string
 }
 
 const MOOD_HI_LABELS: Record<MoodTag, { label: string; subtitle: string }> = {
-  'night-drive': { label: 'नाइट ड्राइव', subtitle: 'हाईवे सफ़र और 90s की यादें' },
-  nostalgia: { label: 'पुरानी यादें', subtitle: 'पुराना कैसेट और सुनहरे नग़मे' },
-  chill: { label: 'चिल और रिलैक्स', subtitle: 'सुकून भरे और सैलून वाइब्स' },
-  'high-energy': { label: 'हाई एनर्जी', subtitle: 'फुल बेस, ढोलक और पार्टी बीट्स' },
-  morning: { label: 'सुबह की ताज़गी', subtitle: 'चाय, किचन और नई शुरुआत' },
-  focus: { label: 'डीप फोकस', subtitle: 'लेट-नाइट काम और लो-फाई बीट्स' },
-  'desi-hustle': { label: 'देसी हसल', subtitle: 'मेहनत और नॉन-स्टॉप जोश' },
+  happy: { label: 'खुश', subtitle: 'खुशनुमा और मज़ेदार गाने' },
+  romantic: { label: 'रोमांटिक', subtitle: 'प्यार भरे और दिल को छूने वाले नग़मे' },
+  sad: { label: 'उदास', subtitle: 'भावुक और दिल को छू जाने वाले गाने' },
+  breakup: { label: 'ब्रेकअप', subtitle: 'टूटे दिल और जुदाई के दर्द भरे गाने' },
+  party: { label: 'पार्टी', subtitle: 'डांस फ्लोर और पार्टी के धमाकेदार गाने' },
+  relaxed: { label: 'सुकून', subtitle: 'शांति, आराम और सुकून भरे गाने' },
+  energetic: { label: 'जोश', subtitle: 'फुल जोश, एनर्जी और तेज़ बीट्स' },
+  flirty: { label: 'मस्ती', subtitle: 'शरारत, छेड़छाड़ और फुल मस्ती' },
 };
 
 const MOOD_EN_LABELS: Record<MoodTag, { label: string; subtitle: string }> = {
-  'night-drive': { label: 'Night Drive', subtitle: 'Highway cruising & 90s nostalgia' },
-  nostalgia: { label: 'Nostalgia', subtitle: 'Old-school tape & golden melodies' },
-  chill: { label: 'Chill & Grooming', subtitle: 'Easy acoustic & salon vibes' },
-  'high-energy': { label: 'High Energy', subtitle: 'Full bass, dholak & party anthems' },
-  morning: { label: 'Morning Routine', subtitle: 'Chai, kitchen & fresh starts' },
-  focus: { label: 'Deep Focus', subtitle: 'Late-night sprint & lo-fi beats' },
-  'desi-hustle': { label: 'Desi Hustle', subtitle: 'Site work & unstoppable grind' },
+  happy: { label: 'Happy', subtitle: 'Feel-good smiles & upbeat joy' },
+  romantic: { label: 'Romantic', subtitle: 'Love ballads & heartfelt melodies' },
+  sad: { label: 'Sad', subtitle: 'Emotional & soul-stirring songs' },
+  breakup: { label: 'Breakup', subtitle: 'Heartbreak & letting go anthems' },
+  party: { label: 'Party', subtitle: 'Dance floor bangers & dholak hits' },
+  relaxed: { label: 'Relaxed', subtitle: 'Calm, peaceful & easy listening' },
+  energetic: { label: 'Energetic', subtitle: 'High-voltage pump & unstoppable beats' },
+  flirty: { label: 'Flirty & Fun', subtitle: 'Playful teasing & cheeky charm' },
 };
 
 export function getLocalizedMood(

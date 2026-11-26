@@ -74,8 +74,10 @@ test('i18n translates UI labels, languages, moods, and theme copy between Englis
   assert.equal(localizeLanguageName('Punjabi', 'hi'), 'पंजाबी');
   assert.equal(localizeLanguageName('Bhojpuri', 'hi'), 'भोजपुरी');
 
-  assert.equal(getLocalizedMood('night-drive', 'en').label, 'Night Drive');
-  assert.equal(getLocalizedMood('night-drive', 'hi').label, 'नाइट ड्राइव');
+  assert.equal(getLocalizedMood('happy', 'en').label, 'Happy');
+  assert.equal(getLocalizedMood('happy', 'hi').label, 'खुश');
+  assert.equal(getLocalizedMood('breakup', 'en').label, 'Breakup');
+  assert.equal(getLocalizedMood('breakup', 'hi').label, 'ब्रेकअप');
 
   const busTheme = THEME_MAP['bus-driver'];
   const busEn = getLocalizedThemeCopy(busTheme, 'en');

@@ -13,7 +13,7 @@ export const corporateMajdoorConfig: ThemeConfig = {
   sfxKind: 'ping',
   sfxHindiLabel: 'स्लैक पिंग',
   sfxEnglishLabel: 'MEETING PING',
-  moods: ['focus', 'chill'],
+  moods: ['relaxed', 'sad', 'breakup'],
   bestTimePeriod: 'workday',
   defaultPlaylistUrl: '',
   defaultPlaylistId: '',

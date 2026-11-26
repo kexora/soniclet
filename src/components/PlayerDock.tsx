@@ -146,7 +146,7 @@ export function PlayerDock({
                 className="min-w-0"
               >
                 <h2
-                  className="text-xs sm:text-sm font-semibold truncate leading-snug"
+                  className="text-xs sm:text-sm font-semibold truncate leading-[1.55]"
                   style={{ color: hasTrack ? palette.textPrimary : palette.textMuted }}
                   data-testid="current-track-title"
                 >
