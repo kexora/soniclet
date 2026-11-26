@@ -10,6 +10,10 @@ import { VALID_MOODS } from './firebaseCatalog';
 import { getMoodAdjustedPalette, getMoodOverlayTint } from './moodPalette';
 import { evaluateNetworkSnapshot } from './networkMonitor';
 import {
+  detectDeviceForInstall,
+  SONICLET_PLAY_STORE_URL,
+} from './deviceInstall';
+import {
   buildSeoRoutesFromThemes,
   generateSitemapXml,
   PUBLIC_SITE_ORIGIN,
@@ -193,4 +197,59 @@ test('index.html head structured data and meta tags declare Soniclet as primary 
   assert.equal(websiteSchema.name, 'Soniclet');
   assert.equal(websiteSchema.url, 'https://soniclet.kexora.in/');
   assert.ok(Array.isArray(websiteSchema.alternateName) && websiteSchema.alternateName.length > 0);
+});
+
+test('detectDeviceForInstall shows Play Store on Android phones and auto-detected device PWA CTA elsewhere', () => {
+  assert.equal(
+    SONICLET_PLAY_STORE_URL,
+    'https://play.google.com/store/apps/details?id=com.kexora.soniclet',
+  );
+
+  const androidPhone = detectDeviceForInstall({
+    userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/126.0 Mobile Safari/537.36',
+    viewportWidth: 412,
+  });
+  assert.equal(androidPhone.mode, 'playstore');
+  assert.equal(androidPhone.isAndroidPhone, true);
+
+  const windowsPc = detectDeviceForInstall({
+    userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0 Safari/537.36',
+    platform: 'Win32',
+    viewportWidth: 1440,
+  });
+  assert.equal(windowsPc.mode, 'pwa');
+  assert.equal(windowsPc.deviceName, 'Windows PC');
+
+  const macBook = detectDeviceForInstall({
+    userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Safari/605.1.15',
+    platform: 'MacIntel',
+    maxTouchPoints: 0,
+    viewportWidth: 1440,
+  });
+  assert.equal(macBook.mode, 'pwa');
+  assert.equal(macBook.deviceName, 'Mac');
+
+  const iPhone = detectDeviceForInstall({
+    userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148',
+    viewportWidth: 390,
+  });
+  assert.equal(iPhone.mode, 'pwa');
+  assert.equal(iPhone.deviceName, 'iPhone');
+  assert.equal(iPhone.isIOS, true);
+
+  const iPadDesktopUa = detectDeviceForInstall({
+    userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Safari/605.1.15',
+    maxTouchPoints: 5,
+    viewportWidth: 1024,
+  });
+  assert.equal(iPadDesktopUa.mode, 'pwa');
+  assert.equal(iPadDesktopUa.deviceName, 'iPad');
+  assert.equal(iPadDesktopUa.isIOS, true);
+
+  const androidTablet = detectDeviceForInstall({
+    userAgent: 'Mozilla/5.0 (Linux; Android 14; SM-X910) AppleWebKit/537.36 Chrome/126.0 Safari/537.36',
+    viewportWidth: 1280,
+  });
+  assert.equal(androidTablet.mode, 'pwa');
+  assert.equal(androidTablet.deviceName, 'Tablet');
 });

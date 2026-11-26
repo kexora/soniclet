@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { AdminRouteContainer } from './components/admin/AdminRouteContainer';
+import { FloatingInstallButton } from './components/FloatingInstallButton';
 import { NetworkStatusToast } from './components/NetworkStatusToast';
 import { PlayerDock } from './components/PlayerDock';
 import { RainAtmosphere } from './components/RainAtmosphere';
@@ -1143,6 +1144,9 @@ function SonicletRadioApp({ bootState }: { bootState: InitialBootState }) {
 
         {/* Gentle Monsoon Rain + Drifting Clouds + Soft Lightning Ambience */}
         <RainAtmosphere enabled={rainEnabled} />
+
+        {/* Smart Floating Install CTA (Play Store on Android phones, device-named PWA Install on PC/Mac/iOS/tablets) */}
+        <FloatingInstallButton activeTheme={effectiveTheme} uiLocale={uiLocale} />
 
         {/* Subtle Transparent SVG Brand Watermark */}
         <div
