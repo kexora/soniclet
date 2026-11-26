@@ -10,6 +10,17 @@ if (typeof window !== 'undefined') {
   window.addEventListener('beforeinstallprompt', (e: Event) => {
     e.preventDefault();
     window.__SONICLET_DEFERRED_INSTALL_PROMPT__ = e as BeforeInstallPromptEvent;
+    window.__SONICLET_APP_INSTALLED__ = false;
+  });
+
+  window.addEventListener('appinstalled', () => {
+    window.__SONICLET_DEFERRED_INSTALL_PROMPT__ = null;
+    window.__SONICLET_APP_INSTALLED__ = true;
+    try {
+      window.localStorage.setItem('soniclet-app-installed-v1', '1');
+    } catch {
+      // Ignore storage errors
+    }
   });
 
   // Register PWA service worker for standalone installation & offline shell caching

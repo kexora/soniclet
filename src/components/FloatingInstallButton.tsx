@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { Download, Laptop, Share, Smartphone, Tablet, X } from 'lucide-react';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 import type { ThemeConfig } from '../types/radio';
-import { SONICLET_PLAY_STORE_URL } from '../utils/deviceInstall';
+import { shouldShowInstallCta, SONICLET_PLAY_STORE_URL } from '../utils/deviceInstall';
 import type { UiLocale } from '../utils/i18n';
 
 interface FloatingInstallButtonProps {
@@ -11,7 +11,7 @@ interface FloatingInstallButtonProps {
   uiLocale: UiLocale;
 }
 
-const DISMISS_SESSION_KEY = 'soniclet-install-cta-dismissed-v1';
+const DISMISS_STORAGE_KEY = 'soniclet-install-cta-dismissed-v1';
 
 function PlayStoreColorIcon({ className = 'w-5 h-5' }: { className?: string }) {
   return (
@@ -49,11 +49,21 @@ export function FloatingInstallButton({
   activeTheme,
   uiLocale,
 }: FloatingInstallButtonProps) {
-  const { deviceInfo, isInstallable, isInstalled, isIOS, install } = usePWAInstall();
+  const {
+    deviceInfo,
+    isInstallable,
+    isInstalled,
+    isCheckingInstallState,
+    isEmbeddedPreview,
+    isIOS,
+    install,
+    markAsInstalled,
+  } = usePWAInstall();
+
   const [dismissed, setDismissed] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     try {
-      return window.sessionStorage.getItem(DISMISS_SESSION_KEY) === '1';
+      return window.localStorage.getItem(DISMISS_STORAGE_KEY) === '1';
     } catch {
       return false;
     }
@@ -62,18 +72,31 @@ export function FloatingInstallButton({
 
   const { palette } = activeTheme;
 
-  // Hide automatically if already installed in standalone PWA mode or dismissed for this session
-  if (isInstalled || dismissed) {
+  const visible = shouldShowInstallCta({
+    deviceInfo,
+    isCheckingInstallState,
+    isInstalled,
+    isDismissed: dismissed,
+    isInstallable,
+    isEmbeddedPreview,
+  });
+
+  if (!visible) {
     return null;
   }
 
   const handleDismiss = () => {
     setDismissed(true);
     try {
-      window.sessionStorage.setItem(DISMISS_SESSION_KEY, '1');
+      window.localStorage.setItem(DISMISS_STORAGE_KEY, '1');
     } catch {
       // Ignore storage errors
     }
+  };
+
+  const handleAlreadyInstalled = () => {
+    setShowGuideModal(false);
+    markAsInstalled();
   };
 
   const handlePwaClick = async () => {
@@ -106,44 +129,47 @@ export function FloatingInstallButton({
         ? Tablet
         : Laptop;
 
+  const isMacSafari = deviceInfo.platform === 'macos' && deviceInfo.isSafari;
+
   return (
     <>
       <motion.div
-        initial={{ opacity: 0, y: 14, scale: 0.96 }}
+        initial={{ opacity: 0, y: 8, scale: 0.96 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+        transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
         data-testid="floating-install-cta"
         data-install-mode={deviceInfo.mode}
         data-device-platform={deviceInfo.platform}
-        className="fixed left-3 sm:left-5 bottom-[7.35rem] sm:bottom-5 z-30 flex items-center gap-1"
+        className="relative z-20 shrink-0 flex items-center justify-center gap-1.5 px-3 pt-1.5 pb-0.5 xl:fixed xl:left-5 xl:bottom-5 xl:z-30 xl:p-0"
       >
         {deviceInfo.mode === 'playstore' ? (
           <a
             href={SONICLET_PLAY_STORE_URL}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={markAsInstalled}
             data-testid="playstore-download-link"
             aria-label={playPrimaryText}
-            className="group inline-flex items-center gap-2.5 h-[44px] sm:h-[48px] pl-2.5 pr-3.5 rounded-full border backdrop-blur-2xl transition-transform duration-200 hover:scale-[1.03] active:scale-95 focus-visible:outline-none focus-visible:ring-2"
+            className="group inline-flex items-center gap-2 sm:gap-2.5 h-[38px] sm:h-[42px] xl:h-[48px] pl-2 pr-3 sm:pl-2.5 sm:pr-3.5 max-w-[calc(100vw-4.5rem)] rounded-full border backdrop-blur-2xl transition-transform duration-200 hover:scale-[1.03] active:scale-95 focus-visible:outline-none focus-visible:ring-2"
             style={{
               backgroundColor: 'rgba(14, 12, 11, 0.84)',
               borderColor: `${palette.accent}66`,
-              boxShadow: `0 12px 32px rgba(0, 0, 0, 0.52), 0 0 0 1px ${palette.accent}22, inset 0 1px 0 rgba(255, 255, 255, 0.14)`,
+              boxShadow: `0 10px 28px rgba(0, 0, 0, 0.48), 0 0 0 1px ${palette.accent}22, inset 0 1px 0 rgba(255, 255, 255, 0.14)`,
               color: '#FFFFFF',
             }}
           >
             <span
-              className="w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center shrink-0"
+              className="w-6 h-6 sm:w-7 sm:h-7 xl:w-8 xl:h-8 rounded-full flex items-center justify-center shrink-0"
               style={{
                 backgroundColor: 'rgba(255, 255, 255, 0.1)',
                 border: '1px solid rgba(255, 255, 255, 0.14)',
               }}
             >
-              <PlayStoreColorIcon className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
+              <PlayStoreColorIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4 xl:w-[18px] xl:h-[18px]" />
             </span>
             <span className="text-left min-w-0">
               <span
-                className={`block text-[9px] font-semibold tracking-[0.1em] uppercase leading-[1.45] ${
+                className={`hidden sm:block text-[9px] font-semibold tracking-[0.1em] uppercase leading-[1.45] ${
                   isHi ? 'font-hindi tracking-[0.03em] normal-case' : 'font-mono-tabular'
                 }`}
                 style={{ color: palette.textMuted }}
@@ -151,7 +177,7 @@ export function FloatingInstallButton({
                 {playSecondaryText}
               </span>
               <span
-                className={`block text-xs font-bold leading-[1.5] -mt-0.5 ${
+                className={`block truncate text-[11px] sm:text-xs font-bold leading-[1.5] sm:-mt-0.5 ${
                   isHi ? 'font-hindi' : 'font-sans'
                 }`}
               >
@@ -167,26 +193,26 @@ export function FloatingInstallButton({
             }}
             data-testid="pwa-install-button"
             aria-label={pwaPrimaryText}
-            className="group inline-flex items-center gap-2.5 h-[44px] sm:h-[48px] pl-2.5 pr-3.5 rounded-full border backdrop-blur-2xl transition-transform duration-200 hover:scale-[1.03] active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2"
+            className="group inline-flex items-center gap-2 sm:gap-2.5 h-[38px] sm:h-[42px] xl:h-[48px] pl-2 pr-3 sm:pl-2.5 sm:pr-3.5 max-w-[calc(100vw-4.5rem)] rounded-full border backdrop-blur-2xl transition-transform duration-200 hover:scale-[1.03] active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2"
             style={{
               backgroundColor: 'rgba(14, 12, 11, 0.84)',
               borderColor: `${palette.accent}70`,
-              boxShadow: `0 12px 32px rgba(0, 0, 0, 0.52), 0 0 0 1px ${palette.accent}24, inset 0 1px 0 rgba(255, 255, 255, 0.14)`,
+              boxShadow: `0 10px 28px rgba(0, 0, 0, 0.48), 0 0 0 1px ${palette.accent}24, inset 0 1px 0 rgba(255, 255, 255, 0.14)`,
               color: '#FFFFFF',
             }}
           >
             <span
-              className="w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center shrink-0 transition-colors duration-300"
+              className="w-6 h-6 sm:w-7 sm:h-7 xl:w-8 xl:h-8 rounded-full flex items-center justify-center shrink-0 transition-colors duration-300"
               style={{
                 backgroundColor: palette.accent,
                 color: palette.accentText,
               }}
             >
-              <Download className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.3]" aria-hidden="true" />
+              <Download className="w-3 h-3 sm:w-3.5 sm:h-3.5 xl:w-4 xl:h-4 stroke-[2.3]" aria-hidden="true" />
             </span>
             <span className="text-left min-w-0">
               <span
-                className={`block text-[9px] font-semibold tracking-[0.11em] uppercase leading-[1.45] ${
+                className={`hidden sm:block text-[9px] font-semibold tracking-[0.11em] uppercase leading-[1.45] ${
                   isHi ? 'font-hindi tracking-[0.03em] normal-case' : 'font-mono-tabular'
                 }`}
                 style={{ color: palette.textMuted }}
@@ -194,7 +220,7 @@ export function FloatingInstallButton({
                 {pwaSecondaryText}
               </span>
               <span
-                className={`block text-xs font-bold leading-[1.5] -mt-0.5 whitespace-nowrap ${
+                className={`block truncate text-[11px] sm:text-xs font-bold leading-[1.5] sm:-mt-0.5 whitespace-nowrap ${
                   isHi ? 'font-hindi' : 'font-sans'
                 }`}
               >
@@ -209,7 +235,7 @@ export function FloatingInstallButton({
           onClick={handleDismiss}
           aria-label={isHi ? 'बंद करें' : 'Dismiss install button'}
           title={isHi ? 'बंद करें' : 'Dismiss'}
-          className="w-6 h-6 rounded-full inline-flex items-center justify-center border backdrop-blur-xl transition-colors cursor-pointer hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2"
+          className="w-7 h-7 sm:w-6 sm:h-6 rounded-full inline-flex items-center justify-center border backdrop-blur-xl transition-colors shrink-0 cursor-pointer hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2"
           style={{
             backgroundColor: 'rgba(14, 12, 11, 0.72)',
             borderColor: 'rgba(255, 255, 255, 0.16)',
@@ -220,7 +246,7 @@ export function FloatingInstallButton({
         </button>
       </motion.div>
 
-      {/* Guided Install Modal (for iOS Safari or browsers where beforeinstallprompt isn't ready yet) */}
+      {/* Guided Install Modal (for Safari on iOS/iPadOS/macOS or preview fallback) */}
       <AnimatePresence>
         {showGuideModal && (
           <motion.div
@@ -334,6 +360,53 @@ export function FloatingInstallButton({
                       </span>
                     </p>
                   </>
+                ) : isMacSafari ? (
+                  <>
+                    <p className="flex items-start gap-2">
+                      <span
+                        className="font-mono-tabular font-bold shrink-0"
+                        style={{ color: palette.accent }}
+                      >
+                        1.
+                      </span>
+                      <span>
+                        {isHi ? (
+                          <>
+                            Safari टूलबार में <strong>Share</strong>{' '}
+                            <Share className="inline w-3.5 h-3.5 -mt-0.5" aria-hidden="true" /> या{' '}
+                            <strong>File</strong> मेनू पर क्लिक करें।
+                          </>
+                        ) : (
+                          <>
+                            Click the <strong>Share</strong>{' '}
+                            <Share className="inline w-3.5 h-3.5 -mt-0.5" aria-hidden="true" />{' '}
+                            icon or open the <strong>File</strong> menu in Safari.
+                          </>
+                        )}
+                      </span>
+                    </p>
+                    <p className="flex items-start gap-2">
+                      <span
+                        className="font-mono-tabular font-bold shrink-0"
+                        style={{ color: palette.accent }}
+                      >
+                        2.
+                      </span>
+                      <span>
+                        {isHi ? (
+                          <>
+                            <strong>Add to Dock</strong> चुनें — Soniclet आपके Mac पर ऐप की तरह जुड़
+                            जाएगा।
+                          </>
+                        ) : (
+                          <>
+                            Select <strong>Add to Dock</strong> to install Soniclet as a standalone
+                            app on your Mac.
+                          </>
+                        )}
+                      </span>
+                    </p>
+                  </>
                 ) : (
                   <>
                     <p className="flex items-start gap-2">
@@ -382,19 +455,34 @@ export function FloatingInstallButton({
                 )}
               </div>
 
-              <button
-                type="button"
-                onClick={() => setShowGuideModal(false)}
-                className={`mt-5 w-full h-9 rounded-xl text-xs font-semibold transition-opacity hover:opacity-90 cursor-pointer ${
-                  isHi ? 'font-hindi' : ''
-                }`}
-                style={{
-                  backgroundColor: palette.accent,
-                  color: palette.accentText,
-                }}
-              >
-                {isHi ? 'समझ गया' : 'Got it'}
-              </button>
+              <div className="mt-5 flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleAlreadyInstalled}
+                  className={`flex-1 h-9 rounded-xl text-xs font-medium border transition-colors hover:bg-white/10 cursor-pointer ${
+                    isHi ? 'font-hindi' : ''
+                  }`}
+                  style={{
+                    borderColor: 'rgba(255, 255, 255, 0.16)',
+                    color: palette.textMuted,
+                  }}
+                >
+                  {isHi ? 'पहले से इंस्टॉल है' : 'Already installed'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowGuideModal(false)}
+                  className={`flex-1 h-9 rounded-xl text-xs font-semibold transition-opacity hover:opacity-90 cursor-pointer ${
+                    isHi ? 'font-hindi' : ''
+                  }`}
+                  style={{
+                    backgroundColor: palette.accent,
+                    color: palette.accentText,
+                  }}
+                >
+                  {isHi ? 'समझ गया' : 'Got it'}
+                </button>
+              </div>
             </motion.div>
           </motion.div>
         )}

@@ -99,7 +99,7 @@ export function PlayerDock({
       {/* Floating Pill-Shaped Player Capsule */}
       <div
         data-testid="player-pill-dock"
-        className="relative flex items-center gap-2.5 sm:gap-3.5 px-2.5 sm:px-3.5 py-2 sm:py-2.5 rounded-full border backdrop-blur-2xl backdrop-saturate-150 transition-all duration-500 ease-out"
+        className="relative flex items-center gap-2 sm:gap-3.5 px-2 sm:px-3.5 py-1.5 sm:py-2.5 rounded-[28px] sm:rounded-full border backdrop-blur-2xl backdrop-saturate-150 transition-all duration-500 ease-out"
         style={{
           backgroundColor: 'rgba(18, 15, 14, 0.72)',
           borderColor: 'rgba(255, 255, 255, 0.16)',
@@ -107,7 +107,7 @@ export function PlayerDock({
         }}
       >
         {/* Left + Center: Circular Artwork + Track Info + Slim Scrubber */}
-        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={`${theme.id}-${currentTrack?.id ?? 'empty'}-art`}
@@ -115,7 +115,7 @@ export function PlayerDock({
               animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
               exit={{ opacity: 0, scale: 0.9, filter: 'blur(6px)' }}
               transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-              className="w-11 h-11 sm:w-12 sm:h-12 rounded-full overflow-hidden shrink-0 flex items-center justify-center border transition-colors duration-500"
+              className="w-10 h-10 sm:w-12 sm:h-12 rounded-full overflow-hidden shrink-0 flex items-center justify-center border transition-colors duration-500"
               style={{
                 backgroundColor: palette.surfaceElevated,
                 borderColor: `${palette.accent}55`,
@@ -146,7 +146,7 @@ export function PlayerDock({
                 className="min-w-0"
               >
                 <h2
-                  className="text-xs sm:text-sm font-semibold truncate leading-[1.55]"
+                  className="text-[11.5px] sm:text-sm font-semibold truncate leading-[1.55]"
                   style={{ color: hasTrack ? palette.textPrimary : palette.textMuted }}
                   data-testid="current-track-title"
                 >
@@ -156,7 +156,7 @@ export function PlayerDock({
             </AnimatePresence>
 
             {/* Compact Inline Seek Bar */}
-            <div className="mt-1.5 flex items-center gap-1.5 sm:gap-2">
+            <div className="mt-1 sm:mt-1.5 flex items-center gap-1.5 sm:gap-2">
               <span
                 className="text-[10px] font-mono-tabular shrink-0 leading-none"
                 style={{ color: palette.textMuted }}
@@ -194,7 +194,7 @@ export function PlayerDock({
             onClick={onPrev}
             disabled={!hasTrack}
             aria-label={t.previousSong}
-            className="p-1.5 sm:p-2 rounded-full transition-colors cursor-pointer hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 disabled:opacity-35 disabled:cursor-not-allowed"
+            className="w-8 h-8 sm:w-9 sm:h-9 rounded-full inline-flex items-center justify-center transition-colors cursor-pointer hover:bg-white/10 active:scale-95 focus-visible:outline-none focus-visible:ring-2 disabled:opacity-35 disabled:cursor-not-allowed"
             style={{ color: palette.textPrimary }}
           >
             <SkipBack className="w-3.5 h-3.5 sm:w-4 sm:h-4" aria-hidden="true" />
@@ -205,7 +205,7 @@ export function PlayerDock({
             onClick={onTogglePlay}
             disabled={!hasTrack}
             aria-label={isPlaying ? t.pauseRadio : t.playRadio}
-            className="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center transition-all duration-300 active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 shadow-md disabled:opacity-40 disabled:cursor-not-allowed"
+            className="w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center transition-all duration-300 active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 shadow-md disabled:opacity-40 disabled:cursor-not-allowed"
             style={{
               backgroundColor: palette.accent,
               color: palette.accentText,
@@ -223,7 +223,7 @@ export function PlayerDock({
             onClick={onNext}
             disabled={!hasTrack}
             aria-label={t.nextSong}
-            className="p-1.5 sm:p-2 rounded-full transition-colors cursor-pointer hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 disabled:opacity-35 disabled:cursor-not-allowed"
+            className="w-8 h-8 sm:w-9 sm:h-9 rounded-full inline-flex items-center justify-center transition-colors cursor-pointer hover:bg-white/10 active:scale-95 focus-visible:outline-none focus-visible:ring-2 disabled:opacity-35 disabled:cursor-not-allowed"
             style={{ color: palette.textPrimary }}
           >
             <SkipForward className="w-3.5 h-3.5 sm:w-4 sm:h-4" aria-hidden="true" />

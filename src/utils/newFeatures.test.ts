@@ -11,6 +11,7 @@ import { getMoodAdjustedPalette, getMoodOverlayTint } from './moodPalette';
 import { evaluateNetworkSnapshot } from './networkMonitor';
 import {
   detectDeviceForInstall,
+  shouldShowInstallCta,
   SONICLET_PLAY_STORE_URL,
 } from './deviceInstall';
 import {
@@ -252,4 +253,157 @@ test('detectDeviceForInstall shows Play Store on Android phones and auto-detecte
   });
   assert.equal(androidTablet.mode, 'pwa');
   assert.equal(androidTablet.deviceName, 'Tablet');
+});
+
+test('shouldShowInstallCta never displays when already installed, in WebView, dismissed, or when Chromium suppresses beforeinstallprompt', () => {
+  const windowsChrome = detectDeviceForInstall({
+    userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0 Safari/537.36',
+    platform: 'Win32',
+    viewportWidth: 1440,
+  });
+  const macSafari = detectDeviceForInstall({
+    userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) AppleWebKit/605.1.15 Version/17.5 Safari/605.1.15',
+    platform: 'MacIntel',
+    maxTouchPoints: 0,
+    viewportWidth: 1440,
+  });
+  const androidChrome = detectDeviceForInstall({
+    userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/126.0 Mobile Safari/537.36',
+    viewportWidth: 412,
+  });
+  const androidWebView = detectDeviceForInstall({
+    userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8; wv) AppleWebKit/537.36 Version/4.0 Chrome/126.0 Mobile Safari/537.36',
+    viewportWidth: 412,
+  });
+
+  // 1. Desktop Chrome where app IS already installed -> Chrome does NOT fire beforeinstallprompt -> MUST NOT SHOW
+  assert.equal(
+    shouldShowInstallCta({
+      deviceInfo: windowsChrome,
+      isCheckingInstallState: false,
+      isInstalled: false,
+      isDismissed: false,
+      isInstallable: false,
+      isEmbeddedPreview: false,
+    }),
+    false,
+  );
+
+  // 2. Desktop Chrome where app is NOT installed -> Chrome fires beforeinstallprompt -> SHOW
+  assert.equal(
+    shouldShowInstallCta({
+      deviceInfo: windowsChrome,
+      isCheckingInstallState: false,
+      isInstalled: false,
+      isDismissed: false,
+      isInstallable: true,
+      isEmbeddedPreview: false,
+    }),
+    true,
+  );
+
+  // 3. Already installed (standalone / getInstalledRelatedApps / localStorage) -> NEVER SHOW on any platform
+  assert.equal(
+    shouldShowInstallCta({
+      deviceInfo: windowsChrome,
+      isCheckingInstallState: false,
+      isInstalled: true,
+      isDismissed: false,
+      isInstallable: true,
+      isEmbeddedPreview: false,
+    }),
+    false,
+  );
+  assert.equal(
+    shouldShowInstallCta({
+      deviceInfo: androidChrome,
+      isCheckingInstallState: false,
+      isInstalled: true,
+      isDismissed: false,
+      isInstallable: false,
+      isEmbeddedPreview: false,
+    }),
+    false,
+  );
+
+  // 4. Still checking navigator.getInstalledRelatedApps() -> DO NOT FLICKER
+  assert.equal(
+    shouldShowInstallCta({
+      deviceInfo: androidChrome,
+      isCheckingInstallState: true,
+      isInstalled: false,
+      isDismissed: false,
+      isInstallable: false,
+      isEmbeddedPreview: false,
+    }),
+    false,
+  );
+
+  // 5. Running inside Android app WebView -> NEVER SHOW Play Store CTA
+  assert.equal(androidWebView.isInAppWebView, true);
+  assert.equal(
+    shouldShowInstallCta({
+      deviceInfo: androidWebView,
+      isCheckingInstallState: false,
+      isInstalled: false,
+      isDismissed: false,
+      isInstallable: false,
+      isEmbeddedPreview: false,
+    }),
+    false,
+  );
+  const customSonicletApp = detectDeviceForInstall({
+    userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Version/4.0 Chrome/126.0 Mobile Safari/537.36 SonicletApp/1.0',
+    viewportWidth: 412,
+  });
+  assert.equal(customSonicletApp.isInAppWebView, true);
+  assert.equal(
+    shouldShowInstallCta({
+      deviceInfo: customSonicletApp,
+      isCheckingInstallState: false,
+      isInstalled: false,
+      isDismissed: false,
+      isInstallable: false,
+      isEmbeddedPreview: false,
+    }),
+    false,
+  );
+
+  // 6. Android phone browser when NOT installed -> SHOW Play Store CTA
+  assert.equal(
+    shouldShowInstallCta({
+      deviceInfo: androidChrome,
+      isCheckingInstallState: false,
+      isInstalled: false,
+      isDismissed: false,
+      isInstallable: false,
+      isEmbeddedPreview: false,
+    }),
+    true,
+  );
+
+  // 7. macOS Safari when NOT installed -> SHOW guided CTA; when dismissed -> HIDE
+  assert.equal(macSafari.isSafari, true);
+  assert.equal(
+    shouldShowInstallCta({
+      deviceInfo: macSafari,
+      isCheckingInstallState: false,
+      isInstalled: false,
+      isDismissed: false,
+      isInstallable: false,
+      isEmbeddedPreview: false,
+    }),
+    true,
+  );
+  assert.equal(
+    shouldShowInstallCta({
+      deviceInfo: macSafari,
+      isCheckingInstallState: false,
+      isInstalled: false,
+      isDismissed: true,
+      isInstallable: false,
+      isEmbeddedPreview: false,
+    }),
+    false,
+  );
 });

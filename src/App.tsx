@@ -1145,20 +1145,17 @@ function SonicletRadioApp({ bootState }: { bootState: InitialBootState }) {
         {/* Gentle Monsoon Rain + Drifting Clouds + Soft Lightning Ambience */}
         <RainAtmosphere enabled={rainEnabled} />
 
-        {/* Smart Floating Install CTA (Play Store on Android phones, device-named PWA Install on PC/Mac/iOS/tablets) */}
-        <FloatingInstallButton activeTheme={effectiveTheme} uiLocale={uiLocale} />
-
-        {/* Subtle Transparent SVG Brand Watermark */}
+        {/* Subtle Transparent SVG Brand Watermark (wide desktop corner, clear of mobile controls) */}
         <div
           aria-hidden="true"
           data-testid="soniclet-svg-watermark"
-          className="pointer-events-none select-none fixed right-3.5 bottom-[7.25rem] sm:right-6 sm:bottom-6 z-[5] opacity-25 transition-opacity duration-500"
+          className="hidden xl:block pointer-events-none select-none fixed right-6 bottom-6 z-[5] opacity-25 transition-opacity duration-500"
         >
           <img
             src={SONICLET_WATERMARK_SVG}
             alt=""
             draggable={false}
-            className="w-10 h-10 sm:w-12 sm:h-12 object-contain drop-shadow-[0_4px_16px_rgba(0,0,0,0.45)]"
+            className="w-12 h-12 object-contain drop-shadow-[0_4px_16px_rgba(0,0,0,0.45)]"
           />
         </div>
 
@@ -1186,8 +1183,11 @@ function SonicletRadioApp({ bootState }: { bootState: InitialBootState }) {
           />
         </div>
 
+        {/* Smart Floating Install CTA: cleanly centered below TopBar on mobile/tablet (zero overlap), bottom-left corner on wide desktops */}
+        <FloatingInstallButton activeTheme={effectiveTheme} uiLocale={uiLocale} />
+
         {/* Main Centered Hero Stage with cinematic blur-morph transition between themes */}
-        <main className="relative z-10 flex-1 min-h-0 flex flex-col items-center px-3 sm:px-4 pt-2 pb-1 sm:py-4">
+        <main className="relative z-10 flex-1 min-h-0 flex flex-col items-center px-3 sm:px-4 pt-1 pb-1 sm:py-4">
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={activeTheme.id}
@@ -1331,7 +1331,7 @@ function SonicletRadioApp({ bootState }: { bootState: InitialBootState }) {
                 </span>
               </span>
 
-              <span aria-hidden="true" className="opacity-45">
+              <span aria-hidden="true" className="hidden sm:inline opacity-45">
                 |
               </span>
 

@@ -134,6 +134,10 @@ export default defineConfig(() => {
               url: 'https://play.google.com/store/apps/details?id=com.kexora.soniclet',
               id: 'com.kexora.soniclet',
             },
+            {
+              platform: 'webapp',
+              url: `${PUBLIC_SITE_ORIGIN}/manifest.webmanifest`,
+            },
           ],
         },
         workbox: {

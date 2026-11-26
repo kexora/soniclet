@@ -120,18 +120,18 @@ export function StationPageView({
   const heroFontSize =
     uiLocale === 'hi'
       ? longestLineChars > 6
-        ? 'clamp(3.9rem, 16.5vw, 8.0rem)'
-        : 'clamp(4.65rem, 19.5vw, 9.2rem)'
+        ? 'clamp(2.65rem, min(14.5vw, 11.5dvh), 8.0rem)'
+        : 'clamp(3.15rem, min(17.5vw, 13.5dvh), 9.2rem)'
       : longestLineChars > 7
-        ? 'clamp(3.2rem, 12.6vw, 7.4rem)'
-        : 'clamp(4.5rem, 19vw, 8.8rem)';
+        ? 'clamp(2.35rem, min(12.2vw, 10.8dvh), 7.4rem)'
+        : 'clamp(2.85rem, min(17vw, 13dvh), 8.8rem)';
 
   return (
     <div className="w-full max-w-[900px] mx-auto flex-1 min-h-0 flex flex-col items-center justify-between text-center">
       {/* Centered Oversized 2-Line Stacked Hero Title */}
-      <div className="flex-1 min-h-0 w-full flex items-center justify-center py-2">
+      <div className="flex-1 min-h-0 w-full flex items-center justify-center py-1 sm:py-2 px-1">
         <h1
-          className={`tracking-tight select-none ${
+          className={`tracking-tight select-none max-w-full ${
             uiLocale === 'hi'
               ? 'font-hindi font-black leading-[1.06]'
               : 'font-display font-extrabold uppercase leading-[0.94]'
@@ -139,7 +139,7 @@ export function StationPageView({
           style={{
             fontSize: heroFontSize,
             color: '#FFFFFF',
-            textShadow: `0 5px 0 ${palette.heroShadow}, 0 18px 42px rgba(0,0,0,0.78)`,
+            textShadow: `0 4px 0 ${palette.heroShadow}, 0 16px 38px rgba(0,0,0,0.78)`,
           }}
           data-testid="hero-title"
         >
@@ -148,13 +148,13 @@ export function StationPageView({
         </h1>
       </div>
 
-      {/* Bottom-Anchored Action Buttons (Horn/SFX + Rain) with locked dimensions across EN / Hindi */}
-      <div className="shrink-0 pt-2 pb-1 sm:pb-2 flex items-center justify-center gap-2.5 sm:gap-3.5 max-w-full">
+      {/* Bottom-Anchored Action Buttons (Horn/SFX + Rain) — fluid 2-col fit on phones, locked width on sm+ */}
+      <div className="shrink-0 w-full max-w-[384px] sm:max-w-[456px] pt-1.5 sm:pt-2 pb-1 sm:pb-2 grid grid-cols-2 gap-2 sm:gap-3.5">
         <button
           type="button"
           onClick={onSfxClick}
           data-testid="hero-sfx-button"
-          className={`inline-flex items-center gap-2.5 sm:gap-3 h-[56px] sm:h-[62px] w-[166px] sm:w-[216px] px-3 sm:px-4 rounded-full border backdrop-blur-xl transition-transform duration-200 shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 shadow-xl ${
+          className={`inline-flex items-center gap-2 sm:gap-3 h-[52px] sm:h-[62px] w-full px-2.5 sm:px-4 rounded-full border backdrop-blur-xl transition-transform duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 shadow-xl ${
             sfxPulse ? 'scale-95' : 'hover:scale-[1.02]'
           }`}
           style={{
@@ -172,17 +172,17 @@ export function StationPageView({
           </span>
           <span className="min-w-0 flex-1 text-left">
             <span
-              className={`block truncate text-xs sm:text-sm font-bold leading-[1.55] ${
+              className={`block truncate text-[11px] sm:text-sm font-bold leading-[1.5] ${
                 uiLocale === 'hi' ? 'font-hindi' : 'font-sans'
               }`}
             >
               {localizedTheme.sfxPrimaryLabel}
             </span>
             <span
-              className={`block truncate text-[9px] sm:text-[10px] leading-[1.55] -mt-0.5 ${
+              className={`block truncate text-[8.5px] sm:text-[10px] leading-[1.5] -mt-0.5 ${
                 uiLocale === 'hi'
                   ? 'font-hindi tracking-[0.04em]'
-                  : 'font-mono-tabular tracking-[0.12em]'
+                  : 'font-mono-tabular tracking-[0.1em] sm:tracking-[0.12em]'
               }`}
               style={{ color: palette.textMuted }}
             >
@@ -198,7 +198,7 @@ export function StationPageView({
           data-testid="hero-rain-button"
           aria-pressed={rainEnabled}
           aria-label={t.rainToggleAria(rainEnabled)}
-          className="inline-flex items-center gap-2.5 sm:gap-3 h-[56px] sm:h-[62px] w-[166px] sm:w-[216px] px-3 sm:px-4 rounded-full border backdrop-blur-xl transition-transform duration-200 shrink-0 cursor-pointer hover:scale-[1.02] active:scale-95 focus-visible:outline-none focus-visible:ring-2 shadow-xl"
+          className="inline-flex items-center gap-2 sm:gap-3 h-[52px] sm:h-[62px] w-full px-2.5 sm:px-4 rounded-full border backdrop-blur-xl transition-transform duration-200 cursor-pointer hover:scale-[1.02] active:scale-95 focus-visible:outline-none focus-visible:ring-2 shadow-xl"
           style={{
             backgroundColor: rainEnabled
               ? 'rgba(37, 65, 132, 0.52)'
@@ -229,17 +229,17 @@ export function StationPageView({
           </span>
           <span className="min-w-0 flex-1 text-left">
             <span
-              className={`block truncate text-xs sm:text-sm font-bold leading-[1.55] ${
+              className={`block truncate text-[11px] sm:text-sm font-bold leading-[1.5] ${
                 uiLocale === 'hi' ? 'font-hindi' : 'font-sans'
               }`}
             >
               {rainEnabled ? t.rainOnPrimary : t.rainOffPrimary}
             </span>
             <span
-              className={`block truncate text-[9px] sm:text-[10px] leading-[1.55] -mt-0.5 ${
+              className={`block truncate text-[8.5px] sm:text-[10px] leading-[1.5] -mt-0.5 ${
                 uiLocale === 'hi'
                   ? 'font-hindi tracking-[0.04em]'
-                  : 'font-mono-tabular tracking-[0.12em]'
+                  : 'font-mono-tabular tracking-[0.1em] sm:tracking-[0.12em]'
               }`}
               style={{
                 color: rainEnabled
