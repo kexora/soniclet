@@ -72,10 +72,9 @@ export function TopBar({
             data-testid="live-listeners-badge"
             aria-live="polite"
             title={t.liveListenersTitle(localizedTheme.displayName, listenersAboard)}
-            className="inline-flex items-center justify-center gap-1.5 sm:gap-2 h-[34px] sm:h-[36px] w-[112px] sm:w-[130px] px-2.5 rounded-full border text-[11px] sm:text-xs font-medium whitespace-nowrap backdrop-blur-md transition-colors duration-200"
+            className="apple-glass-pill inline-flex items-center justify-center gap-1.5 sm:gap-2 h-[34px] sm:h-[36px] w-[112px] sm:w-[130px] px-2.5 rounded-full border text-[11px] sm:text-xs font-medium whitespace-nowrap"
             style={{
-              backgroundColor: palette.surface,
-              borderColor: palette.border,
+              borderColor: 'rgba(255, 255, 255, 0.2)',
               color: palette.textPrimary,
             }}
           >
@@ -112,11 +111,9 @@ export function TopBar({
             onClick={() => onChangeUiLocale(uiLocale === 'en' ? 'hi' : 'en')}
             aria-label={t.websiteLanguageAria}
             aria-pressed={uiLocale === 'hi'}
-            className="inline-flex items-center h-[34px] sm:h-[36px] p-0.5 rounded-full border text-[11px] sm:text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer backdrop-blur-xl transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2"
+            className="apple-glass-pill inline-flex items-center h-[34px] sm:h-[36px] p-0.5 rounded-full border text-[11px] sm:text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2"
             style={{
-              backgroundColor: 'rgba(255, 255, 255, 0.05)',
-              borderColor: 'rgba(255, 255, 255, 0.16)',
-              boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.08)',
+              borderColor: 'rgba(255, 255, 255, 0.22)',
               color: palette.textPrimary,
             }}
           >
@@ -147,11 +144,9 @@ export function TopBar({
               aria-label={t.shareAria}
               title={t.shareAria}
               data-testid="mobile-share-station-button"
-              className="sm:hidden inline-flex items-center justify-center h-[34px] w-[34px] rounded-full border transition-colors duration-150 shrink-0 cursor-pointer backdrop-blur-xl hover:bg-white/10 active:scale-95 focus-visible:outline-none focus-visible:ring-2"
+              className="apple-glass-pill sm:hidden inline-flex items-center justify-center h-[34px] w-[34px] rounded-full border shrink-0 cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2"
               style={{
-                backgroundColor: 'rgba(255, 255, 255, 0.05)',
-                borderColor: 'rgba(255, 255, 255, 0.15)',
-                boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.08)',
+                borderColor: 'rgba(255, 255, 255, 0.22)',
                 color: palette.textPrimary,
               }}
             >

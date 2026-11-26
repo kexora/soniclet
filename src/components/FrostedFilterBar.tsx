@@ -189,17 +189,18 @@ export function FrostedFilterBar({
             aria-haspopup="listbox"
             aria-label={t.filterByLanguageAria}
             data-testid="language-filter-button"
-            className={`relative ${openMenu === 'language' ? 'z-50' : 'z-10'} inline-flex items-center justify-between gap-1 sm:gap-1.5 h-[36px] w-full sm:w-[156px] px-2.5 sm:px-3 rounded-full border text-[11px] sm:text-xs font-medium transition-colors duration-150 whitespace-nowrap cursor-pointer backdrop-blur-xl focus-visible:outline-none focus-visible:ring-2 ${uiLocale === 'hi' ? 'font-hindi' : ''}`}
+            className={`relative ${
+              openMenu === 'language'
+                ? 'z-50 apple-glass-pill-active'
+                : selectedLanguage !== 'all'
+                  ? 'z-10 apple-glass-pill-active'
+                  : 'z-10 apple-glass-pill'
+            } inline-flex items-center justify-between gap-1 sm:gap-1.5 h-[36px] w-full sm:w-[156px] px-2.5 sm:px-3 rounded-full border text-[11px] sm:text-xs font-medium whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 ${uiLocale === 'hi' ? 'font-hindi' : ''}`}
             style={{
-              backgroundColor:
-                openMenu === 'language' || selectedLanguage !== 'all'
-                  ? 'rgba(255, 255, 255, 0.1)'
-                  : 'rgba(255, 255, 255, 0.05)',
               borderColor:
                 openMenu === 'language' || selectedLanguage !== 'all'
                   ? palette.accent
-                  : 'rgba(255, 255, 255, 0.15)',
-              boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.08)',
+                  : 'rgba(255, 255, 255, 0.22)',
               color: palette.textPrimary,
             }}
           >
@@ -229,10 +230,9 @@ export function FrostedFilterBar({
                 ? t.onlyTooltip(activeThemeCopy.displayName, localizedSingleLang)
                 : t.noTracksLoaded
             }
-            className={`inline-flex items-center justify-center gap-1 sm:gap-1.5 h-[36px] w-full sm:w-[156px] px-2.5 sm:px-3 rounded-full border text-[11px] sm:text-xs font-medium whitespace-nowrap opacity-75 cursor-default backdrop-blur-xl ${uiLocale === 'hi' ? 'font-hindi' : ''}`}
+            className={`apple-glass-pill inline-flex items-center justify-center gap-1 sm:gap-1.5 h-[36px] w-full sm:w-[156px] px-2.5 sm:px-3 rounded-full border text-[11px] sm:text-xs font-medium whitespace-nowrap opacity-80 cursor-default ${uiLocale === 'hi' ? 'font-hindi' : ''}`}
             style={{
-              backgroundColor: 'rgba(255, 255, 255, 0.04)',
-              borderColor: 'rgba(255, 255, 255, 0.12)',
+              borderColor: 'rgba(255, 255, 255, 0.18)',
               color: palette.textMuted,
             }}
           >
@@ -256,13 +256,7 @@ export function FrostedFilterBar({
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -4, scale: 0.98 }}
               transition={{ duration: 0.15, ease: [0.16, 1, 0.3, 1] }}
-              className="fixed inset-x-0 top-[96px] mx-auto w-[216px] max-w-[calc(100vw-2rem)] max-h-[min(50dvh,290px)] sm:absolute sm:inset-x-auto sm:top-auto sm:left-1/2 sm:-translate-x-1/2 sm:mt-2 sm:w-[184px] sm:max-h-[min(50vh,280px)] z-50 p-1.5 sm:p-1 rounded-2xl sm:rounded-xl border backdrop-blur-2xl backdrop-saturate-150 overflow-y-auto overscroll-contain touch-pan-y no-scrollbar"
-              style={{
-                backgroundColor: 'rgba(16, 13, 12, 0.94)',
-                borderColor: 'rgba(255, 255, 255, 0.15)',
-                boxShadow:
-                  '0 18px 44px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.1)',
-              }}
+              className="apple-glass-menu fixed inset-x-0 top-[96px] mx-auto w-[216px] max-w-[calc(100vw-2rem)] max-h-[min(50dvh,290px)] sm:absolute sm:inset-x-auto sm:top-auto sm:left-1/2 sm:-translate-x-1/2 sm:mt-2 sm:w-[184px] sm:max-h-[min(50vh,280px)] z-50 p-1.5 sm:p-1 rounded-2xl sm:rounded-xl border overflow-y-auto overscroll-contain touch-pan-y no-scrollbar"
             >
               <div className="space-y-0.5">
                 <button
@@ -343,17 +337,18 @@ export function FrostedFilterBar({
             aria-haspopup="listbox"
             aria-label={t.selectMoodAria}
             data-testid="mood-filter-button"
-            className={`relative ${openMenu === 'mood' ? 'z-50' : 'z-10'} inline-flex items-center justify-between gap-1 sm:gap-1.5 h-[36px] w-full sm:w-[146px] px-2.5 sm:px-3 rounded-full border text-[11px] sm:text-xs font-medium transition-colors duration-150 whitespace-nowrap cursor-pointer backdrop-blur-xl focus-visible:outline-none focus-visible:ring-2 ${uiLocale === 'hi' ? 'font-hindi' : ''}`}
+            className={`relative ${
+              openMenu === 'mood'
+                ? 'z-50 apple-glass-pill-active'
+                : selectedMood !== 'all'
+                  ? 'z-10 apple-glass-pill-active'
+                  : 'z-10 apple-glass-pill'
+            } inline-flex items-center justify-between gap-1 sm:gap-1.5 h-[36px] w-full sm:w-[146px] px-2.5 sm:px-3 rounded-full border text-[11px] sm:text-xs font-medium whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 ${uiLocale === 'hi' ? 'font-hindi' : ''}`}
             style={{
-              backgroundColor:
-                openMenu === 'mood' || selectedMood !== 'all'
-                  ? 'rgba(255, 255, 255, 0.1)'
-                  : 'rgba(255, 255, 255, 0.05)',
               borderColor:
                 openMenu === 'mood' || selectedMood !== 'all'
                   ? palette.accent
-                  : 'rgba(255, 255, 255, 0.15)',
-              boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.08)',
+                  : 'rgba(255, 255, 255, 0.22)',
               color: palette.textPrimary,
             }}
           >
@@ -378,10 +373,9 @@ export function FrostedFilterBar({
             disabled
             aria-disabled="true"
             data-testid="mood-filter-button"
-            className={`inline-flex items-center justify-center gap-1 sm:gap-1.5 h-[36px] w-full sm:w-[146px] px-2.5 sm:px-3 rounded-full border text-[11px] sm:text-xs font-medium whitespace-nowrap opacity-75 cursor-default backdrop-blur-xl ${uiLocale === 'hi' ? 'font-hindi' : ''}`}
+            className={`apple-glass-pill inline-flex items-center justify-center gap-1 sm:gap-1.5 h-[36px] w-full sm:w-[146px] px-2.5 sm:px-3 rounded-full border text-[11px] sm:text-xs font-medium whitespace-nowrap opacity-80 cursor-default ${uiLocale === 'hi' ? 'font-hindi' : ''}`}
             style={{
-              backgroundColor: 'rgba(255, 255, 255, 0.04)',
-              borderColor: 'rgba(255, 255, 255, 0.12)',
+              borderColor: 'rgba(255, 255, 255, 0.18)',
               color: palette.textMuted,
             }}
           >
@@ -405,13 +399,7 @@ export function FrostedFilterBar({
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -4, scale: 0.98 }}
               transition={{ duration: 0.15, ease: [0.16, 1, 0.3, 1] }}
-              className="fixed inset-x-0 top-[96px] mx-auto w-[220px] max-w-[calc(100vw-2rem)] max-h-[min(50dvh,290px)] sm:absolute sm:inset-x-auto sm:top-auto sm:left-1/2 sm:-translate-x-1/2 sm:mt-2 sm:w-[192px] sm:max-h-[min(50vh,280px)] z-50 p-1.5 sm:p-1 rounded-2xl sm:rounded-xl border backdrop-blur-2xl backdrop-saturate-150 overflow-y-auto overscroll-contain touch-pan-y no-scrollbar"
-              style={{
-                backgroundColor: 'rgba(16, 13, 12, 0.94)',
-                borderColor: 'rgba(255, 255, 255, 0.15)',
-                boxShadow:
-                  '0 18px 44px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.1)',
-              }}
+              className="apple-glass-menu fixed inset-x-0 top-[96px] mx-auto w-[220px] max-w-[calc(100vw-2rem)] max-h-[min(50dvh,290px)] sm:absolute sm:inset-x-auto sm:top-auto sm:left-1/2 sm:-translate-x-1/2 sm:mt-2 sm:w-[192px] sm:max-h-[min(50vh,280px)] z-50 p-1.5 sm:p-1 rounded-2xl sm:rounded-xl border overflow-y-auto overscroll-contain touch-pan-y no-scrollbar"
             >
               <div className="space-y-0.5">
                 <button
@@ -491,11 +479,9 @@ export function FrostedFilterBar({
           aria-label={t.shareAria}
           title={t.shareAria}
           data-testid="share-station-button"
-          className={`${hideMobileShare ? 'hidden sm:inline-flex' : 'inline-flex'} relative z-10 items-center justify-center gap-1.5 h-[36px] w-[36px] sm:w-[88px] px-0 sm:px-3 rounded-full border text-[11px] sm:text-xs font-medium transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer backdrop-blur-xl hover:bg-white/10 active:scale-95 focus-visible:outline-none focus-visible:ring-2 ${uiLocale === 'hi' ? 'font-hindi' : ''}`}
+          className={`${hideMobileShare ? 'hidden sm:inline-flex' : 'inline-flex'} apple-glass-pill relative z-10 items-center justify-center gap-1.5 h-[36px] w-[36px] sm:w-[88px] px-0 sm:px-3 rounded-full border text-[11px] sm:text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 ${uiLocale === 'hi' ? 'font-hindi' : ''}`}
           style={{
-            backgroundColor: 'rgba(255, 255, 255, 0.05)',
-            borderColor: 'rgba(255, 255, 255, 0.15)',
-            boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.08)',
+            borderColor: 'rgba(255, 255, 255, 0.22)',
             color: palette.textPrimary,
           }}
         >

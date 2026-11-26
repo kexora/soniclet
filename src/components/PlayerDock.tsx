@@ -84,10 +84,9 @@ export function PlayerDock({
       {autoSwitchBanner && (
         <div className="mb-1.5 sm:mb-2.5 flex justify-center">
           <div
-            className="inline-flex items-center gap-2 max-w-full truncate px-3.5 sm:px-4 py-1 rounded-full border text-[11px] backdrop-blur-xl shadow-lg transition-colors duration-500"
+            className="apple-glass-pill inline-flex items-center gap-2 max-w-full truncate px-3.5 sm:px-4 py-1 rounded-full border text-[11px]"
             style={{
-              backgroundColor: 'rgba(18, 15, 14, 0.72)',
-              borderColor: `${palette.accent}66`,
+              borderColor: `${palette.accent}78`,
               color: palette.textPrimary,
             }}
           >
@@ -96,14 +95,13 @@ export function PlayerDock({
         </div>
       )}
 
-      {/* Floating Pill-Shaped Player Capsule */}
+      {/* Floating Apple Liquid Glass Pill Music Bar */}
       <div
         data-testid="player-pill-dock"
-        className="relative flex items-center gap-2 sm:gap-3.5 px-2 sm:px-3.5 py-1.5 sm:py-2.5 rounded-[28px] sm:rounded-full border backdrop-blur-2xl backdrop-saturate-150 transition-all duration-500 ease-out"
+        className="apple-glass-musicbar relative flex items-center gap-2 sm:gap-3.5 px-2 sm:px-3.5 py-1.5 sm:py-2.5 rounded-[28px] sm:rounded-full border transition-all duration-500 ease-out"
         style={{
-          backgroundColor: 'rgba(18, 15, 14, 0.72)',
-          borderColor: 'rgba(255, 255, 255, 0.16)',
-          boxShadow: `0 22px 54px rgba(0, 0, 0, 0.58), 0 6px 20px rgba(0, 0, 0, 0.36), 0 0 0 1px ${palette.accent}22, inset 0 1px 0 rgba(255, 255, 255, 0.16)`,
+          borderColor: 'rgba(255, 255, 255, 0.24)',
+          boxShadow: `0 24px 56px rgba(0, 0, 0, 0.48), 0 6px 20px rgba(0, 0, 0, 0.28), 0 0 0 1px ${palette.accent}28, inset 0 1px 0 rgba(255, 255, 255, 0.36), inset 0 -1px 0 rgba(255, 255, 255, 0.1)`,
         }}
       >
         {/* Left + Center: Circular Artwork + Track Info + Slim Scrubber */}

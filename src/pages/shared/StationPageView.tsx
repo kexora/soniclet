@@ -154,12 +154,11 @@ export function StationPageView({
           type="button"
           onClick={onSfxClick}
           data-testid="hero-sfx-button"
-          className={`inline-flex items-center gap-2 sm:gap-3 h-[52px] sm:h-[62px] w-full px-2.5 sm:px-4 rounded-full border backdrop-blur-xl transition-transform duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 shadow-xl ${
+          className={`apple-glass-button inline-flex items-center gap-2 sm:gap-3 h-[52px] sm:h-[62px] w-full px-2.5 sm:px-4 rounded-full border transition-transform duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 ${
             sfxPulse ? 'scale-95' : 'hover:scale-[1.02]'
           }`}
           style={{
-            backgroundColor: 'rgba(18, 15, 14, 0.72)',
-            borderColor: palette.accent,
+            borderColor: `${palette.accent}B8`,
             color: palette.textPrimary,
           }}
           aria-label={t.playSfxAria(localizedTheme.sfxPrimaryLabel)}
@@ -198,17 +197,13 @@ export function StationPageView({
           data-testid="hero-rain-button"
           aria-pressed={rainEnabled}
           aria-label={t.rainToggleAria(rainEnabled)}
-          className="inline-flex items-center gap-2 sm:gap-3 h-[52px] sm:h-[62px] w-full px-2.5 sm:px-4 rounded-full border backdrop-blur-xl transition-transform duration-200 cursor-pointer hover:scale-[1.02] active:scale-95 focus-visible:outline-none focus-visible:ring-2 shadow-xl"
+          className={`${
+            rainEnabled ? 'apple-glass-button-rain' : 'apple-glass-button'
+          } inline-flex items-center gap-2 sm:gap-3 h-[52px] sm:h-[62px] w-full px-2.5 sm:px-4 rounded-full border transition-transform duration-200 cursor-pointer hover:scale-[1.02] active:scale-95 focus-visible:outline-none focus-visible:ring-2`}
           style={{
-            backgroundColor: rainEnabled
-              ? 'rgba(37, 65, 132, 0.52)'
-              : 'rgba(18, 15, 14, 0.72)',
             borderColor: rainEnabled
-              ? 'rgba(125, 211, 252, 0.78)'
+              ? 'rgba(147, 197, 253, 0.78)'
               : 'rgba(255, 255, 255, 0.24)',
-            boxShadow: rainEnabled
-              ? '0 10px 28px rgba(37, 99, 235, 0.34), inset 0 1px 0 rgba(186, 230, 253, 0.28)'
-              : '0 12px 28px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.1)',
             color: '#FFFFFF',
           }}
         >

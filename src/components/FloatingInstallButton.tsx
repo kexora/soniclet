@@ -150,11 +150,9 @@ export function FloatingInstallButton({
             onClick={markAsInstalled}
             data-testid="playstore-download-link"
             aria-label={playPrimaryText}
-            className="group inline-flex items-center gap-2 sm:gap-2.5 h-[38px] sm:h-[42px] xl:h-[48px] pl-2 pr-3 sm:pl-2.5 sm:pr-3.5 max-w-[calc(100vw-4.5rem)] rounded-full border backdrop-blur-2xl transition-transform duration-200 hover:scale-[1.03] active:scale-95 focus-visible:outline-none focus-visible:ring-2"
+            className="apple-glass-button group inline-flex items-center gap-2 sm:gap-2.5 h-[38px] sm:h-[42px] xl:h-[48px] pl-2 pr-3 sm:pl-2.5 sm:pr-3.5 max-w-[calc(100vw-4.5rem)] rounded-full border transition-transform duration-200 hover:scale-[1.03] active:scale-95 focus-visible:outline-none focus-visible:ring-2"
             style={{
-              backgroundColor: 'rgba(14, 12, 11, 0.84)',
-              borderColor: `${palette.accent}66`,
-              boxShadow: `0 10px 28px rgba(0, 0, 0, 0.48), 0 0 0 1px ${palette.accent}22, inset 0 1px 0 rgba(255, 255, 255, 0.14)`,
+              borderColor: `${palette.accent}78`,
               color: '#FFFFFF',
             }}
           >
@@ -193,11 +191,9 @@ export function FloatingInstallButton({
             }}
             data-testid="pwa-install-button"
             aria-label={pwaPrimaryText}
-            className="group inline-flex items-center gap-2 sm:gap-2.5 h-[38px] sm:h-[42px] xl:h-[48px] pl-2 pr-3 sm:pl-2.5 sm:pr-3.5 max-w-[calc(100vw-4.5rem)] rounded-full border backdrop-blur-2xl transition-transform duration-200 hover:scale-[1.03] active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2"
+            className="apple-glass-button group inline-flex items-center gap-2 sm:gap-2.5 h-[38px] sm:h-[42px] xl:h-[48px] pl-2 pr-3 sm:pl-2.5 sm:pr-3.5 max-w-[calc(100vw-4.5rem)] rounded-full border transition-transform duration-200 hover:scale-[1.03] active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2"
             style={{
-              backgroundColor: 'rgba(14, 12, 11, 0.84)',
-              borderColor: `${palette.accent}70`,
-              boxShadow: `0 10px 28px rgba(0, 0, 0, 0.48), 0 0 0 1px ${palette.accent}24, inset 0 1px 0 rgba(255, 255, 255, 0.14)`,
+              borderColor: `${palette.accent}80`,
               color: '#FFFFFF',
             }}
           >
@@ -235,10 +231,9 @@ export function FloatingInstallButton({
           onClick={handleDismiss}
           aria-label={isHi ? 'बंद करें' : 'Dismiss install button'}
           title={isHi ? 'बंद करें' : 'Dismiss'}
-          className="w-7 h-7 sm:w-6 sm:h-6 rounded-full inline-flex items-center justify-center border backdrop-blur-xl transition-colors shrink-0 cursor-pointer hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2"
+          className="apple-glass-pill w-7 h-7 sm:w-6 sm:h-6 rounded-full inline-flex items-center justify-center border shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2"
           style={{
-            backgroundColor: 'rgba(14, 12, 11, 0.72)',
-            borderColor: 'rgba(255, 255, 255, 0.16)',
+            borderColor: 'rgba(255, 255, 255, 0.22)',
             color: palette.textMuted,
           }}
         >
@@ -265,10 +260,9 @@ export function FloatingInstallButton({
               aria-modal="true"
               aria-labelledby="soniclet-install-guide-title"
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-sm rounded-2xl border p-5 backdrop-blur-2xl shadow-2xl"
+              className="apple-glass-modal w-full max-w-sm rounded-2xl border p-5"
               style={{
-                backgroundColor: 'rgba(18, 15, 14, 0.95)',
-                borderColor: `${palette.accent}55`,
+                borderColor: `${palette.accent}66`,
                 color: '#FFFFFF',
               }}
             >

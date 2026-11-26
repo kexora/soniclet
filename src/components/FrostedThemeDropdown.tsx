@@ -100,15 +100,11 @@ export function FrostedThemeDropdown({
         aria-label={isTopbar ? t.changeTheme : ariaLabel}
         className={
           isTopbar
-            ? `relative ${open ? 'z-50' : 'z-10'} inline-flex items-center justify-between gap-1 sm:gap-1.5 h-[36px] w-full sm:w-[152px] px-2.5 sm:px-3 rounded-full border text-[11px] sm:text-xs font-medium transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer backdrop-blur-xl focus-visible:outline-none focus-visible:ring-2`
-            : `relative ${open ? 'z-50' : 'z-10'} w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-xs font-medium transition-all duration-150 cursor-pointer backdrop-blur-xl focus-visible:outline-none focus-visible:ring-2`
+            ? `relative ${open ? 'z-50 apple-glass-pill-active' : 'z-10 apple-glass-pill'} inline-flex items-center justify-between gap-1 sm:gap-1.5 h-[36px] w-full sm:w-[152px] px-2.5 sm:px-3 rounded-full border text-[11px] sm:text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2`
+            : `relative ${open ? 'z-50 apple-glass-pill-active' : 'z-10 apple-glass-pill'} w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-xs font-medium cursor-pointer focus-visible:outline-none focus-visible:ring-2`
         }
         style={{
-          backgroundColor: open ? 'rgba(255, 255, 255, 0.1)' : 'rgba(255, 255, 255, 0.05)',
-          borderColor: open ? activePalette.accent : 'rgba(255, 255, 255, 0.15)',
-          boxShadow: open
-            ? '0 6px 18px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.14)'
-            : 'inset 0 1px 0 rgba(255, 255, 255, 0.08)',
+          borderColor: open ? activePalette.accent : 'rgba(255, 255, 255, 0.22)',
           color: activePalette.textPrimary,
         }}
       >
@@ -150,17 +146,11 @@ export function FrostedThemeDropdown({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -4, scale: 0.98 }}
             transition={{ duration: 0.15, ease: [0.16, 1, 0.3, 1] }}
-            className={`z-50 p-1.5 rounded-2xl sm:rounded-xl border backdrop-blur-2xl backdrop-saturate-150 overflow-y-auto overscroll-contain touch-pan-y no-scrollbar ${
+            className={`apple-glass-menu z-50 p-1.5 rounded-2xl sm:rounded-xl border overflow-y-auto overscroll-contain touch-pan-y no-scrollbar ${
               isTopbar
                 ? 'fixed inset-x-0 top-[96px] mx-auto w-[240px] max-w-[calc(100vw-2rem)] max-h-[min(54dvh,340px)] sm:absolute sm:inset-x-auto sm:top-auto sm:left-1/2 sm:-translate-x-1/2 sm:mt-2 sm:w-[216px] sm:max-h-[min(55vh,320px)]'
                 : 'absolute mt-2 left-0 right-0 w-full min-w-[200px] max-h-[min(52dvh,300px)]'
             }`}
-            style={{
-              backgroundColor: 'rgba(16, 13, 12, 0.94)',
-              borderColor: 'rgba(255, 255, 255, 0.15)',
-              boxShadow:
-                '0 18px 44px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.1)',
-            }}
           >
             <div className="space-y-0.5">
               {themes.map((themeItem, idx) => {

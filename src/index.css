@@ -159,3 +159,173 @@
     animation: none !important;
   }
 }
+
+/* Apple iOS / macOS Liquid Glass translucent blur materials */
+.apple-glass-pill {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(255, 255, 255, 0.05) 55%,
+    rgba(16, 13, 14, 0.22) 100%
+  );
+  -webkit-backdrop-filter: blur(26px) saturate(190%) brightness(1.06);
+  backdrop-filter: blur(26px) saturate(190%) brightness(1.06);
+  box-shadow:
+    0 8px 24px rgba(0, 0, 0, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -0.5px 0 rgba(255, 255, 255, 0.08);
+  transition: background 180ms ease, border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+
+.apple-glass-pill:hover:not(:disabled) {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.2) 0%,
+    rgba(255, 255, 255, 0.08) 55%,
+    rgba(16, 13, 14, 0.18) 100%
+  );
+  box-shadow:
+    0 10px 28px rgba(0, 0, 0, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.36),
+    inset 0 -0.5px 0 rgba(255, 255, 255, 0.12);
+}
+
+.apple-glass-pill-active {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.22) 0%,
+    rgba(255, 255, 255, 0.09) 60%,
+    rgba(16, 13, 14, 0.22) 100%
+  );
+  -webkit-backdrop-filter: blur(28px) saturate(200%) brightness(1.08);
+  backdrop-filter: blur(28px) saturate(200%) brightness(1.08);
+  box-shadow:
+    0 10px 28px rgba(0, 0, 0, 0.36),
+    inset 0 1px 0 rgba(255, 255, 255, 0.38),
+    inset 0 -0.5px 0 rgba(255, 255, 255, 0.12);
+}
+
+.apple-glass-menu {
+  background: linear-gradient(
+    165deg,
+    rgba(36, 32, 34, 0.54) 0%,
+    rgba(18, 15, 17, 0.46) 100%
+  );
+  -webkit-backdrop-filter: blur(40px) saturate(210%) brightness(0.95);
+  backdrop-filter: blur(40px) saturate(210%) brightness(0.95);
+  border-color: rgba(255, 255, 255, 0.22);
+  box-shadow:
+    0 24px 56px rgba(0, 0, 0, 0.56),
+    0 4px 16px rgba(0, 0, 0, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.apple-glass-button {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(
+    165deg,
+    rgba(255, 255, 255, 0.15) 0%,
+    rgba(255, 255, 255, 0.05) 46%,
+    rgba(14, 11, 12, 0.34) 100%
+  );
+  -webkit-backdrop-filter: blur(30px) saturate(195%) brightness(1.05);
+  backdrop-filter: blur(30px) saturate(195%) brightness(1.05);
+  box-shadow:
+    0 14px 36px rgba(0, 0, 0, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.apple-glass-button::before {
+  content: '';
+  position: absolute;
+  inset: 0 12% auto 12%;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.52) 50%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+
+.apple-glass-button-rain {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(
+    160deg,
+    rgba(96, 165, 250, 0.32) 0%,
+    rgba(37, 99, 235, 0.24) 52%,
+    rgba(15, 28, 68, 0.42) 100%
+  );
+  -webkit-backdrop-filter: blur(30px) saturate(205%) brightness(1.06);
+  backdrop-filter: blur(30px) saturate(205%) brightness(1.06);
+  box-shadow:
+    0 14px 34px rgba(37, 99, 235, 0.32),
+    inset 0 1px 0 rgba(224, 242, 254, 0.42),
+    inset 0 -1px 0 rgba(125, 211, 252, 0.14);
+}
+
+.apple-glass-button-rain::before {
+  content: '';
+  position: absolute;
+  inset: 0 12% auto 12%;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(224, 242, 254, 0.65) 50%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+
+.apple-glass-musicbar {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(
+    168deg,
+    rgba(255, 255, 255, 0.16) 0%,
+    rgba(255, 255, 255, 0.05) 42%,
+    rgba(14, 11, 12, 0.36) 100%
+  );
+  -webkit-backdrop-filter: blur(38px) saturate(210%) brightness(1.06);
+  backdrop-filter: blur(38px) saturate(210%) brightness(1.06);
+  box-shadow:
+    0 24px 56px rgba(0, 0, 0, 0.5),
+    0 6px 20px rgba(0, 0, 0, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.36),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.apple-glass-musicbar::before {
+  content: '';
+  position: absolute;
+  inset: 0 10% auto 10%;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.58) 50%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+
+.apple-glass-modal {
+  background: linear-gradient(
+    165deg,
+    rgba(36, 31, 33, 0.62) 0%,
+    rgba(16, 13, 15, 0.56) 100%
+  );
+  -webkit-backdrop-filter: blur(42px) saturate(210%);
+  backdrop-filter: blur(42px) saturate(210%);
+  box-shadow:
+    0 28px 68px rgba(0, 0, 0, 0.62),
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+}
+
