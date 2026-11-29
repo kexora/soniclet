@@ -50,7 +50,7 @@ export function AdminLoginView({
         </button>
         <div className="inline-flex items-center gap-2">
           <img
-            src="/src/assets/soniclet.jpg"
+            src="/src/assets/soniclet.png"
             alt="Soniclet"
             className="w-5 h-5 rounded-md object-cover border border-white/15"
           />

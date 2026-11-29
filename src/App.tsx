@@ -5,6 +5,7 @@ import { FloatingInstallButton } from './components/FloatingInstallButton';
 import { NetworkStatusToast } from './components/NetworkStatusToast';
 import { PlayerDock } from './components/PlayerDock';
 import { RainAtmosphere } from './components/RainAtmosphere';
+import { StationSeoSection } from './components/StationSeoSection';
 import { ThemeArtwork } from './components/ThemeArtwork';
 import { TopBar } from './components/TopBar';
 import { YouTubePlayerEngine, type YouTubePlayerHandle } from './components/YouTubePlayerEngine';
@@ -1298,12 +1299,24 @@ function SonicletRadioApp({ bootState }: { bootState: InitialBootState }) {
           </div>
         </div>
 
+        {/* Below-the-Fold Multi-Screen Station SEO Guide (English, Hindi, Hinglish & Phonetic/Typo Variants — visible only on scroll) */}
+        <StationSeoSection
+          theme={effectiveTheme}
+          allThemes={catalogThemes}
+          uiLocale={uiLocale}
+          totalTrackCount={rawTracks.length}
+          availableLanguages={availableLanguages.map((l) => l.language)}
+          availableMoods={availableThemeMoods.map((m) => m.mood)}
+          onSelectTheme={switchThemeManually}
+          onNavigateStatic={navigateToStaticPage}
+        />
+
         {/* Below-the-Fold Copyright & Info Navigation — pure unboxed text organically immersed in the background artwork */}
         <footer
           data-testid="brand-footer"
           lang="en"
-          className="relative z-10 w-full shrink-0 pt-1 pb-3.5 px-4 text-center select-none"
-          style={{ paddingBottom: 'max(0.9rem, env(safe-area-inset-bottom))' }}
+          className="relative z-10 w-full shrink-0 pt-2 pb-4 px-4 text-center select-none"
+          style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}
         >
           <div
             className="inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-[9.5px] sm:text-[10.5px] font-mono-tabular tracking-[0.14em] uppercase opacity-75 hover:opacity-95 transition-opacity duration-300"

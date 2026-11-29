@@ -522,6 +522,8 @@ async function startServer() {
     }
   });
 
+  const server = http.createServer(app);
+
   if (process.env.NODE_ENV === 'production') {
     const distPath = path.join(__dirname, 'dist');
     app.use(express.static(distPath));
@@ -530,14 +532,17 @@ async function startServer() {
     });
   } else {
     const { createServer: createViteServer } = await import('vite');
+    const hmrDisabled = process.env.DISABLE_HMR === 'true';
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        hmr: hmrDisabled ? false : { server },
+      },
       appType: 'spa',
     });
     app.use(vite.middlewares);
   }
 
-  const server = http.createServer(app);
   const wss = new WebSocketServer({ noServer: true });
 
   interface PresenceSocket extends WebSocket {

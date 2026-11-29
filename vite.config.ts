@@ -142,7 +142,7 @@ export default defineConfig(() => {
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
-          globIgnores: ['**/src/assets/soniclet.jpg', '**/favicon.ico'],
+          globIgnores: ['**/src/assets/soniclet.png', '**/favicon.ico'],
           navigateFallback: `${base}index.html`,
           navigateFallbackDenylist: [/^\/api\//, /^\/sitemap\.xml$/, /^\/robots\.txt$/],
           runtimeCaching: [
@@ -199,7 +199,7 @@ export default defineConfig(() => {
         },
       },
       // Copies src/assets into dist/ so root-relative URLs like
-      // "/src/assets/soniclet.jpg" still resolve in production builds. Do not remove.
+      // "/src/assets/soniclet.png" still resolve in production builds. Do not remove.
       {
         name: 'copy-unbundled-src-assets',
         apply: 'build',
@@ -279,7 +279,11 @@ export default defineConfig(() => {
                 {
                   '@type': page.schemaType,
                   name: page.title,
+                  ...(page.alternateNames && page.alternateNames.length > 0
+                    ? { alternateName: page.alternateNames }
+                    : {}),
                   description: page.description,
+                  ...(page.keywords ? { keywords: page.keywords } : {}),
                   url: pageUrl,
                   inLanguage: ['en-IN', 'hi-IN'],
                   isPartOf: {

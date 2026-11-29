@@ -19,6 +19,7 @@ import {
   generateSitemapXml,
   PUBLIC_SITE_ORIGIN,
 } from './sitemapGenerator';
+import { getStationSeoContent } from './stationSeoContent';
 import { searchSvgArtworks, SVG_ARTWORK_CATALOG } from './svgArtworkLibrary';
 import { searchSvgIcons, SVG_ICON_CATALOG } from './svgIconLibrary';
 import { getAvailableMoodsForTracks } from './themeEngine';
@@ -407,3 +408,40 @@ test('shouldShowInstallCta never displays when already installed, in WebView, di
     false,
   );
 });
+
+test('getStationSeoContent provides rich English, Hindi, Hinglish, and phonetic/typo variant coverage for all themes', () => {
+  for (const theme of THEMES) {
+    const content = getStationSeoContent(theme);
+    assert.ok(content.heroTitleEn.length > 20, `Expected English heroTitle for ${theme.id}`);
+    assert.ok(content.heroTitleHi.length > 10, `Expected Hindi heroTitle for ${theme.id}`);
+    assert.ok(content.leadSummaryEn.length > 80, `Expected detailed English summary for ${theme.id}`);
+    assert.ok(content.leadSummaryHi.length > 40, `Expected detailed Hindi summary for ${theme.id}`);
+    assert.ok(content.hinglishIntro.length > 20, `Expected Hinglish intro for ${theme.id}`);
+    assert.ok(
+      content.phoneticAndTypoVariants.length >= 6,
+      `Expected >= 6 phonetic/typo variants for ${theme.id}`,
+    );
+    assert.ok(content.sections.length >= 1, `Expected editorial sections for ${theme.id}`);
+    assert.ok(content.faqs.length >= 1, `Expected FAQs for ${theme.id}`);
+    assert.ok(content.metaKeywords.includes('Soniclet'), `Expected metaKeywords for ${theme.id}`);
+  }
+
+  const deluxe = getStationSeoContent(THEMES[0]);
+  assert.ok(deluxe.phoneticAndTypoVariants.includes('Deluxe Salon'));
+  assert.ok(deluxe.phoneticAndTypoVariants.includes('Delux Saloon'));
+  assert.ok(deluxe.phoneticAndTypoVariants.includes('Dilux Salon'));
+  assert.ok(deluxe.phoneticAndTypoVariants.includes('डीलक्स सैलून'));
+  assert.ok(deluxe.phoneticAndTypoVariants.includes('डिलक्स सैलून'));
+
+  const customFallback = getStationSeoContent({
+    id: 'midnight-tapri',
+    slug: 'midnight-tapri',
+    name: 'Midnight Tapri',
+    hindiTitle: 'मिडनाइट टपरी',
+    subKicker: 'Late night chai and acoustic classics',
+  });
+  assert.equal(customFallback.slug, 'midnight-tapri');
+  assert.ok(customFallback.metaKeywords.includes('Midnight Tapri'));
+  assert.ok(customFallback.metaKeywords.includes('मिडनाइट टपरी'));
+});
+

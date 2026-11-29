@@ -522,7 +522,7 @@ export function AdminPanel({
         <div className="space-y-5">
           <div className="px-2 flex items-center gap-2.5">
             <img
-              src="/src/assets/soniclet.jpg"
+              src="/src/assets/soniclet.png"
               alt="Soniclet"
               className="w-7 h-7 rounded-lg object-cover border border-white/15 shrink-0"
             />
@@ -610,7 +610,7 @@ export function AdminPanel({
               <ArrowLeft className="w-3.5 h-3.5" />
             </button>
             <img
-              src="/src/assets/soniclet.jpg"
+              src="/src/assets/soniclet.png"
               alt="Soniclet"
               className="lg:hidden w-6 h-6 rounded-md object-cover border border-white/15 shrink-0"
             />

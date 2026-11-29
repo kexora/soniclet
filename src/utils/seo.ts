@@ -1,6 +1,7 @@
 import type { StaticPageId } from '../pages/routes';
 import type { MoodTag, ThemeConfig, TrackItem } from '../types/radio';
 import { getLocalizedMood, getLocalizedThemeCopy, localizeLanguageName, type UiLocale } from './i18n';
+import { getStationSeoContent } from './stationSeoContent';
 
 const DEFAULT_PUBLIC_ORIGIN = 'https://soniclet.kexora.in';
 const SITE_NAME = 'Soniclet';
@@ -52,9 +53,9 @@ export function getResolvedPageUrl(): string {
 }
 
 export function getResolvedOgImageUrl(): string {
-  if (typeof window === 'undefined') return `${DEFAULT_PUBLIC_ORIGIN}/src/assets/soniclet.jpg`;
+  if (typeof window === 'undefined') return `${DEFAULT_PUBLIC_ORIGIN}/src/assets/soniclet.png`;
   const origin = window.location.origin || DEFAULT_PUBLIC_ORIGIN;
-  return `${origin}/src/assets/soniclet.jpg`;
+  return `${origin}/src/assets/soniclet.png`;
 }
 
 export interface SyncSeoParams {
@@ -115,13 +116,13 @@ const STATIC_PAGE_SEO: Record<
   },
 };
 
-const UNIFIED_FAVICON_HREF = '/src/assets/soniclet.jpg';
+const UNIFIED_FAVICON_HREF = '/src/assets/soniclet.png';
 
 function upsertFaviconLinks(): void {
   if (typeof document === 'undefined') return;
   const defs: Array<{ rel: string; type?: string; sizes?: string }> = [
-    { rel: 'icon', type: 'image/jpeg' },
-    { rel: 'shortcut icon', type: 'image/jpeg' },
+    { rel: 'icon', type: 'image/png' },
+    { rel: 'shortcut icon', type: 'image/png' },
     { rel: 'apple-touch-icon', sizes: '180x180' },
   ];
   for (const def of defs) {
@@ -330,15 +331,12 @@ export function syncDocumentSeo({
       ? `Soniclet पर ${copy.displayName}${langSegment}${moodSegment} सुनें — ${subtitle}। मुफ़्त नॉन-स्टॉप ऑनलाइन रेडियो, बारिश का माहौल और साउंड इफ़ेक्ट्स के साथ।`
       : `Listen live to ${theme.name}${langSegment}${moodSegment} on Soniclet — ${subtitle}. Free continuous Indian online radio with rain ambience & sound effects.`;
 
+  const stationSeo = getStationSeoContent(theme);
   document.title = title;
   upsertMeta('name', 'robots', 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1');
   upsertMeta('name', 'googlebot', 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1');
   upsertMeta('name', 'description', description);
-  upsertMeta(
-    'name',
-    'keywords',
-    `${theme.name}, ${theme.name} radio, Soniclet, Soniclet Radio, free Indian online radio, Hindi radio online, Bhojpuri radio, 90s Bollywood radio, Lo-Fi radio India, rain ambience music player`,
-  );
+  upsertMeta('name', 'keywords', stationSeo.metaKeywords);
   upsertCanonical(pageUrl);
 
   upsertMeta('property', 'og:type', 'music.radio_station');
@@ -354,56 +352,73 @@ export function syncDocumentSeo({
   upsertMeta('name', 'twitter:image', ogImageUrl);
   upsertMeta('name', 'twitter:image:alt', `${theme.name} Radio — ${SITE_NAME}`);
 
+  const stationGraph: Record<string, unknown>[] = [
+    {
+      '@type': 'RadioStation',
+      name: `${theme.name} Radio — ${SITE_NAME}`,
+      alternateName: stationSeo.phoneticAndTypoVariants,
+      description,
+      url: pageUrl,
+      image: ogImageUrl,
+      inLanguage: ['en-IN', 'hi-IN'],
+      broadcastDisplayName: theme.name,
+      genre: ['Indian Music', 'Bollywood', 'Desi Radio', theme.name],
+      keywords: stationSeo.metaKeywords,
+      isPartOf: {
+        '@type': 'WebSite',
+        '@id': `${origin}/#website`,
+        name: SITE_NAME,
+        url: `${origin}/`,
+      },
+      ...(currentTrack
+        ? {
+            track: {
+              '@type': 'MusicRecording',
+              name: currentTrack.title,
+              byArtist: {
+                '@type': 'MusicGroup',
+                name: currentTrack.artist || 'Soniclet Radio',
+              },
+            },
+          }
+        : {}),
+    },
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        {
+          '@type': 'ListItem',
+          position: 1,
+          name: SITE_NAME,
+          item: `${origin}/`,
+        },
+        {
+          '@type': 'ListItem',
+          position: 2,
+          name: theme.name,
+          item: pageUrl,
+        },
+      ],
+    },
+  ];
+
+  if (stationSeo.faqs.length > 0) {
+    stationGraph.push({
+      '@type': 'FAQPage',
+      mainEntity: stationSeo.faqs.map((faq) => ({
+        '@type': 'Question',
+        name: `${faq.questionEn} (${faq.questionHi})`,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: `${faq.answerEn} ${faq.answerHi}`,
+        },
+      })),
+    });
+  }
+
   upsertDynamicJsonLd({
     '@context': 'https://schema.org',
-    '@graph': [
-      {
-        '@type': 'RadioStation',
-        name: `${theme.name} Radio — ${SITE_NAME}`,
-        alternateName: theme.hindiTitle || theme.name,
-        description,
-        url: pageUrl,
-        image: ogImageUrl,
-        inLanguage: ['en-IN', 'hi-IN'],
-        broadcastDisplayName: theme.name,
-        genre: ['Indian Music', 'Bollywood', 'Desi Radio', theme.name],
-        isPartOf: {
-          '@type': 'WebSite',
-          '@id': `${origin}/#website`,
-          name: SITE_NAME,
-          url: `${origin}/`,
-        },
-        ...(currentTrack
-          ? {
-              track: {
-                '@type': 'MusicRecording',
-                name: currentTrack.title,
-                byArtist: {
-                  '@type': 'MusicGroup',
-                  name: currentTrack.artist || 'Soniclet Radio',
-                },
-              },
-            }
-          : {}),
-      },
-      {
-        '@type': 'BreadcrumbList',
-        itemListElement: [
-          {
-            '@type': 'ListItem',
-            position: 1,
-            name: SITE_NAME,
-            item: `${origin}/`,
-          },
-          {
-            '@type': 'ListItem',
-            position: 2,
-            name: theme.name,
-            item: pageUrl,
-          },
-        ],
-      },
-    ],
+    '@graph': stationGraph,
   });
 }
 

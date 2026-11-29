@@ -77,15 +77,15 @@ let ytApiPromise: Promise<void> | null = null;
 let cachedSilentWavUrl: string | null = null;
 
 /**
- * Generates a tiny valid 2-second silent PCM WAV Blob URL in memory.
+ * Generates a valid 16-second silent PCM WAV Blob URL in memory.
  * Playing this on a top-level <audio loop> element anchors OS Media Session
  * & audio focus on Android Chrome / Brave / iOS Safari so playback stays alive
- * when switching tabs or locking the screen.
+ * when switching tabs or locking the screen without frequent loop boundary ticks.
  */
 function getSilentKeepAliveWavUrl(): string {
   if (cachedSilentWavUrl) return cachedSilentWavUrl;
   const sampleRate = 8000;
-  const numSamples = sampleRate * 2;
+  const numSamples = sampleRate * 16;
   const buffer = new ArrayBuffer(44 + numSamples);
   const view = new DataView(buffer);
 
@@ -215,7 +215,9 @@ export const YouTubePlayerEngine = forwardRef<YouTubePlayerHandle, YouTubePlayer
     const consecutiveErrorsRef = useRef(0);
     const lastKnownTimeRef = useRef(0);
     const bufferingSinceRef = useRef<number | null>(null);
+    const bufferingUiTimerRef = useRef<number | null>(null);
     const lastRecoveryAtRef = useRef(0);
+    const wasOfflineRef = useRef(false);
     const [isBuffering, setIsBuffering] = useState(false);
     const isBufferingRef = useRef(false);
 
@@ -236,18 +238,36 @@ export const YouTubePlayerEngine = forwardRef<YouTubePlayerHandle, YouTubePlayer
     const onBufferingChangeRef = useRef(onBufferingChange);
     onBufferingChangeRef.current = onBufferingChange;
 
+    const commitBufferingState = (next: boolean) => {
+      if (isBufferingRef.current === next) return;
+      isBufferingRef.current = next;
+      setIsBuffering(next);
+      onBufferingChangeRef.current?.(next);
+    };
+
     const updateBuffering = (next: boolean) => {
       if (next) {
         if (bufferingSinceRef.current === null) {
           bufferingSinceRef.current = Date.now();
         }
+        if (isBufferingRef.current || bufferingUiTimerRef.current !== null) {
+          return;
+        }
+        // Debounce transient micro-buffers (< 1.25s) so healthy Wi-Fi/4G streams never flash buffering popups
+        bufferingUiTimerRef.current = window.setTimeout(() => {
+          bufferingUiTimerRef.current = null;
+          if (bufferingSinceRef.current !== null && isPlayingRef.current && !userPausedRef.current) {
+            commitBufferingState(true);
+          }
+        }, 1250);
       } else {
         bufferingSinceRef.current = null;
+        if (bufferingUiTimerRef.current !== null) {
+          window.clearTimeout(bufferingUiTimerRef.current);
+          bufferingUiTimerRef.current = null;
+        }
+        commitBufferingState(false);
       }
-      if (isBufferingRef.current === next) return;
-      isBufferingRef.current = next;
-      setIsBuffering(next);
-      onBufferingChangeRef.current?.(next);
     };
 
     const hasDirectAudio = Boolean(track?.directAudioUrl);
@@ -260,6 +280,7 @@ export const YouTubePlayerEngine = forwardRef<YouTubePlayerHandle, YouTubePlayer
         if (!el.src) {
           el.src = getSilentKeepAliveWavUrl();
         }
+        if (!el.paused) return;
         el.volume = 0.01;
         el.muted = false;
         const p = el.play();
@@ -329,14 +350,12 @@ export const YouTubePlayerEngine = forwardRef<YouTubePlayerHandle, YouTubePlayer
           const state = playerRef.current.getPlayerState?.();
           const PLAYING = window.YT?.PlayerState?.PLAYING ?? 1;
           const BUFFERING = window.YT?.PlayerState?.BUFFERING ?? 3;
-          if (state !== PLAYING) {
-            updateBuffering(true);
+          // If already playing or actively buffering, never seek or reload — let YouTube stream smoothly
+          if (state === PLAYING || state === BUFFERING) {
+            return;
           }
-          // If stuck in BUFFERING or UNSTARTED/CUED after a network stall, seek to last known timestamp to unstick stream
-          if (
-            (state === BUFFERING || state === -1 || state === 5) &&
-            lastKnownTimeRef.current > 1
-          ) {
+          updateBuffering(true);
+          if ((state === -1 || state === 5) && lastKnownTimeRef.current > 1) {
             try {
               playerRef.current.seekTo(lastKnownTimeRef.current, true);
             } catch {
@@ -350,7 +369,7 @@ export const YouTubePlayerEngine = forwardRef<YouTubePlayerHandle, YouTubePlayer
       }
     };
 
-    const recoverPlaybackFromNetworkOrStall = (forceSeekNudge = false) => {
+    const recoverPlaybackFromNetworkOrStall = (allowUnstartedSeek = false) => {
       if (!isPlayingRef.current || userPausedRef.current || pendingAutoplayUnlockRef.current) {
         return;
       }
@@ -388,20 +407,19 @@ export const YouTubePlayerEngine = forwardRef<YouTubePlayerHandle, YouTubePlayer
         const state = player.getPlayerState?.();
         const PLAYING = window.YT?.PlayerState?.PLAYING ?? 1;
         const BUFFERING = window.YT?.PlayerState?.BUFFERING ?? 3;
-        if (state === PLAYING && !forceSeekNudge) return;
+        // CRITICAL: Never interrupt or call seekTo when YouTube is already PLAYING or BUFFERING.
+        // Calling seekTo while PLAYING/BUFFERING flushes YouTube's internal media buffer and causes a 1-second stutter loop.
+        if (state === PLAYING || state === BUFFERING) return;
 
         applyVolumeAndUnmute(player, volumeRef.current);
         const resumeSec = Math.max(0, lastKnownTimeRef.current);
 
-        if (forceSeekNudge || state === BUFFERING || state === -1 || state === 5) {
-          if (resumeSec > 1) {
-            try {
-              player.seekTo(resumeSec, true);
-            } catch {
-              // ignore
-            }
+        if (allowUnstartedSeek && (state === -1 || state === 5) && resumeSec > 1) {
+          try {
+            player.seekTo(resumeSec, true);
+          } catch {
+            // ignore
           }
-          bufferingSinceRef.current = Date.now();
         }
         player.playVideo();
       } catch {
@@ -633,6 +651,10 @@ export const YouTubePlayerEngine = forwardRef<YouTubePlayerHandle, YouTubePlayer
     useEffect(() => {
       return () => {
         ytReadyRef.current = false;
+        if (bufferingUiTimerRef.current !== null) {
+          window.clearTimeout(bufferingUiTimerRef.current);
+          bufferingUiTimerRef.current = null;
+        }
         stopKeepAliveAudio();
         try {
           playerRef.current?.destroy();
@@ -747,35 +769,35 @@ export const YouTubePlayerEngine = forwardRef<YouTubePlayerHandle, YouTubePlayer
       }
     }, [activeVideoId, hasDirectAudio, isPlaying]);
 
-    // Automatic playback recovery when network reconnects or recovers from a slow drop
+    // Automatic playback recovery strictly when transitioning from offline back to online
     useEffect(() => {
       let followUpTimer: number | null = null;
 
-      const handleNetworkRecovery = () => {
+      const handleOffline = () => {
+        wasOfflineRef.current = true;
+      };
+
+      const handleOnline = () => {
+        const cameFromOffline = wasOfflineRef.current;
+        wasOfflineRef.current = false;
         if (!isPlayingRef.current || userPausedRef.current) return;
         if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
 
-        recoverPlaybackFromNetworkOrStall(true);
+        recoverPlaybackFromNetworkOrStall(cameFromOffline);
         if (followUpTimer !== null) window.clearTimeout(followUpTimer);
         followUpTimer = window.setTimeout(() => {
           if (isPlayingRef.current && !userPausedRef.current) {
             recoverPlaybackFromNetworkOrStall(false);
           }
-        }, 1100);
+        }, 1200);
       };
 
-      window.addEventListener('online', handleNetworkRecovery);
-      const conn = (navigator as Navigator & {
-        connection?: {
-          addEventListener?: (type: string, listener: () => void) => void;
-          removeEventListener?: (type: string, listener: () => void) => void;
-        };
-      }).connection;
-      conn?.addEventListener?.('change', handleNetworkRecovery);
+      window.addEventListener('offline', handleOffline);
+      window.addEventListener('online', handleOnline);
 
       return () => {
-        window.removeEventListener('online', handleNetworkRecovery);
-        conn?.removeEventListener?.('change', handleNetworkRecovery);
+        window.removeEventListener('offline', handleOffline);
+        window.removeEventListener('online', handleOnline);
         if (followUpTimer !== null) window.clearTimeout(followUpTimer);
       };
       // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -808,12 +830,13 @@ export const YouTubePlayerEngine = forwardRef<YouTubePlayerHandle, YouTubePlayer
         if (isPlaying) {
           const state = playerRef.current.getPlayerState?.();
           const PLAYING = window.YT?.PlayerState?.PLAYING ?? 1;
-          if (state !== PLAYING) {
-            updateBuffering(true);
-          }
+          const BUFFERING = window.YT?.PlayerState?.BUFFERING ?? 3;
           applyVolumeAndUnmute(playerRef.current, volumeRef.current);
-          playerRef.current.playVideo();
           startKeepAliveAudio();
+          if (state !== PLAYING && state !== BUFFERING) {
+            updateBuffering(true);
+            playerRef.current.playVideo();
+          }
         } else {
           playerRef.current.pauseVideo();
           stopKeepAliveAudio();
@@ -944,7 +967,7 @@ export const YouTubePlayerEngine = forwardRef<YouTubePlayerHandle, YouTubePlayer
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-    // Poll REAL YouTube playback progress + automatic stall/pause watchdog on slow networks
+    // Poll REAL YouTube playback progress + automatic pause/cued recovery on slow networks
     useEffect(() => {
       if (hasDirectAudio || !isPlaying) return;
 
@@ -961,16 +984,6 @@ export const YouTubePlayerEngine = forwardRef<YouTubePlayerHandle, YouTubePlayer
 
           if (state === BUFFERING) {
             updateBuffering(true);
-            // If stuck buffering for > 6.5s while online, nudge the stream at lastKnownTimeRef so it resumes
-            if (
-              isOnline &&
-              !userPausedRef.current &&
-              bufferingSinceRef.current !== null &&
-              now - bufferingSinceRef.current > 6500 &&
-              now - lastRecoveryAtRef.current > 6500
-            ) {
-              recoverPlaybackFromNetworkOrStall(true);
-            }
             return;
           }
 
@@ -998,17 +1011,6 @@ export const YouTubePlayerEngine = forwardRef<YouTubePlayerHandle, YouTubePlayer
           }
           if (Number.isFinite(current) && Number.isFinite(duration) && duration > 0) {
             onProgressRef.current(current, duration);
-            if ('mediaSession' in navigator && typeof navigator.mediaSession.setPositionState === 'function') {
-              try {
-                navigator.mediaSession.setPositionState({
-                  duration,
-                  playbackRate: 1,
-                  position: Math.min(current, duration),
-                });
-              } catch {
-                // ignore
-              }
-            }
           }
         } catch {
           // ignore

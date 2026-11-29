@@ -1,3 +1,5 @@
+import { getStationSeoContent } from './stationSeoContent';
+
 export const PUBLIC_SITE_ORIGIN = 'https://soniclet.kexora.in';
 export const SITE_BRAND_NAME = 'Soniclet';
 
@@ -16,6 +18,7 @@ export interface SeoRouteDescriptor {
   title: string;
   description: string;
   keywords?: string;
+  alternateNames?: string[];
   changefreq: 'daily' | 'weekly' | 'monthly';
   priority: string;
   schemaType: 'RadioStation' | 'AboutPage' | 'ContactPage' | 'WebPage';
@@ -115,11 +118,13 @@ export function buildSeoRoutesFromThemes(
     seenSlugs.add(slug);
 
     const trackCount = songsCountBySlug[slug] ?? songsCountBySlug[theme.id] ?? 0;
+    const seoContent = getStationSeoContent(theme);
     stationRoutes.push({
       slug,
       title: `${theme.name} Radio — Soniclet`,
       description: buildThemeDescription(theme),
-      keywords: `${theme.name}, ${theme.name} radio, Soniclet, Soniclet Radio, free Indian online radio, Hindi radio online, Bollywood radio, rain ambience music player`,
+      keywords: seoContent.metaKeywords,
+      alternateNames: seoContent.phoneticAndTypoVariants,
       changefreq: 'daily',
       priority: trackCount > 0 ? '0.9' : '0.8',
       schemaType: 'RadioStation',
