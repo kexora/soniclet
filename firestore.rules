@@ -71,6 +71,8 @@ service cloud.firestore {
     function isAdmin() {
       return isVerifiedEmail() && (
         request.auth.token.email == 'kexorastudio@gmail.com' ||
+        request.auth.token.email == 'soniclet@kexora.in' ||
+        request.auth.uid == 'TABI77GWtIMWtna2RpmB5k9o7lm2' ||
         (
           exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
           get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.isActive == true
@@ -109,14 +111,14 @@ service cloud.firestore {
         ])
         && isValidSlugId(data.id)
         && isValidSlugId(data.slug)
-        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
-        && data.hindiTitle is string && data.hindiTitle.size() >= 1 && data.hindiTitle.size() <= 80
-        && data.topKicker is string && data.topKicker.size() <= 100
-        && data.subKicker is string && data.subKicker.size() <= 120
-        && data.description is string && data.description.size() <= 300
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.hindiTitle is string && data.hindiTitle.size() >= 0 && data.hindiTitle.size() <= 120
+        && data.topKicker is string && data.topKicker.size() <= 120
+        && data.subKicker is string && data.subKicker.size() <= 140
+        && data.description is string && data.description.size() <= 400
         && isValidSfxKind(data.sfxKind)
-        && data.sfxEnglishLabel is string && data.sfxEnglishLabel.size() >= 1 && data.sfxEnglishLabel.size() <= 60
-        && data.sfxHindiLabel is string && data.sfxHindiLabel.size() >= 1 && data.sfxHindiLabel.size() <= 60
+        && data.sfxEnglishLabel is string && data.sfxEnglishLabel.size() >= 0 && data.sfxEnglishLabel.size() <= 100
+        && data.sfxHindiLabel is string && data.sfxHindiLabel.size() >= 0 && data.sfxHindiLabel.size() <= 100
         && isValidMoodList(data.moods)
         && isValidTimePeriod(data.bestTimePeriod)
         && isValidHexColor(data.accentColor)
@@ -124,10 +126,10 @@ service cloud.firestore {
         && isValidHexColor(data.heroShadow)
         && data.isBuiltIn is bool
         && data.isBlocked is bool
-        && data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 1000
-        && (!('iconId' in data) || (data.iconId is string && data.iconId.size() <= 64 && data.iconId.matches('^[a-z0-9:\\-]*$')))
+        && data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 100000
+        && (!('iconId' in data) || (data.iconId is string && data.iconId.size() <= 64 && data.iconId.matches('^[a-zA-Z0-9:_\\-]*$')))
         && (!('artworkMode' in data) || (data.artworkMode is string && data.artworkMode in ['default', 'svg', 'image', 'video']))
-        && (!('artworkPresetId' in data) || (data.artworkPresetId is string && data.artworkPresetId.size() <= 64 && data.artworkPresetId.matches('^[a-z0-9\\-]*$')))
+        && (!('artworkPresetId' in data) || (data.artworkPresetId is string && data.artworkPresetId.size() <= 64 && data.artworkPresetId.matches('^[a-zA-Z0-9_\\-]*$')))
         && (!('artworkUrl' in data) || (data.artworkUrl is string && data.artworkUrl.size() <= 600 && (data.artworkUrl.size() == 0 || data.artworkUrl.matches('^https://.*$'))))
         && isValidId(data.createdBy)
         && data.createdAt is timestamp
@@ -148,15 +150,15 @@ service cloud.firestore {
         && isValidId(data.id)
         && isValidSlugId(data.themeId)
         && data.videoId is string && data.videoId.size() >= 6 && data.videoId.size() <= 32 && data.videoId.matches('^[a-zA-Z0-9_\\-]+$')
-        && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
-        && data.artist is string && data.artist.size() >= 1 && data.artist.size() <= 120
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.artist is string && data.artist.size() >= 1 && data.artist.size() <= 140
         && data.language is string && data.language.size() >= 2 && data.language.size() <= 40
         && isValidMoodList(data.moods)
         && data.durationSec is number && data.durationSec >= 0 && data.durationSec <= 7200
         && data.durationLabel is string && data.durationLabel.size() >= 1 && data.durationLabel.size() <= 16
         && data.thumbnail is string && data.thumbnail.size() <= 500
         && data.isBlocked is bool
-        && data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 10000
+        && data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 100000
         && isValidId(data.createdBy)
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
@@ -229,16 +231,17 @@ service cloud.firestore {
       allow update: if isVerifiedEmail()
         && isValidSlugId(themeId)
         && isValidTheme(incoming())
-        && incoming().id == existing().id
-        && incoming().createdBy == existing().createdBy
-        && incoming().createdAt == existing().createdAt
+        && incoming().id == themeId
+        && (!('createdBy' in existing()) || !(existing().createdBy is string) || !isValidId(existing().createdBy) || incoming().createdBy == existing().createdBy)
+        && (!('createdAt' in existing()) || !(existing().createdAt is timestamp) || incoming().createdAt == existing().createdAt)
         && incoming().updatedAt == request.time
         && (
           isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
-            'slug', 'name', 'hindiTitle', 'topKicker', 'subKicker', 'description',
+            'id', 'slug', 'name', 'hindiTitle', 'topKicker', 'subKicker', 'description',
             'sfxKind', 'sfxEnglishLabel', 'sfxHindiLabel', 'moods', 'bestTimePeriod',
-            'accentColor', 'bgColor', 'heroShadow', 'isBlocked', 'sortOrder',
-            'iconId', 'artworkMode', 'artworkPresetId', 'artworkUrl', 'updatedAt'
+            'accentColor', 'bgColor', 'heroShadow', 'isBuiltIn', 'isBlocked', 'sortOrder',
+            'iconId', 'artworkMode', 'artworkPresetId', 'artworkUrl',
+            'createdBy', 'createdAt', 'updatedAt'
           ])
         );
       allow delete: if isValidSlugId(themeId) && isAdmin();
@@ -260,14 +263,15 @@ service cloud.firestore {
       allow update: if isVerifiedEmail()
         && isValidId(songId)
         && isValidSong(incoming())
-        && incoming().id == existing().id
-        && incoming().createdBy == existing().createdBy
-        && incoming().createdAt == existing().createdAt
+        && incoming().id == songId
+        && (!('createdBy' in existing()) || !(existing().createdBy is string) || !isValidId(existing().createdBy) || incoming().createdBy == existing().createdBy)
+        && (!('createdAt' in existing()) || !(existing().createdAt is timestamp) || incoming().createdAt == existing().createdAt)
         && incoming().updatedAt == request.time
         && (
           isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
-            'themeId', 'videoId', 'title', 'artist', 'language', 'moods',
-            'durationSec', 'durationLabel', 'thumbnail', 'isBlocked', 'sortOrder', 'updatedAt'
+            'id', 'themeId', 'videoId', 'title', 'artist', 'language', 'moods',
+            'durationSec', 'durationLabel', 'thumbnail', 'isBlocked', 'sortOrder',
+            'createdBy', 'createdAt', 'updatedAt'
           ])
         )
         && exists(/databases/$(database)/documents/themes/$(incoming().themeId));

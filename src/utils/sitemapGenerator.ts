@@ -60,9 +60,21 @@ export const STATIC_SEO_ROUTES: SeoRouteDescriptor[] = [
     schemaType: 'WebPage',
     breadcrumbName: 'Privacy Policy',
   },
+  {
+    slug: 'terms',
+    title: 'Terms of Service — Soniclet Web Radio & Android App',
+    description:
+      'Read the official Terms of Service for Soniclet by Kexora covering Soniclet Web Radio (soniclet.kexora.in) and the Soniclet Android App (com.kexora.soniclet).',
+    keywords:
+      'Soniclet terms of service, com.kexora.soniclet terms, Soniclet by Kexora user agreement, Indian online radio terms, soniclet@kexora.in',
+    changefreq: 'monthly',
+    priority: '0.6',
+    schemaType: 'WebPage',
+    breadcrumbName: 'Terms of Service',
+  },
 ];
 
-const RESERVED_SLUGS = new Set(['admin', 'api', 'about', 'contact', 'privacy-policy']);
+const RESERVED_SLUGS = new Set(['admin', 'api', 'about', 'contact', 'privacy-policy', 'terms', 'terms-of-service']);
 
 function escapeXml(value: string): string {
   return value

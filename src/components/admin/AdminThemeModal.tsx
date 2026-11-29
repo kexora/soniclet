@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { MOOD_LABELS, TIME_PERIOD_LABELS } from '../../data/themes';
+import { formatFirestoreActionError } from '../../firebase/catalogService';
 import type { FirestoreThemeDoc, ThemeFormInput } from '../../types/firebase';
 import type { ArtworkMode, MoodTag, SfxKind, TimePeriod } from '../../types/radio';
 import {
@@ -254,7 +255,7 @@ export function AdminThemeModal({
       );
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save theme.');
+      setError(formatFirestoreActionError(err, 'Failed to save theme.'));
     } finally {
       setSaving(false);
     }

@@ -142,7 +142,7 @@ export default defineConfig(() => {
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
-          globIgnores: ['**/src/assets/soniclet.jpg'],
+          globIgnores: ['**/src/assets/soniclet.jpg', '**/favicon.ico'],
           navigateFallback: `${base}index.html`,
           navigateFallbackDenylist: [/^\/api\//, /^\/sitemap\.xml$/, /^\/robots\.txt$/],
           runtimeCaching: [
@@ -212,6 +212,10 @@ export default defineConfig(() => {
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, { recursive: true, force: true });
+            const compactIcon = path.resolve(__dirname, 'public/apple-touch-icon.png');
+            if (fs.existsSync(compactIcon)) {
+              fs.cpSync(compactIcon, path.resolve(distDir, 'favicon.ico'), { force: true });
+            }
           }
         },
       },

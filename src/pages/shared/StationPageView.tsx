@@ -120,11 +120,11 @@ export function StationPageView({
   const heroFontSize =
     uiLocale === 'hi'
       ? longestLineChars > 6
-        ? 'clamp(2.65rem, min(14.5vw, 11.5dvh), 8.0rem)'
-        : 'clamp(3.15rem, min(17.5vw, 13.5dvh), 9.2rem)'
+        ? 'clamp(2.85rem, min(15.5vw, 12.2dvh), 8.0rem)'
+        : 'clamp(3.25rem, min(18vw, 14dvh), 9.2rem)'
       : longestLineChars > 7
-        ? 'clamp(2.35rem, min(12.2vw, 10.8dvh), 7.4rem)'
-        : 'clamp(2.85rem, min(17vw, 13dvh), 8.8rem)';
+        ? 'clamp(2.55rem, min(13.8vw, 11.4dvh), 7.4rem)'
+        : 'clamp(3.0rem, min(17.5vw, 13.5dvh), 8.8rem)';
 
   return (
     <div className="w-full max-w-[900px] mx-auto flex-1 min-h-0 flex flex-col items-center justify-between text-center">
@@ -148,13 +148,13 @@ export function StationPageView({
         </h1>
       </div>
 
-      {/* Bottom-Anchored Action Buttons (Horn/SFX + Rain) — fluid 2-col fit on phones, locked width on sm+ */}
-      <div className="shrink-0 w-full max-w-[384px] sm:max-w-[456px] pt-1.5 sm:pt-2 pb-1 sm:pb-2 grid grid-cols-2 gap-2 sm:gap-3.5">
+      {/* Compact Paired Action Buttons (Horn/SFX + Rain) positioned directly above the bottom Music Pill Bar */}
+      <div className="shrink-0 w-full max-w-[296px] sm:max-w-[436px] pt-1 sm:pt-2 pb-0.5 sm:pb-1.5 grid grid-cols-2 gap-2 sm:gap-3.5">
         <button
           type="button"
           onClick={onSfxClick}
           data-testid="hero-sfx-button"
-          className={`apple-glass-button inline-flex items-center gap-2 sm:gap-3 h-[52px] sm:h-[62px] w-full px-2.5 sm:px-4 rounded-full border transition-transform duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 ${
+          className={`apple-glass-button inline-flex items-center gap-1.5 sm:gap-3 h-[42px] sm:h-[58px] w-full px-2 sm:px-3.5 rounded-full border transition-transform duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 ${
             sfxPulse ? 'scale-95' : 'hover:scale-[1.02]'
           }`}
           style={{
@@ -164,24 +164,24 @@ export function StationPageView({
           aria-label={t.playSfxAria(localizedTheme.sfxPrimaryLabel)}
         >
           <span
-            className="w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center shrink-0 transition-colors duration-300"
+            className="w-6 h-6 sm:w-8 sm:h-8 rounded-full flex items-center justify-center shrink-0 transition-colors duration-300"
             style={{ backgroundColor: palette.accent, color: palette.accentText }}
           >
-            <Volume2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" aria-hidden="true" />
+            <Volume2 className="w-3 h-3 sm:w-4 sm:h-4" aria-hidden="true" />
           </span>
           <span className="min-w-0 flex-1 text-left">
             <span
-              className={`block truncate text-[11px] sm:text-sm font-bold leading-[1.5] ${
+              className={`block truncate text-[10.5px] sm:text-sm font-bold leading-[1.35] ${
                 uiLocale === 'hi' ? 'font-hindi' : 'font-sans'
               }`}
             >
               {localizedTheme.sfxPrimaryLabel}
             </span>
             <span
-              className={`block truncate text-[8.5px] sm:text-[10px] leading-[1.5] -mt-0.5 ${
+              className={`block truncate text-[7.5px] sm:text-[10px] leading-[1.3] ${
                 uiLocale === 'hi'
-                  ? 'font-hindi tracking-[0.04em]'
-                  : 'font-mono-tabular tracking-[0.1em] sm:tracking-[0.12em]'
+                  ? 'font-hindi tracking-[0.03em]'
+                  : 'font-mono-tabular tracking-[0.08em] sm:tracking-[0.12em]'
               }`}
               style={{ color: palette.textMuted }}
             >
@@ -199,7 +199,7 @@ export function StationPageView({
           aria-label={t.rainToggleAria(rainEnabled)}
           className={`${
             rainEnabled ? 'apple-glass-button-rain' : 'apple-glass-button'
-          } inline-flex items-center gap-2 sm:gap-3 h-[52px] sm:h-[62px] w-full px-2.5 sm:px-4 rounded-full border transition-transform duration-200 cursor-pointer hover:scale-[1.02] active:scale-95 focus-visible:outline-none focus-visible:ring-2`}
+          } inline-flex items-center gap-1.5 sm:gap-3 h-[42px] sm:h-[58px] w-full px-2 sm:px-3.5 rounded-full border transition-transform duration-200 cursor-pointer hover:scale-[1.02] active:scale-95 focus-visible:outline-none focus-visible:ring-2`}
           style={{
             borderColor: rainEnabled
               ? 'rgba(147, 197, 253, 0.78)'
@@ -208,7 +208,7 @@ export function StationPageView({
           }}
         >
           <span
-            className="w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center shrink-0 transition-colors duration-300"
+            className="w-6 h-6 sm:w-8 sm:h-8 rounded-full flex items-center justify-center shrink-0 transition-colors duration-300"
             style={{
               backgroundColor: rainEnabled
                 ? 'rgba(96, 165, 250, 0.28)'
@@ -217,24 +217,24 @@ export function StationPageView({
             }}
           >
             {rainEnabled ? (
-              <StormBoltIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              <StormBoltIcon className="w-3 h-3 sm:w-4 sm:h-4" />
             ) : (
-              <RainCloudIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              <RainCloudIcon className="w-3 h-3 sm:w-4 sm:h-4" />
             )}
           </span>
           <span className="min-w-0 flex-1 text-left">
             <span
-              className={`block truncate text-[11px] sm:text-sm font-bold leading-[1.5] ${
+              className={`block truncate text-[10.5px] sm:text-sm font-bold leading-[1.35] ${
                 uiLocale === 'hi' ? 'font-hindi' : 'font-sans'
               }`}
             >
               {rainEnabled ? t.rainOnPrimary : t.rainOffPrimary}
             </span>
             <span
-              className={`block truncate text-[8.5px] sm:text-[10px] leading-[1.5] -mt-0.5 ${
+              className={`block truncate text-[7.5px] sm:text-[10px] leading-[1.3] ${
                 uiLocale === 'hi'
-                  ? 'font-hindi tracking-[0.04em]'
-                  : 'font-mono-tabular tracking-[0.1em] sm:tracking-[0.12em]'
+                  ? 'font-hindi tracking-[0.03em]'
+                  : 'font-mono-tabular tracking-[0.08em] sm:tracking-[0.12em]'
               }`}
               style={{
                 color: rainEnabled

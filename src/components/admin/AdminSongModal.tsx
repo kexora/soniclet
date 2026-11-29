@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Globe2, Layers, Music2, X } from 'lucide-react';
 import { MOOD_LABELS } from '../../data/themes';
+import { formatFirestoreActionError } from '../../firebase/catalogService';
 import type { FirestoreSongDoc, FirestoreThemeDoc, SongFormInput } from '../../types/firebase';
 import type { MoodTag } from '../../types/radio';
 import {
@@ -149,7 +150,7 @@ export function AdminSongModal({
       );
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save song.');
+      setError(formatFirestoreActionError(err, 'Failed to save song.'));
     } finally {
       setSaving(false);
     }

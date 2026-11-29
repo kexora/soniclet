@@ -219,28 +219,34 @@ export function ThemeArtwork({
         />
       )}
 
-      {/* Measured contrast scrim so overlaid hero typography & controls stay crisp */}
+      {/* Measured contrast scrim + ambient light bloom behind TopBar & Music Bar for rich glassmorphism refraction */}
       {isBg && (
         <>
           <div
-            className="absolute inset-0 bg-gradient-to-b from-black/65 via-black/48 to-black/84"
+            className="absolute inset-0 bg-gradient-to-b from-black/38 via-black/32 to-black/52"
             aria-hidden="true"
           />
           <div
             className="absolute inset-0 transition-all duration-700"
             style={{
-              background: moodTint
-                ? `radial-gradient(ellipse at 50% 30%, ${moodTint} 0%, rgba(0,0,0,0.26) 72%)`
-                : 'radial-gradient(ellipse at 50% 42%, rgba(0,0,0,0.42) 0%, rgba(0,0,0,0.08) 72%)',
+              background: `
+                radial-gradient(ellipse 75% 28% at 50% 4%, ${accent}38 0%, transparent 72%),
+                radial-gradient(ellipse 80% 34% at 50% 92%, ${accent}42 0%, transparent 74%),
+                ${
+                  moodTint
+                    ? `radial-gradient(ellipse at 50% 34%, ${moodTint} 0%, rgba(0,0,0,0.18) 72%)`
+                    : 'radial-gradient(ellipse at 50% 44%, rgba(0,0,0,0.28) 0%, rgba(0,0,0,0.05) 72%)'
+                }
+              `,
             }}
             aria-hidden="true"
           />
         </>
       )}
 
-      {/* Subtle equalizer pulse in corner */}
+      {/* Subtle equalizer pulse in corner (hidden on compact mobile background so bottom music bar stays clean) */}
       <div
-        className={`absolute ${isBg ? 'bottom-4 right-5' : 'bottom-2.5 right-3'} flex items-end gap-0.5 h-3.5 px-1.5 py-0.5 rounded bg-black/45 backdrop-blur-xs`}
+        className={`absolute ${isBg ? 'hidden sm:flex bottom-4 right-5' : 'flex bottom-2.5 right-3'} items-end gap-0.5 h-3.5 px-1.5 py-0.5 rounded bg-black/45 backdrop-blur-xs`}
         aria-hidden="true"
       >
         {[0, 1, 2, 3].map((bar) => (

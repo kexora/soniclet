@@ -148,6 +148,7 @@ export function InfoPageView({
     { id: 'about', label: 'About', shortLabel: 'About' },
     { id: 'contact', label: 'Contact', shortLabel: 'Contact' },
     { id: 'privacy-policy', label: 'Privacy Policy', shortLabel: 'Privacy' },
+    { id: 'terms', label: 'Terms of Service', shortLabel: 'Terms' },
   ];
 
   const accentColor = activeTheme.palette.accent;
@@ -187,7 +188,7 @@ export function InfoPageView({
 
           <nav
             aria-label="Information pages"
-            className="flex items-center gap-4 sm:gap-7 shrink-0"
+            className="flex items-center gap-3.5 sm:gap-7 shrink-0"
           >
             {navTabs.map((tab) => {
               const active = tab.id === page;
@@ -678,7 +679,7 @@ export function InfoPageView({
             {/* Editorial Hero */}
             <header className="space-y-5 max-w-3xl">
               <p className="text-xs font-mono-tabular tracking-[0.14em] text-amber-400">
-                Privacy Policy · Effective January 1, 2025 · Updated November 22, 2026
+                Privacy Policy · Effective January 1, 2025 · Last Updated November 26, 2026
               </p>
               <h1
                 className="text-3xl sm:text-5xl font-display font-extrabold tracking-tight text-white leading-[1.12]"
@@ -686,269 +687,714 @@ export function InfoPageView({
               >
                 Privacy Policy — Soniclet by Kexora
               </h1>
-              <p className="text-base sm:text-lg text-stone-300 leading-relaxed">
-                At Soniclet by{' '}
+              <p className="text-sm font-mono-tabular text-stone-400">
+                Official Privacy URL:{' '}
                 <a
-                  href="https://kexora.in"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-amber-300 hover:underline underline-offset-4"
+                  href="https://soniclet.kexora.in/privacy-policy"
+                  className="text-amber-300 hover:underline underline-offset-4 break-all"
                 >
-                  Kexora
-                </a>{' '}
-                (&ldquo;we,&rdquo; &ldquo;our,&rdquo; or &ldquo;Soniclet&rdquo;), we respect your
-                privacy and design both our{' '}
-                <strong className="text-white">
-                  Soniclet Android Application (
-                  <span className="font-mono-tabular text-stone-200">com.kexora.soniclet</span>)
-                </strong>{' '}
-                and our{' '}
-                <strong className="text-white">
-                  Soniclet Web Radio Platform (
-                  <span className="font-mono-tabular text-stone-200">soniclet.kexora.in</span>)
-                </strong>{' '}
-                with strict data minimization. You can use Soniclet without creating a user account
-                or sharing personally identifiable information.
+                  https://soniclet.kexora.in/privacy-policy
+                </a>
               </p>
             </header>
 
             {/* Box-Free Asymmetric Editorial Legal Sections */}
             <div className="divide-y divide-white/[0.09] border-t border-white/[0.09]">
-              {/* 1. Information We Collect */}
+              {/* 1. Introduction, Scope & Applicability */}
               <section className="py-9 sm:py-12 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-12">
                 <div className="lg:col-span-4 space-y-1">
                   <p className="text-xs font-mono-tabular text-stone-500">Section 01</p>
                   <h2 className="text-lg sm:text-xl font-display font-bold text-white leading-snug">
-                    Information We Collect (and What We Never Collect)
+                    Introduction, Scope &amp; Applicability
                   </h2>
                 </div>
-                <div className="lg:col-span-8 space-y-5 text-sm sm:text-[15px] text-stone-300 leading-relaxed">
+                <div className="lg:col-span-8 space-y-4 text-sm sm:text-[15px] text-stone-300 leading-relaxed">
                   <p>
-                    We do not collect, sell, rent, or trade your personal data—such as your name,
-                    email address, phone number, home address, contacts, precise GPS location, or
-                    payment details.
+                    Welcome to Soniclet (&ldquo;Soniclet,&rdquo; &ldquo;we,&rdquo; &ldquo;our,&rdquo;
+                    or &ldquo;us&rdquo;), a flagship digital media product developed, operated, and
+                    maintained by{' '}
+                    <a
+                      href="https://kexora.in"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-amber-300 hover:underline underline-offset-4"
+                    >
+                      Kexora
+                    </a>
+                    . We are deeply committed to safeguarding user privacy and maintaining complete
+                    transparency regarding how information is handled across our software and web
+                    infrastructure.
                   </p>
-
-                  <div className="space-y-2">
-                    <h3 className="text-sm font-semibold text-amber-300">
-                      Android Application (
-                      <span className="font-mono-tabular">com.kexora.soniclet</span>)
-                    </h3>
-                    <ul className="list-disc pl-5 space-y-2">
-                      <li>
-                        <strong className="text-white">100% Offline Local Processing:</strong>{' '}
-                        Soniclet scans and plays audio files stored locally on your device. Your
-                        music library, playlists, equalizer presets, and playback history remain
-                        strictly on your device inside local app storage (Room Database) and are
-                        never uploaded to our servers.
-                      </li>
-                      <li>
-                        <strong className="text-white">Hidden Audio Vault:</strong> Any audio files
-                        moved into the hidden vault are stored locally on your device and are
-                        inaccessible to external servers.
-                      </li>
-                    </ul>
-                  </div>
-
-                  <div className="space-y-2">
-                    <h3 className="text-sm font-semibold text-amber-300">
-                      Web Radio Platform (
-                      <span className="font-mono-tabular">soniclet.kexora.in</span>)
-                    </h3>
-                    <ul className="list-disc pl-5 space-y-2">
-                      <li>
-                        <strong className="text-white">Anonymous Session Identifier:</strong>{' '}
-                        Public radio listeners do not log in. We generate a temporary, random,
-                        non-personal tab identifier in your browser&apos;s{' '}
-                        <span className="font-mono-tabular text-stone-200">sessionStorage</span>{' '}
-                        solely to calculate aggregate live listener counts per station theme.
-                      </li>
-                    </ul>
-                  </div>
+                  <p>This Privacy Policy governs your access to and use of:</p>
+                  <ul className="list-disc pl-5 space-y-2">
+                    <li>
+                      <strong className="text-white">
+                        (a) The Soniclet Android Mobile Application
+                      </strong>{' '}
+                      (Package Name:{' '}
+                      <span className="font-mono-tabular text-stone-200 break-all">
+                        com.kexora.soniclet
+                      </span>
+                      ), distributed via Google Play and official Kexora channels (the &ldquo;Mobile
+                      App&rdquo;); and
+                    </li>
+                    <li>
+                      <strong className="text-white">
+                        (b) The Soniclet Web Radio &amp; Online Streaming Platform
+                      </strong>{' '}
+                      (
+                      <a
+                        href="https://soniclet.kexora.in"
+                        className="font-mono-tabular text-amber-300 hover:underline underline-offset-4 break-all"
+                      >
+                        https://soniclet.kexora.in
+                      </a>
+                      ), including all associated web routes, APIs, and progressive web interfaces
+                      (the &ldquo;Web Platform&rdquo;).
+                    </li>
+                  </ul>
+                  <p>
+                    Collectively, the Mobile App and the Web Platform are referred to as the
+                    &ldquo;Services.&rdquo; By installing, accessing, or using any part of our
+                    Services, you acknowledge that you have read, understood, and agreed to the
+                    practices described in this Privacy Policy. If you do not agree with these terms,
+                    please discontinue use of the Services and uninstall the Mobile App immediately.
+                  </p>
                 </div>
               </section>
 
-              {/* 2. Device Permissions & Local Storage */}
+              {/* 2. Core Privacy Architecture */}
               <section className="py-9 sm:py-12 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-12">
                 <div className="lg:col-span-4 space-y-1">
                   <p className="text-xs font-mono-tabular text-stone-500">Section 02</p>
                   <h2 className="text-lg sm:text-xl font-display font-bold text-white leading-snug">
-                    Device Permissions &amp; Local Storage
+                    Our Core Privacy Architecture: Privacy-by-Design &amp; Data Minimization
                   </h2>
                 </div>
-                <div className="lg:col-span-8 space-y-5 text-sm sm:text-[15px] text-stone-300 leading-relaxed">
+                <div className="lg:col-span-8 text-sm sm:text-[15px] text-stone-300 leading-relaxed">
                   <p>
-                    To deliver core media functionality, Soniclet uses the following device-level
-                    permissions and storage mechanisms:
+                    Soniclet is engineered from the ground up on strict
+                    &ldquo;Privacy-by-Design,&rdquo; &ldquo;Offline-First,&rdquo; and &ldquo;Data
+                    Minimization&rdquo; principles. Unlike conventional music streaming platforms and
+                    media players that monetize user behavior, Soniclet does not require listeners to
+                    create an account, register an email address, verify a phone number, or submit
+                    personal profiles to access our core features. Your personal media library and
+                    listening habits belong exclusively to you.
                   </p>
+                </div>
+              </section>
 
-                  <div className="space-y-2">
+              {/* 3. Detailed Breakdown of Information We Process */}
+              <section className="py-9 sm:py-12 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-12">
+                <div className="lg:col-span-4 space-y-1">
+                  <p className="text-xs font-mono-tabular text-stone-500">Section 03</p>
+                  <h2 className="text-lg sm:text-xl font-display font-bold text-white leading-snug">
+                    Detailed Breakdown of Information We Process (and What We Never Collect)
+                  </h2>
+                </div>
+                <div className="lg:col-span-8 space-y-6 text-sm sm:text-[15px] text-stone-300 leading-relaxed">
+                  <div className="space-y-2.5">
                     <h3 className="text-sm font-semibold text-amber-300">
-                      Android App Permissions
+                      3.1 Information Processed by the Soniclet Android App (
+                      <span className="font-mono-tabular break-all">com.kexora.soniclet</span>)
+                    </h3>
+                    <p>
+                      The Soniclet Mobile App operates as a 100% offline-first local audio and media
+                      player. All media indexing, playback, audio equalization, and file organization
+                      occur strictly locally on your Android device:
+                    </p>
+                    <ul className="list-disc pl-5 space-y-2">
+                      <li>
+                        <strong className="text-white">Local Media Library &amp; Metadata:</strong>{' '}
+                        When you grant media access, Soniclet scans audio and video files stored
+                        locally on your device&apos;s internal storage or SD card to display songs,
+                        albums, artists, folders, duration, and embedded audio metadata (such as
+                        ID3/FLAC tags, bitrates, sample rates, and album artwork). This library index
+                        is stored exclusively inside your device&apos;s private local database (Room
+                        SQLite Database) and local image cache. It is never uploaded, transmitted, or
+                        synced to any Kexora or third-party server.
+                      </li>
+                      <li>
+                        <strong className="text-white">
+                          User-Created Playlists, Equalizer Presets &amp; Playback State:
+                        </strong>{' '}
+                        Custom playlists, 10-band equalizer configurations, bass boost/virtualizer
+                        settings, Heavy Rotation play counts, sleep timer preferences, and playback
+                        queue states are stored solely within local app storage on your device.
+                      </li>
+                      <li>
+                        <strong className="text-white">Private Hidden Audio Vault:</strong> Audio
+                        files or personal voice recordings moved by you into Soniclet&apos;s Hidden
+                        Audio Vault remain strictly on your device&apos;s local storage, isolated
+                        from the main library view and external media scanners. Kexora has zero
+                        access to the contents of your vault.
+                      </li>
+                      <li>
+                        <strong className="text-white">Synced LRC Karaoke Lyrics:</strong> When
+                        loading embedded lyrics or local{' '}
+                        <span className="font-mono-tabular text-stone-200">.lrc</span> lyric files
+                        from your device storage, all text parsing and time-synchronization occur
+                        offline in device memory.
+                      </li>
+                    </ul>
+                  </div>
+
+                  <div className="space-y-2.5">
+                    <h3 className="text-sm font-semibold text-amber-300">
+                      3.2 Information Processed by the Soniclet Web Platform (
+                      <span className="font-mono-tabular break-all">soniclet.kexora.in</span>)
                     </h3>
                     <ul className="list-disc pl-5 space-y-2">
                       <li>
                         <strong className="text-white">
-                          Storage / Read Media Audio (
-                          <span className="font-mono-tabular text-stone-200 break-all">
-                            READ_MEDIA_AUDIO / READ_EXTERNAL_STORAGE
-                          </span>
-                          ):
+                          Anonymous Session Identifier (
+                          <span className="font-mono-tabular text-stone-200">sessionStorage</span>):
                         </strong>{' '}
-                        Required solely to scan, display, read metadata/album art, and play local
-                        audio files saved on your phone.
+                        Public visitors listening to online shuffle radio stations on{' '}
+                        <span className="font-mono-tabular text-stone-200">soniclet.kexora.in</span>{' '}
+                        do not sign in. To display aggregate, real-time live listener counts per
+                        station theme, your browser generates a temporary, cryptographically random,
+                        non-personal tab identifier stored exclusively in volatile browser{' '}
+                        <span className="font-mono-tabular text-stone-200">sessionStorage</span>.
+                        This identifier cannot be linked to your identity, IP address, or cross-site
+                        browsing activity, and is automatically destroyed when you close the browser
+                        tab.
                       </li>
                       <li>
                         <strong className="text-white">
-                          Foreground Service &amp; Media Playback (
-                          <span className="font-mono-tabular text-stone-200 break-all">
-                            FOREGROUND_SERVICE_MEDIA_PLAYBACK
-                          </span>
-                          ):
+                          Local Interface &amp; Caching Preferences (
+                          <span className="font-mono-tabular text-stone-200">localStorage</span>):
                         </strong>{' '}
-                        Required to keep music playing smoothly in the background and show
-                        lock-screen/notification playback controls.
+                        To deliver fast load times and preserve your listening setup without
+                        server-side user tracking, Soniclet stores non-personal preferences locally
+                        in your browser&apos;s{' '}
+                        <span className="font-mono-tabular text-stone-200">localStorage</span>. These
+                        include your last selected station theme, preferred song language filter,
+                        mood filter, user interface language (English or Hindi), volume level, and a
+                        short-lived station catalog cache.
                       </li>
                       <li>
                         <strong className="text-white">
-                          Motion / Proximity Sensors (Optional):
+                          Edge Network &amp; Infrastructure Security Logs:
                         </strong>{' '}
-                        Used locally on-device if you enable hands-free air motion gestures to skip
-                        or pause tracks. No sensor data is recorded or transmitted.
+                        When you access{' '}
+                        <span className="font-mono-tabular text-stone-200">soniclet.kexora.in</span>,
+                        our edge hosting and content delivery providers (Cloudflare and GitHub Pages)
+                        automatically process standard HTTP connection metadata—such as
+                        anonymized/truncated IP addresses, browser user-agent strings, device type,
+                        referring URLs, and request timestamps—strictly to ensure network
+                        availability, enforce TLS encryption, prevent DDoS attacks, and mitigate
+                        automated abuse.
                       </li>
                     </ul>
                   </div>
 
                   <div className="space-y-2">
                     <h3 className="text-sm font-semibold text-amber-300">
-                      Web Browser Storage (<span className="font-mono-tabular">localStorage</span>)
+                      3.3 Voluntary Direct Communications
                     </h3>
                     <p>
-                      On{' '}
-                      <span className="font-mono-tabular text-stone-200">soniclet.kexora.in</span>,
-                      we store non-personal UI preferences locally on your device—such as your last
-                      selected station theme, preferred song language, mood filter, interface
-                      language (English/Hindi), and a short-lived station catalog cache. You can
-                      clear this data anytime via your browser settings.
+                      If you voluntarily contact us via email (e.g.,{' '}
+                      <a
+                        href={`mailto:${CONTACT_EMAIL}`}
+                        className="font-mono-tabular text-amber-300 hover:underline underline-offset-4"
+                      >
+                        {CONTACT_EMAIL}
+                      </a>{' '}
+                      or{' '}
+                      <a
+                        href="mailto:contact@kexora.in"
+                        className="font-mono-tabular text-amber-300 hover:underline underline-offset-4"
+                      >
+                        contact@kexora.in
+                      </a>
+                      ) for technical support, bug reports, feature suggestions, or copyright
+                      inquiries, we collect your email address, name (if provided), and the contents
+                      of your message solely to investigate and respond to your request.
                     </p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <h3 className="text-sm font-semibold text-amber-300">
+                      3.4 Administrative Authentication (Authorized Personnel Only)
+                    </h3>
+                    <p>
+                      Restricted administrative panels used to curate and manage public web radio
+                      station themes are accessible exclusively to authorized Soniclet
+                      administrators. Authentication is enforced via Google Sign-In (OAuth 2.0 /
+                      Firebase Authentication). Basic account verification tokens are checked
+                      strictly to validate administrative privileges. Any unauthorized Google account
+                      attempting to access administrative routes is immediately signed out and
+                      redirected to the public radio interface.
+                    </p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <h3 className="text-sm font-semibold text-amber-300">
+                      3.5 Information We NEVER Collect
+                    </h3>
+                    <p>
+                      Soniclet and Kexora strictly DO NOT collect, harvest, store, sell, rent, or
+                      trade:
+                    </p>
+                    <ul className="list-disc pl-5 space-y-2">
+                      <li>
+                        Personal identity records (full names, physical home addresses, phone
+                        numbers, or date of birth of public users).
+                      </li>
+                      <li>
+                        Government-issued identification numbers, banking information, or payment
+                        card details.
+                      </li>
+                      <li>
+                        Precise or approximate GPS location data, Wi-Fi/Bluetooth beacon scans,
+                        contact lists, SMS/call logs, or camera feeds.
+                      </li>
+                      <li>Personal audio, video, or document files stored on your device.</li>
+                      <li>
+                        Cross-app behavioral advertising profiles or third-party ad tracking
+                        identifiers.
+                      </li>
+                    </ul>
                   </div>
                 </div>
               </section>
 
-              {/* 3. Third-Party Services & APIs */}
+              {/* 4. Android Device Permissions & Technical Justification */}
               <section className="py-9 sm:py-12 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-12">
                 <div className="lg:col-span-4 space-y-1">
-                  <p className="text-xs font-mono-tabular text-stone-500">Section 03</p>
+                  <p className="text-xs font-mono-tabular text-stone-500">Section 04</p>
                   <h2 className="text-lg sm:text-xl font-display font-bold text-white leading-snug">
-                    Third-Party Services &amp; APIs
+                    Android Device Permissions &amp; Technical Justification
+                  </h2>
+                </div>
+                <div className="lg:col-span-8 space-y-4 text-sm sm:text-[15px] text-stone-300 leading-relaxed">
+                  <p>
+                    In strict compliance with Google Play Developer Program Policies, the Soniclet
+                    Android App requests only those system permissions strictly necessary to execute
+                    core user-facing media playback features:
+                  </p>
+                  <ul className="list-disc pl-5 space-y-2.5">
+                    <li>
+                      <strong className="text-white">
+                        Read Media Audio / Video (
+                        <span className="font-mono-tabular text-stone-200 break-all">
+                          READ_MEDIA_AUDIO
+                        </span>
+                        ,{' '}
+                        <span className="font-mono-tabular text-stone-200 break-all">
+                          READ_MEDIA_VIDEO
+                        </span>
+                        , and{' '}
+                        <span className="font-mono-tabular text-stone-200 break-all">
+                          READ_EXTERNAL_STORAGE
+                        </span>{' '}
+                        on Android 12 and below):
+                      </strong>{' '}
+                      Required exclusively to discover, read metadata/album artwork, organize by
+                      folders, and play local audio and video files saved on your device.
+                    </li>
+                    <li>
+                      <strong className="text-white">
+                        Foreground Service &amp; Media Playback (
+                        <span className="font-mono-tabular text-stone-200 break-all">
+                          FOREGROUND_SERVICE
+                        </span>
+                        ,{' '}
+                        <span className="font-mono-tabular text-stone-200 break-all">
+                          FOREGROUND_SERVICE_MEDIA_PLAYBACK
+                        </span>
+                        ,{' '}
+                        <span className="font-mono-tabular text-stone-200 break-all">
+                          WAKE_LOCK
+                        </span>
+                        ):
+                      </strong>{' '}
+                      Required to keep audio playing smoothly while the screen is locked or while you
+                      use other apps, and to display persistent media controls in the notification
+                      shade and lock screen.
+                    </li>
+                    <li>
+                      <strong className="text-white">
+                        Display Over Other Apps (
+                        <span className="font-mono-tabular text-stone-200 break-all">
+                          SYSTEM_ALERT_WINDOW
+                        </span>{' '}
+                        — Optional):
+                      </strong>{' '}
+                      Requested only if you explicitly enable Soniclet&apos;s Floating Popup
+                      Mini-Player so playback controls can overlay other apps.
+                    </li>
+                    <li>
+                      <strong className="text-white">
+                        Proximity / Motion Sensors (Optional):
+                      </strong>{' '}
+                      Used solely on-device if you opt into Hands-Free Air Motion Gestures to pause,
+                      resume, or skip tracks without touching the screen. Sensor signals are
+                      processed strictly in real-time memory and are never logged or transmitted.
+                    </li>
+                    <li>
+                      <strong className="text-white">
+                        Post Notifications (
+                        <span className="font-mono-tabular text-stone-200 break-all">
+                          POST_NOTIFICATIONS
+                        </span>{' '}
+                        on Android 13+):
+                      </strong>{' '}
+                      Used to render interactive media playback notifications and active sleep timer
+                      status alerts.
+                    </li>
+                  </ul>
+                  <p>
+                    You may revoke any permission at any time through your Android device&apos;s{' '}
+                    <strong className="text-white">
+                      System Settings &gt; Apps &gt; Soniclet &gt; Permissions
+                    </strong>
+                    .
+                  </p>
+                </div>
+              </section>
+
+              {/* 5. How We Use Processed Information */}
+              <section className="py-9 sm:py-12 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-12">
+                <div className="lg:col-span-4 space-y-1">
+                  <p className="text-xs font-mono-tabular text-stone-500">Section 05</p>
+                  <h2 className="text-lg sm:text-xl font-display font-bold text-white leading-snug">
+                    How We Use Processed Information
+                  </h2>
+                </div>
+                <div className="lg:col-span-8 space-y-3 text-sm sm:text-[15px] text-stone-300 leading-relaxed">
+                  <p>
+                    Any minimal technical data processed by our Services is used strictly for the
+                    following legitimate operational purposes:
+                  </p>
+                  <ul className="list-disc pl-5 space-y-2">
+                    <li>
+                      Delivering reliable, uninterrupted offline audio/video playback, equalization,
+                      karaoke lyrics, and folder organization on Android.
+                    </li>
+                    <li>
+                      Delivering theme-based online radio streaming and preserving local UI
+                      preferences on the Web Platform.
+                    </li>
+                    <li>
+                      Computing anonymized, aggregate live listener statistics across public radio
+                      stations.
+                    </li>
+                    <li>
+                      Maintaining platform security, preventing abuse, and authenticating authorized
+                      administrators.
+                    </li>
+                    <li>
+                      Responding to user support inquiries, bug reports, copyright requests, and
+                      legal or regulatory obligations.
+                    </li>
+                  </ul>
+                </div>
+              </section>
+
+              {/* 6. Third-Party Services, APIs & Infrastructure Providers */}
+              <section className="py-9 sm:py-12 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-12">
+                <div className="lg:col-span-4 space-y-1">
+                  <p className="text-xs font-mono-tabular text-stone-500">Section 06</p>
+                  <h2 className="text-lg sm:text-xl font-display font-bold text-white leading-snug">
+                    Third-Party Services, APIs &amp; Infrastructure Providers
+                  </h2>
+                </div>
+                <div className="lg:col-span-8 space-y-4 text-sm sm:text-[15px] text-stone-300 leading-relaxed">
+                  <p>
+                    Soniclet does not integrate third-party behavioral ad networks or invasive data
+                    brokers. We rely only on trusted infrastructure and official platform APIs:
+                  </p>
+                  <ul className="list-disc pl-5 space-y-2.5">
+                    <li>
+                      <strong className="text-white">YouTube IFrame Player API:</strong> Online radio
+                      tracks on{' '}
+                      <span className="font-mono-tabular text-stone-200">soniclet.kexora.in</span>{' '}
+                      are streamed using the official embedded YouTube IFrame Player API. Your
+                      interaction with embedded streams is subject to Google&apos;s Privacy Policy (
+                      <a
+                        href="https://policies.google.com/privacy"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-mono-tabular text-amber-300 hover:underline underline-offset-4 break-all"
+                      >
+                        https://policies.google.com/privacy
+                      </a>
+                      ) and YouTube&apos;s Terms of Service (
+                      <a
+                        href="https://www.youtube.com/t/terms"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-mono-tabular text-amber-300 hover:underline underline-offset-4 break-all"
+                      >
+                        https://www.youtube.com/t/terms
+                      </a>
+                      ).
+                    </li>
+                    <li>
+                      <strong className="text-white">
+                        Cloudflare (Pages, Workers, D1 Database &amp; Edge DNS):
+                      </strong>{' '}
+                      Powers global content delivery, HTTPS/TLS 1.3 encryption, DDoS protection,
+                      serverless API routing, and anonymized live station state storage for the Web
+                      Platform.
+                    </li>
+                    <li>
+                      <strong className="text-white">Google Firebase Authentication:</strong> Used
+                      strictly on the Web Platform to verify authorized administrator sign-ins for
+                      station curation. Public listeners are never prompted to sign in.
+                    </li>
+                    <li>
+                      <strong className="text-white">
+                        Google Play Services &amp; Android Vitals:
+                      </strong>{' '}
+                      Used by Google Play for official app distribution, updates, and optional
+                      aggregated, anonymized crash and ANR stability diagnostics controlled by your
+                      Android system diagnostic settings.
+                    </li>
+                  </ul>
+                </div>
+              </section>
+
+              {/* 7. Cookies, Web Storage & User Controls */}
+              <section className="py-9 sm:py-12 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-12">
+                <div className="lg:col-span-4 space-y-1">
+                  <p className="text-xs font-mono-tabular text-stone-500">Section 07</p>
+                  <h2 className="text-lg sm:text-xl font-display font-bold text-white leading-snug">
+                    Cookies, Web Storage &amp; User Controls
+                  </h2>
+                </div>
+                <div className="lg:col-span-8 space-y-3 text-sm sm:text-[15px] text-stone-300 leading-relaxed">
+                  <p>
+                    The Soniclet Web Platform does not set first-party advertising cookies,
+                    retargeting pixels, or cross-site tracking cookies. We use standard HTML5{' '}
+                    <span className="font-mono-tabular text-stone-200">sessionStorage</span> and{' '}
+                    <span className="font-mono-tabular text-stone-200">localStorage</span> purely for
+                    essential playback state and UI personalization.
+                  </p>
+                  <p>
+                    You maintain full control over browser storage and may view, block, or clear
+                    site data at any time through your web browser&apos;s Privacy &amp; Security
+                    settings. Embedded third-party media players (such as YouTube) may set functional
+                    or preference cookies governed by their respective privacy policies.
+                  </p>
+                </div>
+              </section>
+
+              {/* 8. Data Retention & Deletion Procedures */}
+              <section className="py-9 sm:py-12 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-12">
+                <div className="lg:col-span-4 space-y-1">
+                  <p className="text-xs font-mono-tabular text-stone-500">Section 08</p>
+                  <h2 className="text-lg sm:text-xl font-display font-bold text-white leading-snug">
+                    Data Retention &amp; Deletion Procedures
                   </h2>
                 </div>
                 <div className="lg:col-span-8 text-sm sm:text-[15px] text-stone-300 leading-relaxed">
                   <ul className="list-disc pl-5 space-y-2.5">
                     <li>
-                      <strong className="text-white">Soniclet Android App:</strong> The offline
-                      audio player operates independently on your device without transmitting your
-                      personal audio files to third-party ad networks.
+                      <strong className="text-white">Mobile App Data:</strong> Stored exclusively on
+                      your Android device. Uninstalling the Soniclet app or selecting &ldquo;Clear
+                      Storage / Clear Data&rdquo; in Android App Settings permanently and immediately
+                      deletes all local databases, playlists, equalizer presets, and cached artwork.
                     </li>
                     <li>
-                      <strong className="text-white">
-                        Soniclet Web Radio — Media Streaming:
-                      </strong>{' '}
-                      Online radio tracks are streamed via official embedded media players (such as
-                      YouTube IFrame Player API) subject to Google&apos;s Privacy Policy and
-                      YouTube&apos;s Terms of Service.
+                      <strong className="text-white">Web Session Data:</strong> Ephemeral{' '}
+                      <span className="font-mono-tabular text-stone-200">sessionStorage</span> tab
+                      identifiers are automatically erased the moment you close your browser tab.
                     </li>
                     <li>
-                      <strong className="text-white">
-                        Soniclet Web Radio — Cloud Infrastructure &amp; Database:
-                      </strong>{' '}
-                      Public station catalogs and anonymized live listener counts are hosted on
-                      secure cloud infrastructure (Cloudflare / Google Firebase).
+                      <strong className="text-white">Web Local Preferences:</strong> Retained in your
+                      browser&apos;s{' '}
+                      <span className="font-mono-tabular text-stone-200">localStorage</span> until
+                      you manually clear site data or browser cache.
+                    </li>
+                    <li>
+                      <strong className="text-white">Support Correspondence:</strong> Emails sent to
+                      our support or grievance channels are retained only as long as necessary to
+                      resolve your inquiry and satisfy applicable legal record-keeping obligations,
+                      after which they are purged or anonymized upon request.
                     </li>
                   </ul>
                 </div>
               </section>
 
-              {/* 4. Data Security & User Control */}
+              {/* 9. Data Security & Safeguards */}
               <section className="py-9 sm:py-12 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-12">
                 <div className="lg:col-span-4 space-y-1">
-                  <p className="text-xs font-mono-tabular text-stone-500">Section 04</p>
+                  <p className="text-xs font-mono-tabular text-stone-500">Section 09</p>
                   <h2 className="text-lg sm:text-xl font-display font-bold text-white leading-snug">
-                    Data Security &amp; User Control
+                    Data Security &amp; Safeguards
                   </h2>
                 </div>
                 <div className="lg:col-span-8 space-y-3 text-sm sm:text-[15px] text-stone-300 leading-relaxed">
-                  <p>Because your local music library and preferences stay on your own device:</p>
+                  <p>
+                    We implement modern administrative, architectural, and technical safeguards to
+                    protect all Services:
+                  </p>
                   <ul className="list-disc pl-5 space-y-2">
                     <li>
-                      <strong className="text-white">App Data Deletion:</strong> Uninstalling the
-                      Soniclet Android app or clearing app storage via Android Settings permanently
-                      deletes all local databases, playlists, and cached album artwork.
+                      <strong className="text-white">Transport Encryption:</strong> All traffic to{' '}
+                      <span className="font-mono-tabular text-stone-200">soniclet.kexora.in</span>{' '}
+                      and <span className="font-mono-tabular text-stone-200">kexora.in</span> is
+                      enforced over HTTPS with TLS 1.3 encryption via Cloudflare edge security.
                     </li>
                     <li>
-                      <strong className="text-white">Web Data Deletion:</strong> Clearing browser
-                      site data removes all stored preferences immediately.
+                      <strong className="text-white">Local Sandboxing:</strong> On Android, Soniclet
+                      operates within Android&apos;s application sandbox and adheres to scoped
+                      storage protections so private app databases remain isolated from unauthorized
+                      apps.
+                    </li>
+                    <li>
+                      <strong className="text-white">Access Controls:</strong> Administrative
+                      interfaces are protected by strict OAuth 2.0 token verification and explicit
+                      administrator email allow-listing.
                     </li>
                   </ul>
                 </div>
               </section>
 
-              {/* 5. Children's Privacy */}
+              {/* 10. Your Privacy Rights */}
               <section className="py-9 sm:py-12 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-12">
                 <div className="lg:col-span-4 space-y-1">
-                  <p className="text-xs font-mono-tabular text-stone-500">Section 05</p>
+                  <p className="text-xs font-mono-tabular text-stone-500">Section 10</p>
+                  <h2 className="text-lg sm:text-xl font-display font-bold text-white leading-snug">
+                    Your Privacy Rights (India DPDP Act 2023, GDPR &amp; CCPA/CPRA)
+                  </h2>
+                </div>
+                <div className="lg:col-span-8 space-y-4 text-sm sm:text-[15px] text-stone-300 leading-relaxed">
+                  <p>
+                    Depending on your jurisdiction—including under India&apos;s Digital Personal Data
+                    Protection (DPDP) Act 2023, the European Union General Data Protection Regulation
+                    (GDPR), and the California Consumer Privacy Act / CPRA—you hold strong privacy
+                    rights:
+                  </p>
+                  <ul className="list-disc pl-5 space-y-2">
+                    <li>
+                      <strong className="text-white">Right to Transparency &amp; Access:</strong>{' '}
+                      Confirm what information, if any, we hold about you (such as prior email
+                      correspondence) and request a copy.
+                    </li>
+                    <li>
+                      <strong className="text-white">Right to Correction &amp; Erasure:</strong>{' '}
+                      Request correction or permanent deletion of any personal communication you have
+                      sent to us.
+                    </li>
+                    <li>
+                      <strong className="text-white">
+                        Right to Withdraw Consent &amp; Local Control:
+                      </strong>{' '}
+                      Revoke Android permissions or clear browser storage at any moment without
+                      needing to contact us.
+                    </li>
+                    <li>
+                      <strong className="text-white">Right to Non-Discrimination:</strong> We never
+                      sell personal data and will never discriminate against you for exercising your
+                      privacy rights.
+                    </li>
+                  </ul>
+                  <p>
+                    To submit a formal privacy request, please contact our Grievance Officer using
+                    the details in Section 14. All valid requests are acknowledged and addressed
+                    within 30 days.
+                  </p>
+                </div>
+              </section>
+
+              {/* 11. Children's Privacy */}
+              <section className="py-9 sm:py-12 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-12">
+                <div className="lg:col-span-4 space-y-1">
+                  <p className="text-xs font-mono-tabular text-stone-500">Section 11</p>
                   <h2 className="text-lg sm:text-xl font-display font-bold text-white leading-snug">
                     Children&apos;s Privacy
                   </h2>
                 </div>
                 <div className="lg:col-span-8 text-sm sm:text-[15px] text-stone-300 leading-relaxed">
                   <p>
-                    Soniclet is safe for general audiences and does not knowingly collect any
-                    personally identifiable information from children under the age of 13.
+                    Soniclet is designed to be safe for general audiences and does not knowingly
+                    collect, solicit, or store personally identifiable information from children
+                    under the age of 13 (or the applicable age of digital consent in your country).
+                    If you are a parent or legal guardian and believe a child has voluntarily sent us
+                    personal information via email, please contact us immediately at{' '}
+                    <a
+                      href={`mailto:${CONTACT_EMAIL}`}
+                      className="font-mono-tabular text-amber-300 hover:underline underline-offset-4"
+                    >
+                      {CONTACT_EMAIL}
+                    </a>{' '}
+                    and we will permanently delete such correspondence without delay.
                   </p>
                 </div>
               </section>
 
-              {/* 6. Changes to This Privacy Policy */}
+              {/* 12. International Data Transfers */}
               <section className="py-9 sm:py-12 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-12">
                 <div className="lg:col-span-4 space-y-1">
-                  <p className="text-xs font-mono-tabular text-stone-500">Section 06</p>
+                  <p className="text-xs font-mono-tabular text-stone-500">Section 12</p>
                   <h2 className="text-lg sm:text-xl font-display font-bold text-white leading-snug">
-                    Changes to This Privacy Policy
+                    International Data Transfers
                   </h2>
                 </div>
                 <div className="lg:col-span-8 text-sm sm:text-[15px] text-stone-300 leading-relaxed">
                   <p>
-                    We may update this Privacy Policy periodically as new features are introduced
-                    across our Android app or web platform. Any updates will be published directly
-                    on this page at{' '}
-                    <a
-                      href="https://soniclet.kexora.in/privacy-policy"
-                      className="font-mono-tabular text-amber-300 hover:underline break-all"
-                    >
-                      https://soniclet.kexora.in/privacy-policy
-                    </a>
-                    .
+                    Kexora is based in India, while our Web Platform utilizes globally distributed
+                    cloud infrastructure (Cloudflare and Google Cloud) to provide low-latency access
+                    worldwide. Because our Services operate without collecting personal user profiles
+                    or uploading local media files, cross-border transfer of personal data is
+                    minimized to standard encrypted edge routing and voluntary email support,
+                    protected by industry-standard contractual and technical safeguards.
                   </p>
                 </div>
               </section>
 
-              {/* 7. Contact Us */}
+              {/* 13. Changes & Updates to This Privacy Policy */}
               <section className="py-9 sm:py-12 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-12">
                 <div className="lg:col-span-4 space-y-1">
-                  <p className="text-xs font-mono-tabular text-stone-500">Section 07</p>
+                  <p className="text-xs font-mono-tabular text-stone-500">Section 13</p>
                   <h2 className="text-lg sm:text-xl font-display font-bold text-white leading-snug">
-                    Contact Us
+                    Changes &amp; Updates to This Privacy Policy
+                  </h2>
+                </div>
+                <div className="lg:col-span-8 text-sm sm:text-[15px] text-stone-300 leading-relaxed">
+                  <p>
+                    We may revise this Privacy Policy periodically to reflect new features,
+                    regulatory updates, or improvements across our Android App or Web Platform. Any
+                    updates will be reflected by updating the &ldquo;Last Updated&rdquo; date at the
+                    top of this document and publishing the revised policy directly at{' '}
+                    <a
+                      href="https://soniclet.kexora.in/privacy-policy"
+                      className="font-mono-tabular text-amber-300 hover:underline underline-offset-4 break-all"
+                    >
+                      https://soniclet.kexora.in/privacy-policy
+                    </a>
+                    . Your continued use of Soniclet following the publication of updates constitutes
+                    acceptance of the revised policy.
+                  </p>
+                </div>
+              </section>
+
+              {/* 14. Contact Us & Grievance Officer Details */}
+              <section className="py-9 sm:py-12 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-12">
+                <div className="lg:col-span-4 space-y-1">
+                  <p className="text-xs font-mono-tabular text-stone-500">Section 14</p>
+                  <h2 className="text-lg sm:text-xl font-display font-bold text-white leading-snug">
+                    Contact Us &amp; Grievance Officer Details
                   </h2>
                 </div>
                 <div className="lg:col-span-8 space-y-4 text-sm sm:text-[15px] text-stone-300 leading-relaxed">
                   <p>
-                    If you have any questions, copyright inquiries, or privacy concerns regarding
-                    Soniclet by Kexora, please contact us directly:
+                    In accordance with the Information Technology Act, 2000, India&apos;s DPDP Act,
+                    2023, and Google Play Developer Policy requirements, if you have any questions,
+                    data deletion requests, copyright/DMCA notices, or privacy concerns regarding
+                    Soniclet, please contact us directly:
                   </p>
-                  <dl className="space-y-2 text-sm">
+                  <dl className="space-y-2.5 text-sm">
                     <div className="flex flex-wrap gap-x-2">
-                      <dt className="font-semibold text-white">Developer / Brand:</dt>
+                      <dt className="font-semibold text-white">Product Name:</dt>
+                      <dd className="text-stone-200">Soniclet (Mobile App &amp; Web Radio)</dd>
+                    </div>
+                    <div className="flex flex-wrap gap-x-2">
+                      <dt className="font-semibold text-white">Parent Brand / Developer:</dt>
                       <dd>
                         <a
                           href="https://kexora.in"
@@ -961,7 +1407,7 @@ export function InfoPageView({
                       </dd>
                     </div>
                     <div className="flex flex-wrap gap-x-2">
-                      <dt className="font-semibold text-white">Email:</dt>
+                      <dt className="font-semibold text-white">Dedicated Product Support Email:</dt>
                       <dd>
                         <a
                           href={`mailto:${CONTACT_EMAIL}`}
@@ -972,13 +1418,371 @@ export function InfoPageView({
                       </dd>
                     </div>
                     <div className="flex flex-wrap gap-x-2">
-                      <dt className="font-semibold text-white">Website:</dt>
+                      <dt className="font-semibold text-white">General Corporate Email:</dt>
+                      <dd>
+                        <a
+                          href="mailto:contact@kexora.in"
+                          className="font-mono-tabular text-amber-300 hover:underline underline-offset-4"
+                        >
+                          contact@kexora.in
+                        </a>
+                      </dd>
+                    </div>
+                    <div className="flex flex-wrap gap-x-2">
+                      <dt className="font-semibold text-white">Official Website:</dt>
                       <dd>
                         <a
                           href="https://soniclet.kexora.in"
                           className="font-mono-tabular text-amber-300 hover:underline underline-offset-4"
                         >
                           https://soniclet.kexora.in
+                        </a>
+                      </dd>
+                    </div>
+                  </dl>
+                </div>
+              </section>
+            </div>
+          </article>
+        )}
+
+        {/* ======================== TERMS OF SERVICE PAGE ======================== */}
+        {page === 'terms' && (
+          <article className="space-y-12 sm:space-y-16">
+            {/* Editorial Legal Header */}
+            <header className="space-y-4 max-w-3xl">
+              <p className="text-xs font-mono-tabular tracking-[0.14em] text-amber-400">
+                Effective Date: January 1, 2025 · Last Updated: November 26, 2026
+              </p>
+              <h1
+                className="text-3xl sm:text-5xl font-display font-extrabold tracking-tight text-white leading-[1.12]"
+                style={{ textWrap: 'balance' }}
+              >
+                Terms of Service — Soniclet by Kexora
+              </h1>
+              <p className="text-base sm:text-lg text-stone-300 leading-relaxed">
+                These Terms of Service govern your access to and use of the{' '}
+                <strong className="text-white font-semibold">Soniclet Web Radio</strong> platform (
+                <a
+                  href="https://soniclet.kexora.in"
+                  className="font-mono-tabular text-amber-300 hover:underline underline-offset-4 break-all"
+                >
+                  https://soniclet.kexora.in
+                </a>
+                ) and the{' '}
+                <strong className="text-white font-semibold">Soniclet Android Application</strong>{' '}
+                (package ID:{' '}
+                <span className="font-mono-tabular text-stone-200 break-all">
+                  com.kexora.soniclet
+                </span>
+                ), developed and operated by{' '}
+                <a
+                  href="https://kexora.in"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-amber-300 hover:underline underline-offset-4"
+                >
+                  Kexora
+                </a>
+                .
+              </p>
+              <p className="text-xs sm:text-sm font-mono-tabular text-stone-400">
+                Official Terms URL:{' '}
+                <a
+                  href="https://soniclet.kexora.in/terms"
+                  className="text-amber-300 hover:underline underline-offset-4 break-all"
+                >
+                  https://soniclet.kexora.in/terms
+                </a>
+              </p>
+            </header>
+
+            {/* Box-Free Asymmetric Editorial Legal Sections */}
+            <div className="divide-y divide-white/[0.09] border-t border-white/[0.09]">
+              {/* 1. Acceptance of Terms & Applicability */}
+              <section className="py-9 sm:py-12 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-12">
+                <div className="lg:col-span-4 space-y-1">
+                  <p className="text-xs font-mono-tabular text-stone-500">Section 01</p>
+                  <h2 className="text-lg sm:text-xl font-display font-bold text-white leading-snug">
+                    Acceptance of Terms &amp; Applicability
+                  </h2>
+                </div>
+                <div className="lg:col-span-8 space-y-4 text-sm sm:text-[15px] text-stone-300 leading-relaxed">
+                  <p>
+                    By accessing, browsing, streaming from, or installing{' '}
+                    <strong className="text-white">Soniclet</strong> (&ldquo;Soniclet,&rdquo;
+                    &ldquo;Services,&rdquo; &ldquo;we,&rdquo; &ldquo;our,&rdquo; or
+                    &ldquo;us&rdquo;), operated by{' '}
+                    <a
+                      href="https://kexora.in"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-amber-300 hover:underline underline-offset-4"
+                    >
+                      Kexora
+                    </a>
+                    , you agree to be bound by these Terms of Service and our{' '}
+                    <a
+                      href={getStaticPageRoutePath('privacy-policy')}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        onNavigateStatic('privacy-policy');
+                      }}
+                      className="text-amber-300 hover:underline underline-offset-4"
+                    >
+                      Privacy Policy
+                    </a>
+                    .
+                  </p>
+                  <p>
+                    These Terms apply equally to: (a) the Soniclet Web Radio &amp; Online Streaming
+                    Platform at{' '}
+                    <span className="font-mono-tabular text-stone-200">soniclet.kexora.in</span>,
+                    and (b) the Soniclet Android Mobile Application (
+                    <span className="font-mono-tabular text-stone-200">com.kexora.soniclet</span>).
+                    If you do not agree to these Terms, please discontinue using the Services immediately.
+                  </p>
+                </div>
+              </section>
+
+              {/* 2. License to Use & Account-Free Access */}
+              <section className="py-9 sm:py-12 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-12">
+                <div className="lg:col-span-4 space-y-1">
+                  <p className="text-xs font-mono-tabular text-stone-500">Section 02</p>
+                  <h2 className="text-lg sm:text-xl font-display font-bold text-white leading-snug">
+                    Personal License &amp; Account-Free Access
+                  </h2>
+                </div>
+                <div className="lg:col-span-8 space-y-3 text-sm sm:text-[15px] text-stone-300 leading-relaxed">
+                  <p>
+                    Kexora grants you a revocable, non-exclusive, non-transferable, limited personal
+                    license to access and use Soniclet for personal, non-commercial audio and media
+                    listening.
+                  </p>
+                  <p>
+                    Public listeners are never required to register an account, pay subscription
+                    fees, or submit personal credentials to stream live stations on{' '}
+                    <span className="font-mono-tabular text-stone-200">soniclet.kexora.in</span> or
+                    play local media files on the Soniclet Android App.
+                  </p>
+                </div>
+              </section>
+
+              {/* 3. Web Radio Streaming & Third-Party Platform Terms */}
+              <section className="py-9 sm:py-12 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-12">
+                <div className="lg:col-span-4 space-y-1">
+                  <p className="text-xs font-mono-tabular text-stone-500">Section 03</p>
+                  <h2 className="text-lg sm:text-xl font-display font-bold text-white leading-snug">
+                    Web Radio Streaming &amp; YouTube API Terms
+                  </h2>
+                </div>
+                <div className="lg:col-span-8 space-y-3 text-sm sm:text-[15px] text-stone-300 leading-relaxed">
+                  <p>
+                    Soniclet Web Radio curates mood- and theme-based Indian radio stations and
+                    streams publicly available audio using the official{' '}
+                    <strong className="text-white">YouTube IFrame Player API</strong> and verified
+                    public streams. Soniclet does not host, rip, convert, or redistribute copyrighted
+                    MP3 downloads on its servers.
+                  </p>
+                  <p>
+                    By streaming audio on{' '}
+                    <span className="font-mono-tabular text-stone-200">soniclet.kexora.in</span>,
+                    you also agree to be bound by the YouTube Terms of Service (
+                    <a
+                      href="https://www.youtube.com/t/terms"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-mono-tabular text-amber-300 hover:underline underline-offset-4 break-all"
+                    >
+                      https://www.youtube.com/t/terms
+                    </a>
+                    ) and Google Privacy Policy (
+                    <a
+                      href="https://policies.google.com/privacy"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-mono-tabular text-amber-300 hover:underline underline-offset-4 break-all"
+                    >
+                      https://policies.google.com/privacy
+                    </a>
+                    ).
+                  </p>
+                </div>
+              </section>
+
+              {/* 4. Local Media Files & Android App Usage */}
+              <section className="py-9 sm:py-12 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-12">
+                <div className="lg:col-span-4 space-y-1">
+                  <p className="text-xs font-mono-tabular text-stone-500">Section 04</p>
+                  <h2 className="text-lg sm:text-xl font-display font-bold text-white leading-snug">
+                    Local Media Files &amp; Android App Usage
+                  </h2>
+                </div>
+                <div className="lg:col-span-8 space-y-3 text-sm sm:text-[15px] text-stone-300 leading-relaxed">
+                  <p>
+                    The Soniclet Android Application (
+                    <span className="font-mono-tabular text-stone-200">com.kexora.soniclet</span>) is
+                    an offline-first local media player. You are solely responsible for the audio,
+                    video, and lyric (<span className="font-mono-tabular text-stone-200">.lrc</span>)
+                    files stored on your device.
+                  </p>
+                  <p>
+                    Because Soniclet stores your library index, custom playlists, equalizer presets,
+                    and Hidden Audio Vault strictly locally on your device without cloud backups,
+                    you are responsible for maintaining backups of your local media files before
+                    uninstalling the app or resetting your device.
+                  </p>
+                </div>
+              </section>
+
+              {/* 5. Acceptable Use & Prohibited Conduct */}
+              <section className="py-9 sm:py-12 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-12">
+                <div className="lg:col-span-4 space-y-1">
+                  <p className="text-xs font-mono-tabular text-stone-500">Section 05</p>
+                  <h2 className="text-lg sm:text-xl font-display font-bold text-white leading-snug">
+                    Acceptable Use &amp; Prohibited Conduct
+                  </h2>
+                </div>
+                <div className="lg:col-span-8 space-y-3 text-sm sm:text-[15px] text-stone-300 leading-relaxed">
+                  <p>When using Soniclet, you agree not to:</p>
+                  <ul className="list-disc pl-5 space-y-2">
+                    <li>
+                      Circumvent, rip, download, or capture protected third-party media streams in
+                      violation of applicable copyright laws or YouTube API terms.
+                    </li>
+                    <li>
+                      Attempt unauthorized access to Soniclet&apos;s administrative routes (
+                      <span className="font-mono-tabular text-stone-200">/admin</span>), Cloudflare
+                      Workers/D1 APIs, or live presence endpoints.
+                    </li>
+                    <li>
+                      Use automated bots, scrapers, or denial-of-service traffic that degrades radio
+                      streaming performance or inflates live listener metrics.
+                    </li>
+                    <li>
+                      Reverse-engineer, decompile, tamper with, or redistribute modified versions or
+                      unauthorized APKs of the Soniclet Android App.
+                    </li>
+                  </ul>
+                </div>
+              </section>
+
+              {/* 6. Intellectual Property & Copyright / DMCA Takedowns */}
+              <section className="py-9 sm:py-12 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-12">
+                <div className="lg:col-span-4 space-y-1">
+                  <p className="text-xs font-mono-tabular text-stone-500">Section 06</p>
+                  <h2 className="text-lg sm:text-xl font-display font-bold text-white leading-snug">
+                    Intellectual Property &amp; Copyright Takedowns
+                  </h2>
+                </div>
+                <div className="lg:col-span-8 space-y-3 text-sm sm:text-[15px] text-stone-300 leading-relaxed">
+                  <p>
+                    The Soniclet brand, logo, custom station illustrations, rain soundscape engine,
+                    user interface design, and software code are the intellectual property of{' '}
+                    <strong className="text-white">Kexora</strong>. All streamed song titles,
+                    compositions, and recordings belong to their respective copyright owners, labels,
+                    and publishers.
+                  </p>
+                  <p>
+                    <strong className="text-white">Fast-Track Copyright Removal:</strong> We respect
+                    the rights of artists and rightsholders. If you are a copyright owner or
+                    authorized agent and would like a specific embedded track link removed from any
+                    Soniclet station, please email{' '}
+                    <a
+                      href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent('Copyright / Content Removal Request — Soniclet')}`}
+                      className="font-mono-tabular text-amber-300 hover:underline underline-offset-4"
+                    >
+                      {CONTACT_EMAIL}
+                    </a>{' '}
+                    with the station URL and track title, and we will remove the link promptly.
+                  </p>
+                </div>
+              </section>
+
+              {/* 7. Disclaimers & Limitation of Liability */}
+              <section className="py-9 sm:py-12 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-12">
+                <div className="lg:col-span-4 space-y-1">
+                  <p className="text-xs font-mono-tabular text-stone-500">Section 07</p>
+                  <h2 className="text-lg sm:text-xl font-display font-bold text-white leading-snug">
+                    Disclaimer of Warranties &amp; Limitation of Liability
+                  </h2>
+                </div>
+                <div className="lg:col-span-8 space-y-3 text-sm sm:text-[15px] text-stone-300 leading-relaxed">
+                  <p>
+                    The Services are provided free of charge on an &ldquo;AS IS&rdquo; and &ldquo;AS
+                    AVAILABLE&rdquo; basis without warranties of any kind, whether express or
+                    implied. Because online radio playback relies on your internet connection and
+                    third-party embedded media availability, Kexora does not guarantee uninterrupted
+                    streaming on all networks.
+                  </p>
+                  <p>
+                    To the maximum extent permitted by applicable law, Kexora and its founders,
+                    developers, and affiliates shall not be liable for any indirect, incidental,
+                    consequential, or data-loss damages arising from your use of or inability to use
+                    Soniclet.
+                  </p>
+                </div>
+              </section>
+
+              {/* 8. Governing Law, Updates & Contact Information */}
+              <section className="py-9 sm:py-12 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-12">
+                <div className="lg:col-span-4 space-y-1">
+                  <p className="text-xs font-mono-tabular text-stone-500">Section 08</p>
+                  <h2 className="text-lg sm:text-xl font-display font-bold text-white leading-snug">
+                    Governing Law, Updates &amp; Contact Information
+                  </h2>
+                </div>
+                <div className="lg:col-span-8 space-y-4 text-sm sm:text-[15px] text-stone-300 leading-relaxed">
+                  <p>
+                    These Terms of Service are governed by and construed in accordance with the laws
+                    of <strong className="text-white">India</strong>. We may update these Terms
+                    periodically as we introduce new station features or app capabilities; the updated
+                    revision date will always appear at the top of this page.
+                  </p>
+                  <dl className="space-y-2 border-t border-white/[0.08] pt-4">
+                    <div className="flex flex-wrap gap-x-2">
+                      <dt className="font-semibold text-white">Company / Developer:</dt>
+                      <dd>
+                        <a
+                          href="https://kexora.in"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-amber-300 hover:underline underline-offset-4"
+                        >
+                          Kexora
+                        </a>
+                      </dd>
+                    </div>
+                    <div className="flex flex-wrap gap-x-2">
+                      <dt className="font-semibold text-white">Product &amp; Legal Support:</dt>
+                      <dd>
+                        <a
+                          href={`mailto:${CONTACT_EMAIL}`}
+                          className="font-mono-tabular text-amber-300 hover:underline underline-offset-4"
+                        >
+                          {CONTACT_EMAIL}
+                        </a>
+                      </dd>
+                    </div>
+                    <div className="flex flex-wrap gap-x-2">
+                      <dt className="font-semibold text-white">Corporate Email:</dt>
+                      <dd>
+                        <a
+                          href="mailto:contact@kexora.in"
+                          className="font-mono-tabular text-amber-300 hover:underline underline-offset-4"
+                        >
+                          contact@kexora.in
+                        </a>
+                      </dd>
+                    </div>
+                    <div className="flex flex-wrap gap-x-2">
+                      <dt className="font-semibold text-white">Official Terms URL:</dt>
+                      <dd>
+                        <a
+                          href="https://soniclet.kexora.in/terms"
+                          className="font-mono-tabular text-amber-300 hover:underline underline-offset-4"
+                        >
+                          https://soniclet.kexora.in/terms
                         </a>
                       </dd>
                     </div>
@@ -1006,7 +1810,7 @@ export function InfoPageView({
                 KEXORA
               </a>
             </p>
-            <nav aria-label="Footer navigation" className="flex items-center gap-5">
+            <nav aria-label="Footer navigation" className="flex flex-wrap items-center justify-center gap-5">
               <a
                 href={getStaticPageRoutePath('about')}
                 onClick={(e) => {
@@ -1036,6 +1840,16 @@ export function InfoPageView({
                 className="min-h-[36px] inline-flex items-center hover:text-white transition-colors"
               >
                 Privacy Policy
+              </a>
+              <a
+                href={getStaticPageRoutePath('terms')}
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigateStatic('terms');
+                }}
+                className="min-h-[36px] inline-flex items-center hover:text-white transition-colors"
+              >
+                Terms of Service
               </a>
             </nav>
           </div>

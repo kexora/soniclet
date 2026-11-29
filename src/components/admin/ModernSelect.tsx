@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Check, ChevronDown, Search, X } from 'lucide-react';
+import { Check, ChevronDown, Search } from 'lucide-react';
 
 export interface ModernSelectOption<T extends string = string> {
   value: T;
@@ -33,7 +33,6 @@ export function ModernSelect<T extends string = string>({
   onChange,
   placeholder = 'Select...',
   ariaLabel,
-  sheetTitle,
   icon,
   searchable,
   disabled = false,
@@ -108,9 +107,11 @@ export function ModernSelect<T extends string = string>({
     };
 
     document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('touchstart', handlePointerDown, { passive: true });
     document.addEventListener('keydown', handleKeyDown);
     return () => {
       document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('touchstart', handlePointerDown);
       document.removeEventListener('keydown', handleKeyDown);
     };
   }, [open, filteredOptions, activeIndex, value, onChange]);
@@ -139,18 +140,18 @@ export function ModernSelect<T extends string = string>({
         aria-controls={open ? listboxId : undefined}
         data-testid={testId}
         onClick={() => setOpen((prev) => !prev)}
-        className={`w-full inline-flex items-center justify-between gap-2 rounded-xl border text-left transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/60 disabled:opacity-45 disabled:cursor-not-allowed ${
-          compact ? 'min-h-[40px] px-3 py-1.5 text-xs' : 'min-h-[42px] px-3.5 py-2 text-sm'
+        className={`w-full inline-flex items-center justify-between gap-1.5 rounded-xl border text-left transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/60 disabled:opacity-45 disabled:cursor-not-allowed ${
+          compact ? 'h-9 px-2.5 text-xs' : 'h-10 px-3 text-xs sm:text-sm'
         } ${
           open
             ? 'bg-[#1f1a17] border-amber-500/65 text-white shadow-[0_0_0_1px_rgba(245,158,11,0.2)]'
             : 'bg-[#151210] border-white/12 text-stone-100 hover:border-white/24 hover:bg-[#1a1614]'
         }`}
       >
-        <span className="flex items-center gap-2 min-w-0 flex-1">
+        <span className="flex items-center gap-1.5 min-w-0 flex-1">
           {selectedOption?.accentColor ? (
             <span
-              className="w-2.5 h-2.5 rounded-full shrink-0 border border-white/20"
+              className="w-2 h-2 rounded-full shrink-0 border border-white/20"
               style={{ backgroundColor: selectedOption.accentColor }}
               aria-hidden="true"
             />
@@ -164,7 +165,7 @@ export function ModernSelect<T extends string = string>({
           </span>
         </span>
         <ChevronDown
-          className={`w-4 h-4 text-stone-400 shrink-0 transition-transform duration-200 ${
+          className={`w-3.5 h-3.5 text-stone-400 shrink-0 transition-transform duration-200 ${
             open ? 'rotate-180 text-amber-400' : ''
           }`}
           aria-hidden="true"
@@ -173,131 +174,97 @@ export function ModernSelect<T extends string = string>({
 
       <AnimatePresence>
         {open && (
-          <>
-            {/* Mobile backdrop overlay */}
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.16 }}
-              onClick={() => setOpen(false)}
-              className="sm:hidden fixed inset-0 z-[65] bg-black/65 backdrop-blur-xs"
-              aria-hidden="true"
-            />
-
-            {/* Dropdown Panel: Bottom Sheet on Mobile (<640px), Clean Normal Popover on Desktop (>=640px) */}
-            <motion.div
-              id={listboxId}
-              role="listbox"
-              aria-label={ariaLabel}
-              data-testid={testId ? `${testId}-menu` : undefined}
-              initial={{ opacity: 0, y: 6, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 4, scale: 0.98 }}
-              transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
-              className={`fixed inset-x-0 bottom-0 z-[70] rounded-t-3xl border-t border-white/15 bg-[#161311]/98 backdrop-blur-2xl shadow-[0_-20px_60px_rgba(0,0,0,0.75)] flex flex-col max-h-[75dvh] sm:absolute sm:inset-x-auto sm:bottom-auto sm:top-[calc(100%+5px)] sm:z-[60] sm:min-w-full sm:w-max sm:max-w-[280px] sm:rounded-xl sm:border sm:border-white/15 sm:shadow-[0_18px_48px_rgba(0,0,0,0.72)] sm:max-h-[min(68vh,480px)] ${
-                align === 'right' ? 'sm:right-0' : 'sm:left-0'
-              }`}
-              style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
-            >
-              {/* Mobile Drag Handle & Sheet Title */}
-              <div className="sm:hidden pt-2.5 pb-2 px-4 border-b border-white/10 shrink-0">
-                <div className="w-10 h-1 rounded-full bg-white/20 mx-auto mb-2.5" aria-hidden="true" />
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-semibold text-white">
-                    {sheetTitle || ariaLabel}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setOpen(false)}
-                    aria-label="Close selector"
-                    className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-xl text-stone-400 hover:text-white hover:bg-white/10"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
+          <motion.div
+            id={listboxId}
+            role="listbox"
+            aria-label={ariaLabel}
+            data-testid={testId ? `${testId}-menu` : undefined}
+            initial={{ opacity: 0, y: 4, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 3, scale: 0.98 }}
+            transition={{ duration: 0.13, ease: [0.16, 1, 0.3, 1] }}
+            className={`absolute top-[calc(100%+5px)] z-[75] min-w-full w-max max-w-[min(260px,calc(100vw-24px))] rounded-xl border border-white/15 bg-[#161311]/98 backdrop-blur-2xl shadow-[0_16px_44px_rgba(0,0,0,0.78)] flex flex-col max-h-[min(280px,52vh)] ${
+              align === 'right' ? 'right-0' : 'left-0'
+            }`}
+          >
+            {showSearch && (
+              <div className="p-1.5 border-b border-white/10 shrink-0">
+                <div className="relative">
+                  <Search
+                    className="w-3.5 h-3.5 text-stone-500 absolute left-2.5 top-1/2 -translate-y-1/2"
+                    aria-hidden="true"
+                  />
+                  <input
+                    ref={searchRef}
+                    type="search"
+                    value={query}
+                    onChange={(e) => {
+                      setQuery(e.target.value);
+                      setActiveIndex(0);
+                    }}
+                    placeholder="Filter..."
+                    className="w-full pl-7 pr-2 py-1 rounded-lg bg-white/[0.05] border border-white/10 text-xs text-white placeholder:text-stone-500 focus:outline-none focus:border-amber-500/60"
+                  />
                 </div>
               </div>
+            )}
 
-              {/* Search Bar only for very long lists (>14 items) */}
-              {showSearch && (
-                <div className="p-2 border-b border-white/10 shrink-0">
-                  <div className="relative">
-                    <Search
-                      className="w-3.5 h-3.5 text-stone-500 absolute left-2.5 top-1/2 -translate-y-1/2"
-                      aria-hidden="true"
-                    />
-                    <input
-                      ref={searchRef}
-                      type="search"
-                      value={query}
-                      onChange={(e) => {
-                        setQuery(e.target.value);
-                        setActiveIndex(0);
-                      }}
-                      placeholder="Filter options..."
-                      className="w-full pl-8 pr-2.5 py-1.5 rounded-lg bg-white/[0.05] border border-white/10 text-xs text-white placeholder:text-stone-500 focus:outline-none focus:border-amber-500/60"
-                    />
-                  </div>
+            <div className="overflow-y-auto no-scrollbar p-1 space-y-0.5 overscroll-contain touch-pan-y">
+              {filteredOptions.length === 0 ? (
+                <div className="py-3.5 px-2 text-center text-xs text-stone-500">
+                  No matching options
                 </div>
-              )}
+              ) : (
+                filteredOptions.map((opt, idx) => {
+                  const isSelected = opt.value === value;
+                  const isHighlighted = idx === activeIndex;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      role="option"
+                      aria-selected={isSelected}
+                      disabled={opt.disabled}
+                      onMouseEnter={() => setActiveIndex(idx)}
+                      onClick={() => handleSelect(opt)}
+                      className={`w-full min-h-[32px] px-2.5 py-1.5 rounded-lg flex items-center justify-between gap-2 text-left transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                        isSelected
+                          ? 'bg-amber-500/18 text-amber-200'
+                          : isHighlighted
+                            ? 'bg-white/[0.07] text-white'
+                            : 'text-stone-200 hover:bg-white/[0.06] hover:text-white'
+                      }`}
+                    >
+                      <span className="flex items-center gap-2 min-w-0 flex-1">
+                        {opt.accentColor && (
+                          <span
+                            className="w-2 h-2 rounded-full shrink-0"
+                            style={{ backgroundColor: opt.accentColor }}
+                            aria-hidden="true"
+                          />
+                        )}
+                        <span className="text-xs font-medium truncate">{opt.label}</span>
+                      </span>
 
-              {/* Clean Scrollable Options List — zero native scrollbar/slider */}
-              <div className="overflow-y-auto no-scrollbar p-1 space-y-0.5 overscroll-contain touch-pan-y">
-                {filteredOptions.length === 0 ? (
-                  <div className="py-5 text-center text-xs text-stone-500">
-                    No matching options
-                  </div>
-                ) : (
-                  filteredOptions.map((opt, idx) => {
-                    const isSelected = opt.value === value;
-                    const isHighlighted = idx === activeIndex;
-                    return (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        role="option"
-                        aria-selected={isSelected}
-                        disabled={opt.disabled}
-                        onMouseEnter={() => setActiveIndex(idx)}
-                        onClick={() => handleSelect(opt)}
-                        className={`w-full min-h-[42px] sm:min-h-[32px] px-2.5 py-1.5 rounded-lg flex items-center justify-between gap-2.5 text-left transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
-                          isSelected
-                            ? 'bg-amber-500/18 text-amber-200'
-                            : isHighlighted
-                              ? 'bg-white/[0.07] text-white'
-                              : 'text-stone-200 hover:bg-white/[0.06] hover:text-white'
-                        }`}
-                      >
-                        <span className="flex items-center gap-2 min-w-0 flex-1">
-                          {opt.accentColor && (
-                            <span
-                              className="w-2 h-2 rounded-full shrink-0"
-                              style={{ backgroundColor: opt.accentColor }}
-                              aria-hidden="true"
-                            />
-                          )}
-                          <span className="text-xs font-medium truncate">
-                            {opt.label}
+                      <span className="flex items-center gap-1.5 shrink-0">
+                        {opt.badge && (
+                          <span className="text-[10px] font-mono-tabular text-stone-400">
+                            {opt.badge}
                           </span>
-                        </span>
-
-                        <span className="flex items-center gap-1.5 shrink-0">
-                          {opt.badge && (
-                            <span className="text-[10px] font-mono-tabular text-stone-400">
-                              {opt.badge}
-                            </span>
-                          )}
-                          {isSelected && (
-                            <Check className="w-3.5 h-3.5 text-amber-400 shrink-0" aria-hidden="true" />
-                          )}
-                        </span>
-                      </button>
-                    );
-                  })
-                )}
-              </div>
-            </motion.div>
-          </>
+                        )}
+                        {isSelected && (
+                          <Check
+                            className="w-3.5 h-3.5 text-amber-400 shrink-0"
+                            aria-hidden="true"
+                          />
+                        )}
+                      </span>
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          </motion.div>
         )}
       </AnimatePresence>
     </div>

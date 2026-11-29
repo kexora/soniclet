@@ -104,7 +104,42 @@ const STATIC_PAGE_SEO: Record<
     breadcrumbName: 'Privacy Policy',
     schemaType: 'WebPage',
   },
+  terms: {
+    title: 'Terms of Service — Soniclet Web Radio & Android App',
+    description:
+      'Read the official Terms of Service for Soniclet by Kexora covering Soniclet Web Radio (soniclet.kexora.in) and the Soniclet Android App (com.kexora.soniclet).',
+    keywords:
+      'Soniclet terms of service, com.kexora.soniclet terms, Soniclet by Kexora user agreement, Indian online radio terms, soniclet@kexora.in',
+    breadcrumbName: 'Terms of Service',
+    schemaType: 'WebPage',
+  },
 };
+
+const UNIFIED_FAVICON_HREF = '/src/assets/soniclet.jpg';
+
+function upsertFaviconLinks(): void {
+  if (typeof document === 'undefined') return;
+  const defs: Array<{ rel: string; type?: string; sizes?: string }> = [
+    { rel: 'icon', type: 'image/jpeg' },
+    { rel: 'shortcut icon', type: 'image/jpeg' },
+    { rel: 'apple-touch-icon', sizes: '180x180' },
+  ];
+  for (const def of defs) {
+    let link = document.head.querySelector<HTMLLinkElement>(`link[rel="${def.rel}"]`);
+    if (!link) {
+      link = document.createElement('link');
+      link.setAttribute('rel', def.rel);
+      document.head.appendChild(link);
+    }
+    if (def.type) {
+      link.setAttribute('type', def.type);
+    }
+    if (def.sizes) {
+      link.setAttribute('sizes', def.sizes);
+    }
+    link.setAttribute('href', UNIFIED_FAVICON_HREF);
+  }
+}
 
 export function syncDocumentSeo({
   isAdminRoute,
@@ -117,6 +152,8 @@ export function syncDocumentSeo({
 }: SyncSeoParams): void {
   if (typeof document === 'undefined') return;
 
+  upsertFaviconLinks();
+
   const pageUrl = getResolvedPageUrl();
   const ogImageUrl = getResolvedOgImageUrl();
   const origin =
@@ -128,6 +165,8 @@ export function syncDocumentSeo({
     document.title = `Admin — ${SITE_NAME}`;
     upsertMeta('name', 'robots', 'noindex, nofollow');
     upsertMeta('name', 'googlebot', 'noindex, nofollow');
+    upsertMeta('property', 'og:image', ogImageUrl);
+    upsertMeta('name', 'twitter:image', ogImageUrl);
     upsertDynamicJsonLd(null);
     return;
   }

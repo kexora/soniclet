@@ -33,11 +33,47 @@ import {
   sanitizeThemePayload,
 } from '../utils/firebaseCatalog';
 import {
+  auth,
   BOOTSTRAPPED_ADMIN_EMAIL,
   db,
   handleFirestoreError,
   OperationType,
 } from './config';
+
+export function formatFirestoreActionError(err: unknown, fallback: string): string {
+  if (!(err instanceof Error)) return fallback;
+  const raw = err.message.trim();
+  if (!raw) return fallback;
+  if (raw.startsWith('{') && raw.endsWith('}')) {
+    try {
+      const parsed = JSON.parse(raw) as {
+        error?: string;
+        operationType?: string;
+        path?: string | null;
+      };
+      if (parsed.error) {
+        const cleanErr = parsed.error.replace(/^FirebaseError:\s*/i, '');
+        if (/Missing or insufficient permissions/i.test(cleanErr)) {
+          return `Permission denied on ${parsed.path || 'Firestore'}. Ensure your admin account is verified and signed in.`;
+        }
+        return cleanErr;
+      }
+    } catch {
+      // Fallback to raw message
+    }
+  }
+  return raw;
+}
+
+function isFirestoreTimestampLike(val: unknown): boolean {
+  return Boolean(
+    val &&
+      typeof val === 'object' &&
+      ('toMillis' in (val as Record<string, unknown>) ||
+        ('seconds' in (val as Record<string, unknown>) &&
+          'nanoseconds' in (val as Record<string, unknown>))),
+  );
+}
 
 export async function verifyAdminAccess(user: User | null): Promise<{
   isAdmin: boolean;
@@ -673,30 +709,35 @@ export async function updateThemeInFirestore(
   adminUid: string,
   input: ThemeFormInput,
 ): Promise<void> {
-  const sanitized = sanitizeThemePayload({ ...input, id: themeId }, adminUid);
   const path = `themes/${themeId}`;
   try {
-    await updateDoc(doc(db, 'themes', themeId), {
-      slug: sanitized.slug,
-      name: sanitized.name,
-      hindiTitle: sanitized.hindiTitle,
-      topKicker: sanitized.topKicker,
-      subKicker: sanitized.subKicker,
-      description: sanitized.description,
-      sfxKind: sanitized.sfxKind,
-      sfxEnglishLabel: sanitized.sfxEnglishLabel,
-      sfxHindiLabel: sanitized.sfxHindiLabel,
-      moods: sanitized.moods,
-      bestTimePeriod: sanitized.bestTimePeriod,
-      accentColor: sanitized.accentColor,
-      bgColor: sanitized.bgColor,
-      heroShadow: sanitized.heroShadow,
-      isBlocked: sanitized.isBlocked,
-      sortOrder: sanitized.sortOrder,
-      iconId: sanitized.iconId ?? '',
-      artworkMode: sanitized.artworkMode ?? 'default',
-      artworkPresetId: sanitized.artworkPresetId ?? '',
-      artworkUrl: sanitized.artworkUrl ?? '',
+    const ref = doc(db, 'themes', themeId);
+    const existingSnap = await getDoc(ref);
+    const existingData = existingSnap.exists()
+      ? (existingSnap.data() as Partial<FirestoreThemeDoc>)
+      : undefined;
+
+    const effectiveAdminUid =
+      existingData?.createdBy && DOC_ID_REGEX.test(existingData.createdBy)
+        ? existingData.createdBy
+        : adminUid || auth.currentUser?.uid || 'admin';
+
+    const sanitized = sanitizeThemePayload(
+      {
+        ...input,
+        id: themeId,
+        isBuiltIn: existingData?.isBuiltIn ?? input.isBuiltIn ?? false,
+      },
+      effectiveAdminUid,
+    );
+
+    const preservedCreatedAt = isFirestoreTimestampLike(existingData?.createdAt)
+      ? existingData?.createdAt
+      : serverTimestamp();
+
+    await setDoc(ref, {
+      ...sanitized,
+      createdAt: preservedCreatedAt,
       updatedAt: serverTimestamp(),
     });
     clearLocalCatalogCache();
@@ -705,13 +746,72 @@ export async function updateThemeInFirestore(
   }
 }
 
-export async function toggleThemeBlocked(themeId: string, isBlocked: boolean): Promise<void> {
+export async function toggleThemeBlocked(
+  themeId: string,
+  isBlocked: boolean,
+  existingTheme?: FirestoreThemeDoc,
+): Promise<void> {
   const path = `themes/${themeId}`;
   try {
-    await updateDoc(doc(db, 'themes', themeId), {
-      isBlocked: Boolean(isBlocked),
-      updatedAt: serverTimestamp(),
-    });
+    const ref = doc(db, 'themes', themeId);
+    let source = existingTheme;
+    if (!source) {
+      const snap = await getDoc(ref);
+      if (snap.exists()) {
+        source = snap.data() as FirestoreThemeDoc;
+      }
+    }
+
+    if (source) {
+      const effectiveCreator =
+        source.createdBy && DOC_ID_REGEX.test(source.createdBy)
+          ? source.createdBy
+          : auth.currentUser?.uid || 'admin';
+
+      const sanitized = sanitizeThemePayload(
+        {
+          id: themeId,
+          slug: source.slug || themeId,
+          name: source.name,
+          hindiTitle: source.hindiTitle,
+          topKicker: source.topKicker,
+          subKicker: source.subKicker,
+          description: source.description,
+          sfxKind: source.sfxKind,
+          sfxEnglishLabel: source.sfxEnglishLabel,
+          sfxHindiLabel: source.sfxHindiLabel,
+          moods: source.moods,
+          bestTimePeriod: source.bestTimePeriod,
+          accentColor: source.accentColor,
+          bgColor: source.bgColor,
+          heroShadow: source.heroShadow,
+          isBuiltIn: source.isBuiltIn,
+          isBlocked: Boolean(isBlocked),
+          sortOrder: source.sortOrder,
+          iconId: source.iconId ?? '',
+          artworkMode: source.artworkMode ?? 'default',
+          artworkPresetId: source.artworkPresetId ?? '',
+          artworkUrl: source.artworkUrl ?? '',
+        },
+        effectiveCreator,
+      );
+
+      const preservedCreatedAt = isFirestoreTimestampLike(source.createdAt)
+        ? source.createdAt
+        : serverTimestamp();
+
+      await setDoc(ref, {
+        ...sanitized,
+        createdAt: preservedCreatedAt,
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      await updateDoc(ref, {
+        isBlocked: Boolean(isBlocked),
+        updatedAt: serverTimestamp(),
+      });
+    }
+    clearLocalCatalogCache();
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
   }
@@ -760,35 +860,91 @@ export async function updateSongInFirestore(
   adminUid: string,
   input: SongFormInput,
 ): Promise<void> {
-  const sanitized = sanitizeSongPayload({ ...input, id: songId }, adminUid);
   const path = `songs/${songId}`;
   try {
-    await updateDoc(doc(db, 'songs', songId), {
-      themeId: sanitized.themeId,
-      videoId: sanitized.videoId,
-      title: sanitized.title,
-      artist: sanitized.artist,
-      language: sanitized.language,
-      moods: sanitized.moods,
-      durationSec: sanitized.durationSec,
-      durationLabel: sanitized.durationLabel,
-      thumbnail: sanitized.thumbnail,
-      isBlocked: sanitized.isBlocked,
-      sortOrder: sanitized.sortOrder,
+    const ref = doc(db, 'songs', songId);
+    const existingSnap = await getDoc(ref);
+    const existingData = existingSnap.exists()
+      ? (existingSnap.data() as Partial<FirestoreSongDoc>)
+      : undefined;
+
+    const effectiveCreator =
+      existingData?.createdBy && DOC_ID_REGEX.test(existingData.createdBy)
+        ? existingData.createdBy
+        : adminUid || auth.currentUser?.uid || 'admin';
+
+    const sanitized = sanitizeSongPayload({ ...input, id: songId }, effectiveCreator);
+    const preservedCreatedAt = isFirestoreTimestampLike(existingData?.createdAt)
+      ? existingData?.createdAt
+      : serverTimestamp();
+
+    await setDoc(ref, {
+      ...sanitized,
+      createdAt: preservedCreatedAt,
       updatedAt: serverTimestamp(),
     });
+    clearLocalCatalogCache();
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
   }
 }
 
-export async function toggleSongBlocked(songId: string, isBlocked: boolean): Promise<void> {
+export async function toggleSongBlocked(
+  songId: string,
+  isBlocked: boolean,
+  existingSong?: FirestoreSongDoc,
+): Promise<void> {
   const path = `songs/${songId}`;
   try {
-    await updateDoc(doc(db, 'songs', songId), {
-      isBlocked: Boolean(isBlocked),
-      updatedAt: serverTimestamp(),
-    });
+    const ref = doc(db, 'songs', songId);
+    let source = existingSong;
+    if (!source) {
+      const snap = await getDoc(ref);
+      if (snap.exists()) {
+        source = snap.data() as FirestoreSongDoc;
+      }
+    }
+
+    if (source) {
+      const effectiveCreator =
+        source.createdBy && DOC_ID_REGEX.test(source.createdBy)
+          ? source.createdBy
+          : auth.currentUser?.uid || 'admin';
+
+      const sanitized = sanitizeSongPayload(
+        {
+          id: songId,
+          themeId: source.themeId,
+          videoId: source.videoId,
+          title: source.title,
+          artist: source.artist,
+          language: source.language,
+          moods: source.moods,
+          durationSec: source.durationSec,
+          durationLabel: source.durationLabel,
+          thumbnail: source.thumbnail,
+          isBlocked: Boolean(isBlocked),
+          sortOrder: source.sortOrder,
+        },
+        effectiveCreator,
+      );
+
+      const preservedCreatedAt = isFirestoreTimestampLike(source.createdAt)
+        ? source.createdAt
+        : serverTimestamp();
+
+      await setDoc(ref, {
+        ...sanitized,
+        createdAt: preservedCreatedAt,
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      await updateDoc(ref, {
+        isBlocked: Boolean(isBlocked),
+        updatedAt: serverTimestamp(),
+      });
+    }
+    clearLocalCatalogCache();
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
   }

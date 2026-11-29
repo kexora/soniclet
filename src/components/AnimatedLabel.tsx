@@ -13,8 +13,8 @@ interface AnimatedLabelProps {
 
 /**
  * Renders a single-line button/dropdown label whose text smoothly fades and slides
- * inside a size-locked container so switching languages never shifts button geometry
- * or text dimensions.
+ * inside a size-locked button so switching languages never shifts button geometry
+ * or separates the icon from its label.
  */
 export function AnimatedLabel({
   transitionKey,
@@ -23,20 +23,18 @@ export function AnimatedLabel({
   className = '',
   align = 'center',
 }: AnimatedLabelProps) {
-  const justifyClass = align === 'left' ? 'justify-start text-left' : 'justify-center text-center';
+  const alignClass = align === 'left' ? 'text-left' : 'text-center';
 
   return (
-    <span
-      className={`relative inline-flex items-center ${justifyClass} flex-1 min-w-0 overflow-hidden`}
-    >
+    <span className={`relative inline-flex items-center min-w-0 overflow-hidden ${alignClass}`}>
       <AnimatePresence mode="wait" initial={false}>
         <motion.span
           key={transitionKey}
-          initial={{ opacity: 0, y: 5 }}
+          initial={{ opacity: 0, y: 4 }}
           animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -5 }}
+          exit={{ opacity: 0, y: -4 }}
           transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-          className={`block w-full truncate leading-[1.7] py-0.5 will-change-[transform,opacity] ${className}`}
+          className={`block truncate leading-[1.65] py-0.5 will-change-[transform,opacity] ${className}`}
         >
           {compactText ? (
             <>

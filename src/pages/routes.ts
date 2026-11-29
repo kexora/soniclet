@@ -54,7 +54,7 @@ function getBasePrefix(explicitBase?: string): string {
   return trimmed ? `/${trimmed}` : '';
 }
 
-export type StaticPageId = 'about' | 'contact' | 'privacy-policy';
+export type StaticPageId = 'about' | 'contact' | 'privacy-policy' | 'terms';
 
 const STATIC_PAGE_ALIASES: Record<string, StaticPageId> = {
   about: 'about',
@@ -63,6 +63,9 @@ const STATIC_PAGE_ALIASES: Record<string, StaticPageId> = {
   'contact-us': 'contact',
   privacy: 'privacy-policy',
   'privacy-policy': 'privacy-policy',
+  terms: 'terms',
+  'terms-of-service': 'terms',
+  tos: 'terms',
 };
 
 export function getAdminRoutePath(basePath?: string): string {

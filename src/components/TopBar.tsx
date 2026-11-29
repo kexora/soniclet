@@ -55,70 +55,76 @@ export function TopBar({
 
   return (
     <header
-      className="w-full max-w-[1320px] mx-auto px-3 sm:px-6 pb-1 sm:pb-2"
-      style={{ paddingTop: 'max(0.6rem, env(safe-area-inset-top))' }}
+      className="w-full max-w-[1320px] mx-auto px-2.5 sm:px-6 pb-0.5 sm:pb-2"
+      style={{ paddingTop: 'max(0.5rem, env(safe-area-inset-top))' }}
     >
       {/*
-        Bespoke multi-screen TopBar:
-        - Mobile (< lg): Clean 2-row architecture
-          Row 1: [Live listeners] on left | [EN / हिंदी] + compact [Share] on right (zero orphan row)
-          Row 2: Equal 3-column pill strip [Theme] [Language] [Mood] on small phones (< sm), centered row on tablets (sm–lg)
-        - Desktop (lg+): Single unified 3-zone bar [Live listeners] — [Theme · Language · Mood · Share] — [EN / हिंदी]
+        Compact Balanced Multi-Screen TopBar:
+        - Mobile (< sm):
+          Row 1: [Live Count Circle] — [Theme Dropdown (flex-1)] — [EN / हिंदी] — [Share Circle]
+          Row 2: Equal 2-column balanced strip [Song Language] — [Mood]
+        - Tablet (sm–lg):
+          Row 1: [Live Listeners Pill] — [EN / हिंदी]
+          Row 2: Centered [Theme · Language · Mood · Share]
+        - Desktop (lg+):
+          Single 3-zone bar [Live Listeners] — [Theme · Language · Mood · Share] — [EN / हिंदी]
       */}
-      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-2 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:gap-4">
-        {/* Left: Real-time live listeners on this specific theme */}
+      <div className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:gap-4">
+        {/* Left: Compact count circle on mobile (< sm), full live listeners badge on sm+ */}
         <div className="relative z-10 order-1 flex items-center justify-start shrink-0">
           <div
             data-testid="live-listeners-badge"
             aria-live="polite"
             title={t.liveListenersTitle(localizedTheme.displayName, listenersAboard)}
-            className="apple-glass-pill inline-flex items-center justify-center gap-1.5 sm:gap-2 h-[34px] sm:h-[36px] w-[112px] sm:w-[130px] px-2.5 rounded-full border text-[11px] sm:text-xs font-medium whitespace-nowrap"
+            className="apple-glass-pill inline-flex items-center justify-center gap-1 sm:gap-2 h-[34px] min-w-[34px] sm:h-[36px] sm:w-[130px] px-2 sm:px-2.5 rounded-full border text-[11px] sm:text-xs font-medium whitespace-nowrap"
             style={{
-              borderColor: 'rgba(255, 255, 255, 0.2)',
+              borderColor: 'rgba(255, 255, 255, 0.22)',
               color: palette.textPrimary,
             }}
           >
-            <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
+            <span className="relative flex h-1.5 w-1.5 sm:h-2 sm:w-2 shrink-0" aria-hidden="true">
               <span
-                className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-70"
+                className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75"
                 style={{ backgroundColor: '#22C55E' }}
               />
               <span
-                className="relative inline-flex rounded-full h-2 w-2"
+                className="relative inline-flex rounded-full h-1.5 w-1.5 sm:h-2 sm:w-2"
                 style={{ backgroundColor: '#22C55E' }}
               />
             </span>
             <span
-              className="font-mono-tabular font-semibold leading-normal shrink-0"
+              className="font-mono-tabular font-bold sm:font-semibold leading-none shrink-0"
               data-testid="live-listeners-count"
             >
               {listenersAboard}
             </span>
-            <AnimatedLabel
-              transitionKey={`listening-${uiLocale}`}
-              text={t.listeningLabel(listenersAboard)}
-              align="left"
-              className={uiLocale === 'hi' ? 'font-hindi' : ''}
-            />
+            <span className="hidden sm:inline-flex min-w-0">
+              <AnimatedLabel
+                transitionKey={`listening-${uiLocale}`}
+                text={t.listeningLabel(listenersAboard)}
+                align="left"
+                className={uiLocale === 'hi' ? 'font-hindi' : ''}
+              />
+            </span>
           </div>
         </div>
 
-        {/* Right on Mobile Row 1 (order-2) & Desktop Zone 3 (lg:order-3): Website Language Toggle + Mobile Share */}
-        <div className="relative z-10 order-2 lg:order-3 flex items-center justify-end gap-1.5 shrink-0 lg:justify-self-end">
+        {/* Right of Row 1 on Mobile (order-3), Right on Tablet (sm:order-2), Desktop Zone 3 (lg:order-3): Website Language + Mobile Share Circle */}
+        <div className="relative z-10 order-3 sm:order-2 lg:order-3 flex items-center justify-end gap-1.5 shrink-0 lg:justify-self-end">
           <button
             type="button"
             data-testid="site-language-toggle"
             onClick={() => onChangeUiLocale(uiLocale === 'en' ? 'hi' : 'en')}
             aria-label={t.websiteLanguageAria}
             aria-pressed={uiLocale === 'hi'}
-            className="apple-glass-pill inline-flex items-center h-[34px] sm:h-[36px] p-0.5 rounded-full border text-[11px] sm:text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2"
+            className="apple-glass-pill inline-flex items-center h-[34px] sm:h-[36px] p-0.5 rounded-full border text-[10.5px] sm:text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2"
             style={{
               borderColor: 'rgba(255, 255, 255, 0.22)',
               color: palette.textPrimary,
             }}
           >
             <span
-              className="inline-flex items-center justify-center h-[28px] sm:h-[30px] w-[36px] sm:w-[42px] rounded-full transition-colors duration-150 font-semibold leading-normal"
+              className="inline-flex items-center justify-center h-[28px] sm:h-[30px] w-[32px] sm:w-[42px] rounded-full transition-colors duration-150 font-semibold leading-normal"
               style={{
                 backgroundColor: uiLocale === 'en' ? palette.accent : 'transparent',
                 color: uiLocale === 'en' ? palette.accentText : palette.textMuted,
@@ -127,7 +133,7 @@ export function TopBar({
               EN
             </span>
             <span
-              className="inline-flex items-center justify-center h-[28px] sm:h-[30px] w-[42px] sm:w-[48px] rounded-full transition-colors duration-150 font-hindi font-semibold leading-[1.6]"
+              className="inline-flex items-center justify-center h-[28px] sm:h-[30px] w-[38px] sm:w-[48px] rounded-full transition-colors duration-150 font-hindi font-semibold leading-[1.6]"
               style={{
                 backgroundColor: uiLocale === 'hi' ? palette.accent : 'transparent',
                 color: uiLocale === 'hi' ? palette.accentText : palette.textMuted,
@@ -159,9 +165,13 @@ export function TopBar({
           )}
         </div>
 
-        {/* Center: Row 2 on Mobile (balanced 3-column grid), Center Zone on Desktop */}
-        <div className="order-3 basis-full grid grid-cols-3 gap-1.5 sm:flex sm:items-center sm:justify-center sm:gap-2 lg:order-2 lg:basis-auto">
-          <div className="min-w-0 sm:shrink-0">
+        {/*
+          On Mobile (< sm): `contents` places Theme Dropdown in Row 1 (order-2, flex-1)
+          and FilterBar (Language + Mood) in Row 2 (order-4, basis-full, 2-col grid).
+          On sm+: becomes a unified centered flex row.
+        */}
+        <div className="contents sm:flex sm:order-3 sm:basis-full sm:items-center sm:justify-center sm:gap-2 lg:order-2 lg:basis-auto">
+          <div className="relative z-30 order-2 flex-1 min-w-0 sm:order-none sm:flex-none sm:shrink-0">
             <FrostedThemeDropdown
               themes={themes}
               selectedTheme={activeTheme}
@@ -173,23 +183,25 @@ export function TopBar({
             />
           </div>
 
-          <FrostedFilterBar
-            activeTheme={activeTheme}
-            allThemes={themes}
-            overrides={overrides}
-            preferences={preferences}
-            availableLanguages={availableLanguages}
-            availableThemeMoods={availableThemeMoods}
-            selectedLanguage={selectedLanguage}
-            selectedMood={selectedMood}
-            totalTrackCount={totalTrackCount}
-            onSelectLanguage={onSelectLanguage}
-            onSelectMood={onSelectMood}
-            onShareStation={onShareStation}
-            uiLocale={uiLocale}
-            inTopBar
-            hideMobileShare
-          />
+          <div className="relative z-20 order-4 basis-full grid grid-cols-2 gap-1.5 sm:order-none sm:basis-auto sm:flex sm:items-center sm:gap-2">
+            <FrostedFilterBar
+              activeTheme={activeTheme}
+              allThemes={themes}
+              overrides={overrides}
+              preferences={preferences}
+              availableLanguages={availableLanguages}
+              availableThemeMoods={availableThemeMoods}
+              selectedLanguage={selectedLanguage}
+              selectedMood={selectedMood}
+              totalTrackCount={totalTrackCount}
+              onSelectLanguage={onSelectLanguage}
+              onSelectMood={onSelectMood}
+              onShareStation={onShareStation}
+              uiLocale={uiLocale}
+              inTopBar
+              hideMobileShare
+            />
+          </div>
         </div>
       </div>
     </header>

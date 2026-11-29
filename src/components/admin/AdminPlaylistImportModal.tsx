@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { MOOD_LABELS } from '../../data/themes';
+import { formatFirestoreActionError } from '../../firebase/catalogService';
 import type { FirestoreSongDoc, FirestoreThemeDoc, SongFormInput } from '../../types/firebase';
 import type { MoodTag, TrackItem } from '../../types/radio';
 import {
@@ -359,7 +360,7 @@ export function AdminPlaylistImportModal({
       await onImport(targetThemeId, inputs, skipDuplicates);
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Batch import to Firestore failed.');
+      setError(formatFirestoreActionError(err, 'Batch import to Firestore failed.'));
     } finally {
       setImporting(false);
     }

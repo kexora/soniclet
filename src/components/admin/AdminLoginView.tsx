@@ -27,53 +27,58 @@ export function AdminLoginView({
       className="h-[100dvh] w-full bg-[#0c0a09] text-[#fffbf5] flex flex-col justify-between relative overflow-y-auto overscroll-y-contain touch-pan-y"
       data-testid="admin-login-page"
     >
-      {/* Subtle atmospheric glow matching Soniclet studio */}
+      {/* Subtle atmospheric glow */}
       <div
         className="pointer-events-none fixed inset-0"
         style={{
           background:
-            'radial-gradient(ellipse 68% 48% at 50% 18%, rgba(245, 158, 11, 0.12) 0%, rgba(12, 10, 9, 0) 70%)',
+            'radial-gradient(ellipse 68% 48% at 50% 18%, rgba(245, 158, 11, 0.11) 0%, rgba(12, 10, 9, 0) 70%)',
         }}
         aria-hidden="true"
       />
 
       {/* Top minimal navigation */}
-      <header className="relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-5 py-5 flex items-center justify-between gap-3">
+      <header className="relative z-10 w-full max-w-5xl mx-auto px-3.5 sm:px-5 py-3.5 sm:py-4 flex items-center justify-between gap-2">
         <button
           type="button"
           onClick={onBackToRadio}
-          className="inline-flex items-center gap-2 text-xs font-medium text-stone-300 hover:text-white transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-white/10 bg-white/[0.03] text-xs font-medium text-stone-300 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer whitespace-nowrap shrink-0"
           data-testid="admin-back-to-radio"
         >
-          <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
-          <span className="sm:hidden">Back to Radio</span>
-          <span className="hidden sm:inline">Back to Soniclet Radio</span>
+          <ArrowLeft className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          <span>Back to Radio</span>
         </button>
-        <span className="text-[11px] sm:text-xs font-mono-tabular tracking-[0.12em] sm:tracking-[0.14em] uppercase text-stone-400 whitespace-nowrap shrink-0">
-          <span className="sm:hidden">ADMIN CONSOLE</span>
-          <span className="hidden sm:inline">SONICLET · ADMIN CONSOLE</span>
-        </span>
+        <div className="inline-flex items-center gap-2">
+          <img
+            src="/src/assets/soniclet.jpg"
+            alt="Soniclet"
+            className="w-5 h-5 rounded-md object-cover border border-white/15"
+          />
+          <span className="text-[11px] font-mono-tabular tracking-[0.12em] uppercase text-stone-400">
+            SONICLET ADMIN
+          </span>
+        </div>
       </header>
 
       {/* Center login card */}
-      <main className="relative z-10 flex-1 flex items-center justify-center px-4 py-8">
-        <div className="w-full max-w-[440px] rounded-2xl border border-white/10 bg-[#14110f]/92 backdrop-blur-xl p-7 sm:p-8 space-y-6">
-          <div className="space-y-3">
-            <div className="w-11 h-11 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-400 flex items-center justify-center">
+      <main className="relative z-10 flex-1 flex items-center justify-center px-3.5 py-4">
+        <div className="w-full max-w-[400px] rounded-2xl border border-white/12 bg-[#14110f]/94 backdrop-blur-xl p-5 sm:p-6 space-y-5 shadow-[0_24px_64px_rgba(0,0,0,0.65)]">
+          <div className="flex items-start gap-3.5">
+            <div className="w-10 h-10 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-400 flex items-center justify-center shrink-0">
               {accessDenied ? (
                 <ShieldAlert className="w-5 h-5" aria-hidden="true" />
               ) : (
                 <ShieldCheck className="w-5 h-5" aria-hidden="true" />
               )}
             </div>
-            <div>
-              <h1 className="text-2xl font-display font-bold tracking-tight text-white">
-                {accessDenied ? 'Admin Access Required' : 'Soniclet Admin Login'}
+            <div className="min-w-0">
+              <h1 className="text-lg sm:text-xl font-display font-bold tracking-tight text-white">
+                {accessDenied ? 'Admin Access Required' : 'Soniclet Admin Console'}
               </h1>
-              <p className="mt-1.5 text-sm text-stone-400 leading-relaxed">
+              <p className="mt-1 text-xs text-stone-400 leading-relaxed">
                 {accessDenied
-                  ? 'Your Google account is not on the verified Soniclet administrator list. Firestore security rules block unauthorized edits.'
-                  : 'Sign in with your verified administrator Google account to manage themes, songs, moods, languages, and live listeners.'}
+                  ? 'This Google account is not authorized in Soniclet RBAC rules.'
+                  : 'Sign in with your verified administrator Google account to manage stations, songs & live telemetry.'}
               </p>
             </div>
           </div>
@@ -81,51 +86,51 @@ export function AdminLoginView({
           {errorMessage && (
             <div
               role="alert"
-              className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-200 leading-relaxed"
+              className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-200 leading-relaxed"
             >
               {errorMessage}
             </div>
           )}
 
           {authLoading ? (
-            <div className="py-6 text-center text-sm text-stone-400">
+            <div className="py-5 text-center text-xs text-stone-400">
               Verifying Firebase session...
             </div>
           ) : accessDenied && user ? (
-            <div className="space-y-4">
-              <div className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-xs space-y-1">
-                <div className="text-stone-400">Signed in account</div>
+            <div className="space-y-3.5">
+              <div className="rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5 text-xs space-y-0.5">
+                <div className="text-[11px] text-stone-400">Signed in account</div>
                 <div className="font-medium text-white break-all">{user.email}</div>
-                <div className="font-mono-tabular text-[11px] text-stone-500 break-all">
+                <div className="font-mono-tabular text-[10px] text-stone-500 break-all">
                   UID: {user.uid}
                 </div>
               </div>
-              <div className="flex flex-col sm:flex-row gap-2.5">
+              <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={onSignOut}
-                  className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 text-stone-950 text-sm font-semibold hover:bg-amber-400 transition-colors cursor-pointer"
+                  className="flex-1 h-9 inline-flex items-center justify-center gap-1.5 px-3.5 rounded-xl bg-amber-500 text-stone-950 text-xs font-semibold hover:bg-amber-400 transition-colors cursor-pointer"
                 >
-                  <LogOut className="w-4 h-4" aria-hidden="true" />
+                  <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Switch Account</span>
                 </button>
                 <button
                   type="button"
                   onClick={onBackToRadio}
-                  className="px-4 py-2.5 rounded-xl border border-white/15 text-stone-200 text-sm font-medium hover:bg-white/5 transition-colors cursor-pointer"
+                  className="h-9 px-3.5 rounded-xl border border-white/15 text-stone-200 text-xs font-medium hover:bg-white/5 transition-colors cursor-pointer"
                 >
                   Open Radio
                 </button>
               </div>
             </div>
           ) : (
-            <div className="space-y-4">
+            <div className="space-y-3.5">
               <button
                 type="button"
                 onClick={onGoogleSignIn}
                 disabled={signingIn}
                 data-testid="admin-google-signin"
-                className="w-full min-h-[46px] inline-flex items-center justify-center gap-3 px-5 py-3 rounded-xl bg-amber-500 text-stone-950 text-sm font-semibold hover:bg-amber-400 active:scale-[0.99] transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                className="w-full h-10 inline-flex items-center justify-center gap-2.5 px-4 rounded-xl bg-amber-500 text-stone-950 text-xs sm:text-sm font-semibold hover:bg-amber-400 active:scale-[0.99] transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
                   <path
@@ -136,11 +141,10 @@ export function AdminLoginView({
                 <span>{signingIn ? 'Signing in...' : 'Sign in with Google'}</span>
               </button>
 
-              <div className="pt-2 border-t border-white/10 flex items-start gap-2.5 text-xs text-stone-400 leading-relaxed">
-                <Lock className="w-4 h-4 text-stone-500 shrink-0 mt-0.5" aria-hidden="true" />
+              <div className="pt-2.5 border-t border-white/10 flex items-start gap-2 text-[11px] text-stone-400 leading-relaxed">
+                <Lock className="w-3.5 h-3.5 text-stone-500 shrink-0 mt-0.5" aria-hidden="true" />
                 <span>
-                  Protected by Firebase Auth &amp; zero-trust Firestore RBAC rules. Public listeners
-                  have read-only access to unblocked catalog items and cannot alter songs or themes.
+                  Protected by Firebase Auth &amp; zero-trust Firestore RBAC security rules.
                 </span>
               </div>
             </div>
@@ -148,7 +152,7 @@ export function AdminLoginView({
         </div>
       </main>
 
-      <footer className="relative z-10 py-4 text-center text-[11px] font-mono-tabular tracking-[0.14em] uppercase text-stone-500">
+      <footer className="relative z-10 py-3 text-center text-[10px] font-mono-tabular tracking-[0.14em] uppercase text-stone-500">
         SONICLET · BY KEXORA
       </footer>
     </div>

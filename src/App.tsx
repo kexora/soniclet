@@ -383,7 +383,7 @@ function SonicletRadioApp({ bootState }: { bootState: InitialBootState }) {
     } else if (prev === 'offline' || prev === 'slow') {
       setNetworkDismissed(false);
       setShowRecoveredToast(true);
-      if (prev === 'offline' && isPlaying) {
+      if (isPlaying) {
         playerEngineRef.current?.playNow();
       }
       recoveredTimerRef.current = window.setTimeout(() => {
@@ -1122,7 +1122,7 @@ function SonicletRadioApp({ bootState }: { bootState: InitialBootState }) {
         />
       ) : (
       <div
-        className="h-[100dvh] max-h-[100dvh] overflow-hidden flex flex-col relative transition-colors duration-700 ease-out"
+        className="h-[100dvh] max-h-[100dvh] overflow-y-auto overflow-x-hidden overscroll-y-contain touch-pan-y no-scrollbar flex flex-col relative transition-colors duration-700 ease-out"
         style={{
           backgroundColor: palette.bg,
           color: palette.textPrimary,
@@ -1159,220 +1159,249 @@ function SonicletRadioApp({ bootState }: { bootState: InitialBootState }) {
           />
         </div>
 
-        {/* Persistent Top Navigation — smoothly transitions accent colors across themes & moods */}
-        <div className="relative shrink-0">
-          <TopBar
-            themes={dropdownThemes}
-            activeTheme={effectiveTheme}
-            listenersAboard={listenersAboard}
-            uiLocale={uiLocale}
-            overrides={playlistOverrides}
-            preferences={preferences}
-            availableLanguages={availableLanguages}
-            availableThemeMoods={availableThemeMoods}
-            selectedLanguage={effectiveLanguage}
-            selectedMood={effectiveMood}
-            totalTrackCount={rawTracks.length}
-            onSelectTheme={switchThemeManually}
-            onSelectLanguage={handleSelectLanguage}
-            onSelectMood={handleSelectMood}
-            onChangeUiLocale={handleChangeUiLocale}
-            onShareStation={() => {
-              void handleShareStation();
-            }}
-          />
-        </div>
+        {/* First Screen (100dvh): TopBar at top, Hero + 2 compact buttons in middle, Music Pill Bar at the very bottom */}
+        <div className="relative z-10 min-h-[100dvh] h-[100dvh] w-full shrink-0 flex flex-col justify-between">
+          {/* Persistent Top Navigation — stays cleanly anchored at top and smoothly transitions accent colors across themes & moods */}
+          <div className="sticky top-0 z-30 shrink-0">
+            <TopBar
+              themes={dropdownThemes}
+              activeTheme={effectiveTheme}
+              listenersAboard={listenersAboard}
+              uiLocale={uiLocale}
+              overrides={playlistOverrides}
+              preferences={preferences}
+              availableLanguages={availableLanguages}
+              availableThemeMoods={availableThemeMoods}
+              selectedLanguage={effectiveLanguage}
+              selectedMood={effectiveMood}
+              totalTrackCount={rawTracks.length}
+              onSelectTheme={switchThemeManually}
+              onSelectLanguage={handleSelectLanguage}
+              onSelectMood={handleSelectMood}
+              onChangeUiLocale={handleChangeUiLocale}
+              onShareStation={() => {
+                void handleShareStation();
+              }}
+            />
+          </div>
 
-        {/* Smart Floating Install CTA: cleanly centered below TopBar on mobile/tablet (zero overlap), bottom-left corner on wide desktops */}
-        <FloatingInstallButton activeTheme={effectiveTheme} uiLocale={uiLocale} />
+          {/* Smart Floating Install CTA: cleanly centered below TopBar on mobile/tablet (zero overlap), bottom-left corner on wide desktops */}
+          <FloatingInstallButton activeTheme={effectiveTheme} uiLocale={uiLocale} />
 
-        {/* Main Centered Hero Stage with cinematic blur-morph transition between themes */}
-        <main className="relative z-10 flex-1 min-h-0 flex flex-col items-center px-3 sm:px-4 pt-1 pb-1 sm:py-4">
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div
-              key={activeTheme.id}
-              initial={{ opacity: 0, y: 14, scale: 0.96, filter: 'blur(18px)' }}
-              animate={{ opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }}
-              exit={{ opacity: 0, y: -10, scale: 1.03, filter: 'blur(16px)' }}
-              transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
-              className="w-full flex-1 min-h-0 flex flex-col will-change-[opacity,transform,filter]"
-            >
-              <ActivePageComponent
-                theme={effectiveTheme}
-                allThemes={catalogThemes}
-                listenersAboard={listenersAboard}
-                uiLocale={uiLocale}
-                pageConfig={activePageConfig}
-                allOverrides={playlistOverrides}
-                preferences={preferences}
-                rawTrackCount={rawTracks.length}
-                tracks={tracks}
-                currentTrackIndex={currentTrackIndex}
-                availableLanguages={availableLanguages}
-                availableThemeMoods={availableThemeMoods}
-                effectiveLanguage={effectiveLanguage}
-                effectiveMood={effectiveMood}
-                playlistSourceLabel={playlistSourceLabel}
-                isPlaying={isPlaying}
-                currentSec={currentSec}
-                durationSec={durationSec}
-                volume={volume}
-                tracksPlayedInTheme={tracksPlayedInTheme}
-                autoSwitchBanner={autoSwitchBanner}
-                sfxPulse={sfxPulse}
-                rainEnabled={rainEnabled}
-                hasApiKeyOnServer={hasApiKeyOnServer}
-                onSelectTheme={switchThemeManually}
-                onSelectLanguage={handleSelectLanguage}
-                onSelectMood={handleSelectMood}
-                onChangeUiLocale={handleChangeUiLocale}
-                onSfxClick={handleSfxClick}
-                onToggleRain={() => setRainEnabled((prev) => !prev)}
-                onTogglePlay={handleTogglePlay}
-                onPrev={handlePrev}
-                onNext={advanceTrack}
-                onSelectTrack={(idx) => {
-                  setCurrentTrackIndex(idx);
-                  setCurrentSec(0);
-                  setIsPlaying(true);
-                  playerEngineRef.current?.playNow();
-                }}
-                onSeek={(sec) => {
-                  setCurrentSec(sec);
-                  setSeekTargetSec(sec);
-                  playerEngineRef.current?.seekNow(sec);
-                }}
-                onVolumeChange={setVolume}
-                onToggleShuffle={() =>
-                  setPreferences((p) => ({ ...p, shuffleEnabled: !p.shuffleEnabled }))
-                }
-                onFeedback={handleFeedback}
-                onChangePreferences={setPreferences}
-                onSavePageSlot={handleSavePageSlot}
-                onDeletePageSlot={handleDeletePageSlot}
-                onResetPagePlaylists={handleResetPagePlaylists}
-              />
-            </motion.div>
-          </AnimatePresence>
-        </main>
-
-        {/* Bottom Floating Pill Dock + Brand Attribution with safe spacing */}
-        <div
-          className="relative z-10 w-full shrink-0 pt-1 sm:pt-2"
-          style={{ paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))' }}
-        >
-          <PlayerDock
-            theme={effectiveTheme}
-            tracks={tracks}
-            currentIndex={currentTrackIndex}
-            isPlaying={isPlaying}
-            currentSec={currentSec}
-            durationSec={durationSec}
-            volume={volume}
-            shuffleEnabled={preferences.shuffleEnabled}
-            playlistSourceLabel={playlistSourceLabel}
-            autoSwitchBanner={autoSwitchBanner}
-            uiLocale={uiLocale}
-            onTogglePlay={handleTogglePlay}
-            onPrev={handlePrev}
-            onNext={() => advanceTrack(false)}
-            onSelectTrack={(idx) => {
-              setCurrentTrackIndex(idx);
-              setCurrentSec(0);
-              setIsPlaying(true);
-              playerEngineRef.current?.playNow();
-            }}
-            onSeek={(sec) => {
-              setCurrentSec(sec);
-              setSeekTargetSec(sec);
-              playerEngineRef.current?.seekNow(sec);
-            }}
-            onVolumeChange={setVolume}
-            onToggleShuffle={() =>
-              setPreferences((p) => ({ ...p, shuffleEnabled: !p.shuffleEnabled }))
-            }
-            onFeedback={handleFeedback}
-          />
-
-          {/* Copyright Footer & Info Navigation — always kept in English across all UI languages */}
-          <footer
-            data-testid="brand-footer"
-            lang="en"
-            className="pt-1 pb-1 px-4 text-center select-none"
-          >
-            <div
-              className="inline-flex flex-wrap items-center justify-center gap-x-2.5 gap-y-0.5 text-[10px] sm:text-[11px] font-mono-tabular tracking-[0.12em] uppercase transition-colors duration-500"
-              style={{ color: palette.textMuted, opacity: 0.78 }}
-            >
-              <span className="inline-flex items-center gap-1.5">
-                <img
-                  src={SONICLET_WATERMARK_SVG}
-                  alt=""
-                  aria-hidden="true"
-                  draggable={false}
-                  className="w-3.5 h-3.5 sm:w-4 sm:h-4 object-contain shrink-0"
+          {/* Main Centered Hero Stage with cinematic blur-morph transition between themes + 2 compact buttons above music bar */}
+          <main className="relative z-10 flex-1 min-h-0 flex flex-col items-center px-3 sm:px-4 pt-1 pb-0.5 sm:py-3">
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={activeTheme.id}
+                initial={{ opacity: 0, y: 14, scale: 0.96, filter: 'blur(18px)' }}
+                animate={{ opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }}
+                exit={{ opacity: 0, y: -10, scale: 1.03, filter: 'blur(16px)' }}
+                transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+                className="w-full flex-1 min-h-0 flex flex-col will-change-[opacity,transform,filter]"
+              >
+                <ActivePageComponent
+                  theme={effectiveTheme}
+                  allThemes={catalogThemes}
+                  listenersAboard={listenersAboard}
+                  uiLocale={uiLocale}
+                  pageConfig={activePageConfig}
+                  allOverrides={playlistOverrides}
+                  preferences={preferences}
+                  rawTrackCount={rawTracks.length}
+                  tracks={tracks}
+                  currentTrackIndex={currentTrackIndex}
+                  availableLanguages={availableLanguages}
+                  availableThemeMoods={availableThemeMoods}
+                  effectiveLanguage={effectiveLanguage}
+                  effectiveMood={effectiveMood}
+                  playlistSourceLabel={playlistSourceLabel}
+                  isPlaying={isPlaying}
+                  currentSec={currentSec}
+                  durationSec={durationSec}
+                  volume={volume}
+                  tracksPlayedInTheme={tracksPlayedInTheme}
+                  autoSwitchBanner={autoSwitchBanner}
+                  sfxPulse={sfxPulse}
+                  rainEnabled={rainEnabled}
+                  hasApiKeyOnServer={hasApiKeyOnServer}
+                  onSelectTheme={switchThemeManually}
+                  onSelectLanguage={handleSelectLanguage}
+                  onSelectMood={handleSelectMood}
+                  onChangeUiLocale={handleChangeUiLocale}
+                  onSfxClick={handleSfxClick}
+                  onToggleRain={() => setRainEnabled((prev) => !prev)}
+                  onTogglePlay={handleTogglePlay}
+                  onPrev={handlePrev}
+                  onNext={advanceTrack}
+                  onSelectTrack={(idx) => {
+                    setCurrentTrackIndex(idx);
+                    setCurrentSec(0);
+                    setIsPlaying(true);
+                    playerEngineRef.current?.playNow();
+                  }}
+                  onSeek={(sec) => {
+                    setCurrentSec(sec);
+                    setSeekTargetSec(sec);
+                    playerEngineRef.current?.seekNow(sec);
+                  }}
+                  onVolumeChange={setVolume}
+                  onToggleShuffle={() =>
+                    setPreferences((p) => ({ ...p, shuffleEnabled: !p.shuffleEnabled }))
+                  }
+                  onFeedback={handleFeedback}
+                  onChangePreferences={setPreferences}
+                  onSavePageSlot={handleSavePageSlot}
+                  onDeletePageSlot={handleDeletePageSlot}
+                  onResetPagePlaylists={handleResetPagePlaylists}
                 />
-                <span>© {copyrightYearRange}</span>
-                <span className="font-semibold" style={{ color: palette.textPrimary }}>
-                  SONICLET
-                </span>
-                <span aria-hidden="true">·</span>
-                <span>
-                  BY{' '}
-                  <a
-                    href="https://kexora.in"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-semibold underline-offset-2 hover:underline transition-opacity hover:opacity-100"
-                    style={{ color: palette.textPrimary }}
-                  >
-                    KEXORA
-                  </a>
-                </span>
-              </span>
+              </motion.div>
+            </AnimatePresence>
+          </main>
 
-              <span aria-hidden="true" className="hidden sm:inline opacity-45">
-                |
-              </span>
-
-              <nav aria-label="Site information" className="inline-flex items-center gap-2.5">
-                <a
-                  href="/about"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    navigateToStaticPage('about');
-                  }}
-                  className="hover:underline underline-offset-2 transition-opacity hover:opacity-100"
-                  style={{ color: palette.textMuted }}
-                >
-                  About
-                </a>
-                <a
-                  href="/contact"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    navigateToStaticPage('contact');
-                  }}
-                  className="hover:underline underline-offset-2 transition-opacity hover:opacity-100"
-                  style={{ color: palette.textMuted }}
-                >
-                  Contact
-                </a>
-                <a
-                  href="/privacy-policy"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    navigateToStaticPage('privacy-policy');
-                  }}
-                  className="hover:underline underline-offset-2 transition-opacity hover:opacity-100"
-                  style={{ color: palette.textMuted }}
-                >
-                  Privacy
-                </a>
-              </nav>
-            </div>
-          </footer>
+          {/* Bottom Floating Music Pill Dock — anchored at the very bottom of the first screen */}
+          <div
+            className="relative z-10 w-full shrink-0 pt-0.5 sm:pt-1.5"
+            style={{ paddingBottom: 'max(0.6rem, env(safe-area-inset-bottom))' }}
+          >
+            <PlayerDock
+              theme={effectiveTheme}
+              tracks={tracks}
+              currentIndex={currentTrackIndex}
+              isPlaying={isPlaying}
+              currentSec={currentSec}
+              durationSec={durationSec}
+              volume={volume}
+              shuffleEnabled={preferences.shuffleEnabled}
+              playlistSourceLabel={playlistSourceLabel}
+              autoSwitchBanner={isPlayerBuffering && isPlaying ? null : autoSwitchBanner}
+              uiLocale={uiLocale}
+              onTogglePlay={handleTogglePlay}
+              onPrev={handlePrev}
+              onNext={() => advanceTrack(false)}
+              onSelectTrack={(idx) => {
+                setCurrentTrackIndex(idx);
+                setCurrentSec(0);
+                setIsPlaying(true);
+                playerEngineRef.current?.playNow();
+              }}
+              onSeek={(sec) => {
+                setCurrentSec(sec);
+                setSeekTargetSec(sec);
+                playerEngineRef.current?.seekNow(sec);
+              }}
+              onVolumeChange={setVolume}
+              onToggleShuffle={() =>
+                setPreferences((p) => ({ ...p, shuffleEnabled: !p.shuffleEnabled }))
+              }
+              onFeedback={handleFeedback}
+            />
+          </div>
         </div>
+
+        {/* Below-the-Fold Copyright & Info Navigation — pure unboxed text organically immersed in the background artwork */}
+        <footer
+          data-testid="brand-footer"
+          lang="en"
+          className="relative z-10 w-full shrink-0 pt-1 pb-3.5 px-4 text-center select-none"
+          style={{ paddingBottom: 'max(0.9rem, env(safe-area-inset-bottom))' }}
+        >
+          <div
+            className="inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-[9.5px] sm:text-[10.5px] font-mono-tabular tracking-[0.14em] uppercase opacity-75 hover:opacity-95 transition-opacity duration-300"
+            style={{
+              color: palette.textMuted,
+              textShadow: '0 1px 10px rgba(0, 0, 0, 0.78)',
+            }}
+          >
+            <span className="inline-flex items-center gap-1.5">
+              <img
+                src={SONICLET_WATERMARK_SVG}
+                alt=""
+                aria-hidden="true"
+                draggable={false}
+                className="w-3 h-3 sm:w-3.5 sm:h-3.5 object-contain shrink-0 opacity-85"
+              />
+              <span>© {copyrightYearRange}</span>
+              <span className="font-semibold" style={{ color: palette.textPrimary }}>
+                SONICLET
+              </span>
+              <span aria-hidden="true" className="opacity-50">
+                ·
+              </span>
+              <span>
+                BY{' '}
+                <a
+                  href="https://kexora.in"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold underline-offset-2 hover:underline transition-opacity hover:opacity-100"
+                  style={{ color: palette.textPrimary }}
+                >
+                  KEXORA
+                </a>
+              </span>
+            </span>
+
+            <span aria-hidden="true" className="opacity-45">
+              ·
+            </span>
+
+            <nav aria-label="Site information" className="inline-flex items-center gap-2 sm:gap-2.5">
+              <a
+                href="/about"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigateToStaticPage('about');
+                }}
+                className="hover:underline underline-offset-2 transition-opacity opacity-85 hover:opacity-100"
+                style={{ color: palette.textPrimary }}
+              >
+                About
+              </a>
+              <span aria-hidden="true" className="opacity-40">
+                ·
+              </span>
+              <a
+                href="/contact"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigateToStaticPage('contact');
+                }}
+                className="hover:underline underline-offset-2 transition-opacity opacity-85 hover:opacity-100"
+                style={{ color: palette.textPrimary }}
+              >
+                Contact
+              </a>
+              <span aria-hidden="true" className="opacity-40">
+                ·
+              </span>
+              <a
+                href="/privacy-policy"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigateToStaticPage('privacy-policy');
+                }}
+                className="hover:underline underline-offset-2 transition-opacity opacity-85 hover:opacity-100"
+                style={{ color: palette.textPrimary }}
+              >
+                Privacy
+              </a>
+              <span aria-hidden="true" className="opacity-40">
+                ·
+              </span>
+              <a
+                href="/terms"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigateToStaticPage('terms');
+                }}
+                className="hover:underline underline-offset-2 transition-opacity opacity-85 hover:opacity-100"
+                style={{ color: palette.textPrimary }}
+              >
+                Terms
+              </a>
+            </nav>
+          </div>
+        </footer>
       </div>
       )}
     </>
