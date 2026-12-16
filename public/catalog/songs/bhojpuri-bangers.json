@@ -4,23 +4,15 @@
     "title": "मकईया में राजा जी",
     "artist": "Wave Music Bhojpuri",
     "language": "Bhojpuri",
-    "moods": [
-      "party",
-      "flirty",
-      "energetic"
-    ],
+    "moods": ["party", "flirty", "energetic"],
     "duration": "3:45"
   },
   {
     "videoId": "Fuq9szVxzgw",
-    "title": "चली समियाना में आज तोहरे चलते गोली",
+    "title": "चली समियाना में गोली",
     "artist": "Wave Desi Music",
     "language": "Bhojpuri",
-    "moods": [
-      "party",
-      "flirty",
-      "energetic"
-    ],
+    "moods": ["party", "energetic"],
     "duration": "3:45"
   },
   {
@@ -28,190 +20,95 @@
     "title": "Sorry Sorry",
     "artist": "Bhojpuri Film",
     "language": "Bhojpuri",
-    "moods": [
-      "flirty",
-      "happy",
-      "party"
-    ],
+    "moods": ["flirty", "happy", "party"],
     "duration": "3:45"
   },
   {
     "videoId": "LdklBchhGZs",
-    "title": "Hum Haeen Piya Ji Ke Patar Tiriywa | #Bhojpuri SONG | Patna Se Pakistan",
+    "title": "पतर तिरियवा",
     "artist": "Bhojpuri Film",
     "language": "Bhojpuri",
-    "moods": [
-      "romantic",
-      "flirty",
-      "happy"
-    ],
+    "moods": ["romantic", "flirty", "happy"],
     "duration": "3:45"
   },
   {
     "videoId": "Jumdf5qDvKc",
-    "title": "आटा साने गइलू त गिल कई दिहलू",
+    "title": "आटा साने गइलू",
     "artist": "Top Bhojpuri Songs",
     "language": "Bhojpuri",
-    "moods": [
-      "party",
-      "flirty",
-      "energetic"
-    ],
+    "moods": ["party", "flirty"],
     "duration": "3:45"
   },
   {
     "videoId": "SXDGK8BHhfc",
     "title": "राते बलमुआ दिहले गारी",
-    "artist": "Wave Music - Filmi Gaane",
+    "artist": "Wave Music",
     "language": "Bhojpuri",
-    "moods": [
-      "sad",
-      "breakup"
-    ],
+    "moods": ["sad", "breakup"],
     "duration": "3:45"
   },
   {
     "videoId": "Fmp9uoGYUKY",
-    "title": "Misir Ji Tu Ta Bada Thanda",
+    "title": "मिसिर जी",
     "artist": "T-Series Hamaar Bhojpuri",
     "language": "Bhojpuri",
-    "moods": [
-      "party",
-      "flirty",
-      "energetic"
-    ],
-    "duration": "3:45"
-  },
-  {
-    "videoId": "6Vm3C5BwjyU",
-    "title": "सास पिए बीड़ी देवर पिए गांजा",
-    "artist": "Aaryaa Digital",
-    "language": "Bhojpuri",
-    "moods": [
-      "party",
-      "flirty",
-      "energetic"
-    ],
+    "moods": ["party", "flirty"],
     "duration": "3:45"
   },
   {
     "videoId": "05QqYs0jz24",
-    "title": "केवड़िया के पाला सटाके | #Pawan Singh, Monalisa | Kewdiya Ke Pala Satake | Sarkar Raj | Bhojpuri Song",
-    "artist": "Wave Music",
+    "title": "केवड़िया के पाला सटाके",
+    "artist": "Pawan Singh, Monalisa",
     "language": "Bhojpuri",
-    "moods": [
-      "party",
-      "flirty",
-      "energetic"
-    ],
+    "moods": ["party", "flirty", "energetic"],
     "duration": "3:45"
   },
   {
     "videoId": "DYO_GLIWlRA",
-    "title": "#VIDEO | Lahariya Luta A Raja | लहरिया लुटा | #Nirahua, #Monalisa, Pakhi Hegde | #Bhojpuri Item Song",
-    "artist": "Ishtar Bhojpuri",
+    "title": "लहरिया लुटा ए राजा",
+    "artist": "Nirahua, Monalisa",
     "language": "Bhojpuri",
-    "moods": [
-      "party",
-      "flirty",
-      "energetic"
-    ],
-    "duration": "3:45"
-  },
-  {
-    "videoId": "SIsGR0-SQf0",
-    "title": "#Video | लगाके थर्मामीटर | #Mithu Marshal | Aaj Napab Tohar Garmi Lagake Tharmameter | Bhojpuri Song",
-    "artist": "Wave Music",
-    "language": "Bhojpuri",
-    "moods": [
-      "party",
-      "flirty",
-      "energetic"
-    ],
+    "moods": ["party", "energetic"],
     "duration": "3:45"
   },
   {
     "videoId": "tO9i5m4-mqA",
-    "title": "ए मुखिया जी मन होखे त बोली",
+    "title": "ए मुखिया जी",
     "artist": "Wave Music",
     "language": "Bhojpuri",
-    "moods": [
-      "party",
-      "flirty",
-      "energetic"
-    ],
+    "moods": ["party", "flirty"],
     "duration": "3:45"
   },
   {
     "videoId": "Q8t4O08l4SU",
-    "title": "Saata Ae Raja",
+    "title": "साटा ए राजा",
     "artist": "T-Series Hamaar Bhojpuri",
     "language": "Bhojpuri",
-    "moods": [
-      "party",
-      "flirty",
-      "energetic"
-    ],
+    "moods": ["party", "flirty", "energetic"],
     "duration": "3:45"
   },
   {
     "videoId": "ayLRDypkFfI",
-    "title": "Bhojpuri में तहलका मचाने वाला गाना - लहंगा AC खोजता || (ऑफिसियल ऑडियो )- NEW SONG",
+    "title": "लहंगा AC खोजता",
     "artist": "JMC Music Bhojpuri",
     "language": "Bhojpuri",
-    "moods": [
-      "party",
-      "flirty",
-      "energetic"
-    ],
-    "duration": "3:45"
-  },
-  {
-    "videoId": "qpiZ1li18t8",
-    "title": "लहंगा उठा देब रिमोट से",
-    "artist": "T-Series Hamaar Bhojpuri",
-    "language": "Bhojpuri",
-    "moods": [
-      "party",
-      "flirty",
-      "energetic"
-    ],
+    "moods": ["party", "flirty"],
     "duration": "3:45"
   },
   {
     "videoId": "B_Y2Ya4e9PY",
-    "title": "Balamuwa Ke Ballam",
+    "title": "बलमुआ के बलम",
     "artist": "T-Series Hamaar Bhojpuri",
     "language": "Bhojpuri",
-    "moods": [
-      "party",
-      "flirty",
-      "energetic"
-    ],
-    "duration": "3:45"
-  },
-  {
-    "videoId": "GiVxUKbIy0w",
-    "title": "लवंडिया लंदन से लाएँगे",
-    "artist": "Worldwide Records Bhojpuri",
-    "language": "Bhojpuri",
-    "moods": [
-      "party",
-      "flirty",
-      "energetic"
-    ],
+    "moods": ["party", "flirty"],
     "duration": "3:45"
   },
   {
     "videoId": "B7t35oWkAQg",
-    "title": "मीठा मीठा बथे कमरिया हो",
+    "title": "मीठा मीठा बथे कमरिया",
     "artist": "Worldwide Records Bhojpuri",
     "language": "Bhojpuri",
-    "moods": [
-      "party",
-      "flirty",
-      "energetic"
-    ],
+    "moods": ["party", "flirty", "energetic"],
     "duration": "3:45"
   },
   {
@@ -219,23 +116,15 @@
     "title": "राजा जवान हम लइका",
     "artist": "Worldwide Records Bhojpuri",
     "language": "Bhojpuri",
-    "moods": [
-      "party",
-      "flirty",
-      "energetic"
-    ],
+    "moods": ["party", "flirty", "energetic"],
     "duration": "3:45"
   },
   {
     "videoId": "QbrJr-dijHw",
-    "title": "Sarso Ke Sagiya",
+    "title": "सरसो के सगिया",
     "artist": "Worldwide Records Bhojpuri",
     "language": "Bhojpuri",
-    "moods": [
-      "romantic",
-      "flirty",
-      "happy"
-    ],
+    "moods": ["romantic", "flirty", "happy"],
     "duration": "3:45"
   }
 ]
