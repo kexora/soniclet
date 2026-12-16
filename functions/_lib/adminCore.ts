@@ -89,10 +89,10 @@ async function sha256Hex(value: string): Promise<string> {
     .join('');
 }
 
-export function isAdminAuthConfigured(env: CloudflareEnv): boolean {
-  const id = (env.ADMIN_ID ?? '').trim();
-  const pw = (env.ADMIN_PASSWORD ?? '').trim();
-  const hash = (env.ADMIN_PASSWORD_HASH ?? '').trim();
+export function isAdminAuthConfigured(env?: CloudflareEnv): boolean {
+  const id = (env?.ADMIN_ID ?? '').trim();
+  const pw = (env?.ADMIN_PASSWORD ?? '').trim();
+  const hash = (env?.ADMIN_PASSWORD_HASH ?? '').trim();
   return id.length > 0 && (pw.length > 0 || hash.length > 0);
 }
 
@@ -100,8 +100,28 @@ export function isValidGithubRepo(repo?: string): boolean {
   return Boolean(repo && /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo.trim()));
 }
 
-export function isGithubSyncConfigured(env: CloudflareEnv): boolean {
-  return Boolean((env.GITHUB_TOKEN ?? '').trim()) && isValidGithubRepo(env.GITHUB_REPO);
+export function isGithubSyncConfigured(env?: CloudflareEnv): boolean {
+  return Boolean((env?.GITHUB_TOKEN ?? '').trim()) && isValidGithubRepo(env?.GITHUB_REPO);
+}
+
+export function getMissingAdminEnvVars(env?: CloudflareEnv): string[] {
+  const missing: string[] = [];
+  if (!(env?.ADMIN_ID ?? '').trim()) {
+    missing.push('ADMIN_ID');
+  }
+  if (!(env?.ADMIN_PASSWORD ?? '').trim() && !(env?.ADMIN_PASSWORD_HASH ?? '').trim()) {
+    missing.push('ADMIN_PASSWORD');
+  }
+  if (!(env?.ADMIN_SESSION_SECRET ?? '').trim()) {
+    missing.push('ADMIN_SESSION_SECRET');
+  }
+  if (!(env?.GITHUB_TOKEN ?? '').trim()) {
+    missing.push('GITHUB_TOKEN');
+  }
+  if (!isValidGithubRepo(env?.GITHUB_REPO)) {
+    missing.push('GITHUB_REPO');
+  }
+  return missing;
 }
 
 export async function verifyAdminCredentials(
@@ -110,11 +130,11 @@ export async function verifyAdminCredentials(
   passwordInput: string,
 ): Promise<{ ok: boolean; status: number; error?: string; adminId?: string }> {
   if (!isAdminAuthConfigured(env)) {
+    const missing = getMissingAdminEnvVars(env);
     return {
       ok: false,
       status: 503,
-      error:
-        'Admin login is not configured yet. Set ADMIN_ID and ADMIN_PASSWORD (plus ADMIN_SESSION_SECRET, GITHUB_TOKEN, and GITHUB_REPO) in Cloudflare Pages Environment Variables.',
+      error: `Admin login is not configured yet. Missing environment variables: ${missing.join(', ')}. Add them in Cloudflare Workers -> Settings -> Variables and Secrets.`,
     };
   }
 

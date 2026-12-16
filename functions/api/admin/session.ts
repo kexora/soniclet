@@ -1,5 +1,6 @@
 import {
   extractTokenFromRequest,
+  getMissingAdminEnvVars,
   isAdminAuthConfigured,
   isGithubSyncConfigured,
   isValidGithubRepo,
@@ -9,14 +10,21 @@ import {
 import type { PagesFunctionHandler } from '../../_lib/types';
 
 export const onRequestGet: PagesFunctionHandler = async ({ request, env }) => {
-  const repo = isValidGithubRepo(env.GITHUB_REPO) ? (env.GITHUB_REPO ?? '').trim() : null;
-  const branch = (env.GITHUB_BRANCH ?? 'main').trim() || 'main';
-  const githubConfigured = isGithubSyncConfigured(env);
+  const runtimeEnv = env ?? {};
+  const repo = isValidGithubRepo(runtimeEnv.GITHUB_REPO)
+    ? (runtimeEnv.GITHUB_REPO ?? '').trim()
+    : null;
+  const branch = (runtimeEnv.GITHUB_BRANCH ?? 'main').trim() || 'main';
+  const configured = isAdminAuthConfigured(runtimeEnv);
+  const githubConfigured = isGithubSyncConfigured(runtimeEnv);
   const storageMode = githubConfigured ? 'github' : 'static-readonly';
+  const missing = getMissingAdminEnvVars(runtimeEnv);
 
-  if (!isAdminAuthConfigured(env)) {
+  if (!configured) {
     return jsonResponse({
+      configured: false,
       authenticated: false,
+      missing,
       adminId: '',
       expiresAt: 0,
       githubConfigured,
@@ -27,10 +35,12 @@ export const onRequestGet: PagesFunctionHandler = async ({ request, env }) => {
   }
 
   const token = extractTokenFromRequest(request);
-  const check = await verifyAdminSessionToken(env, token);
+  const check = await verifyAdminSessionToken(runtimeEnv, token);
   if (!check.valid || !check.adminId || !check.expiresAt) {
     return jsonResponse({
+      configured: true,
       authenticated: false,
+      missing,
       adminId: '',
       expiresAt: 0,
       githubConfigured,
@@ -41,7 +51,9 @@ export const onRequestGet: PagesFunctionHandler = async ({ request, env }) => {
   }
 
   return jsonResponse({
+    configured: true,
     authenticated: true,
+    missing,
     adminId: check.adminId,
     expiresAt: check.expiresAt,
     githubConfigured,

@@ -85,22 +85,39 @@ function routeApiRequest(
   }
 }
 
+interface WorkerExecutionContext {
+  waitUntil?: (promise: Promise<unknown>) => void;
+  passThroughOnException?: () => void;
+}
+
 export default {
-  async fetch(request: Request, env: CloudflareEnv): Promise<Response> {
+  async fetch(
+    request: Request,
+    env: CloudflareEnv,
+    _ctx?: WorkerExecutionContext,
+  ): Promise<Response> {
+    const runtimeEnv: CloudflareEnv = env ?? {};
     const url = new URL(request.url);
     const pathname = normalizePathname(url.pathname);
     const method = request.method.toUpperCase();
 
     if (pathname === '/api' || pathname.startsWith('/api/')) {
-      return routeApiRequest(pathname, method, request, env);
+      const apiRes = await routeApiRequest(pathname, method, request, runtimeEnv);
+      const headers = new Headers(apiRes.headers);
+      headers.set('Cache-Control', 'no-store');
+      return new Response(apiRes.body, {
+        status: apiRes.status,
+        statusText: apiRes.statusText,
+        headers,
+      });
     }
 
-    if (!env.ASSETS) {
+    if (!runtimeEnv.ASSETS) {
       return new Response('Static assets binding (ASSETS) is not configured.', { status: 500 });
     }
 
     if (pathname.startsWith('/catalog/')) {
-      const assetRes = await env.ASSETS.fetch(request);
+      const assetRes = await runtimeEnv.ASSETS.fetch(request);
       if (assetRes.status === 404) {
         return jsonResponse({ error: 'Catalog file not found.' }, 404);
       }
@@ -113,7 +130,7 @@ export default {
       });
     }
 
-    const assetRes = await env.ASSETS.fetch(request);
+    const assetRes = await runtimeEnv.ASSETS.fetch(request);
 
     if (assetRes.status !== 404) {
       if (pathname === '/admin' || pathname.startsWith('/admin/')) {
@@ -134,7 +151,7 @@ export default {
         method,
         headers: request.headers,
       });
-      const indexRes = await env.ASSETS.fetch(spaRequest);
+      const indexRes = await runtimeEnv.ASSETS.fetch(spaRequest);
       const headers = new Headers(indexRes.headers);
       if (pathname === '/admin' || pathname.startsWith('/admin/')) {
         headers.set('Cache-Control', 'no-store');

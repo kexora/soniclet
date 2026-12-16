@@ -15,6 +15,8 @@ interface AdminLoginViewProps {
   authLoading: boolean;
   signingIn: boolean;
   status: AdminStatusResponse | null;
+  authConfigured: boolean | null;
+  missingVars: string[];
   errorMessage: string | null;
   onLogin: (adminId: string, password: string) => Promise<void>;
   onBackToRadio: () => void;
@@ -24,6 +26,8 @@ export function AdminLoginView({
   authLoading,
   signingIn,
   status,
+  authConfigured,
+  missingVars,
   errorMessage,
   onLogin,
   onBackToRadio,
@@ -32,7 +36,8 @@ export function AdminLoginView({
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
-  const authNotConfigured = status !== null && !status.authConfigured;
+  const authNotConfigured = authConfigured === false || (status !== null && !status.authConfigured);
+  const resolvedMissing = missingVars.length > 0 ? missingVars : (status?.missing ?? []);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -164,18 +169,32 @@ export function AdminLoginView({
               </span>
             </button>
 
-            {authNotConfigured && (
-              <div className="rounded-xl border border-amber-500/25 bg-amber-500/[0.06] p-3 text-[11px] space-y-1.5 text-stone-300 leading-relaxed">
+            {(authNotConfigured || resolvedMissing.length > 0) && (
+              <div
+                data-testid="admin-missing-env-banner"
+                className="rounded-xl border border-amber-500/25 bg-amber-500/[0.06] p-3 text-[11px] space-y-2 text-stone-300 leading-relaxed"
+              >
                 <div className="font-semibold text-amber-300 flex items-center gap-1.5">
                   <KeyRound className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  <span>Server Credentials Not Configured</span>
+                  <span>
+                    {authNotConfigured
+                      ? 'Missing Worker Environment Variables'
+                      : 'Optional Sync / Session Secrets Unset'}
+                  </span>
                 </div>
-                <p className="text-stone-300">
-                  Set <span className="font-mono-tabular text-amber-200">ADMIN_ID</span>,{' '}
-                  <span className="font-mono-tabular text-amber-200">ADMIN_PASSWORD</span>,{' '}
-                  <span className="font-mono-tabular text-amber-200">ADMIN_SESSION_SECRET</span>,{' '}
-                  <span className="font-mono-tabular text-amber-200">GITHUB_TOKEN</span>, and{' '}
-                  <span className="font-mono-tabular text-amber-200">GITHUB_REPO</span> in your environment.
+                <div className="flex flex-wrap gap-1.5">
+                  {resolvedMissing.map((name) => (
+                    <code
+                      key={name}
+                      className="px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 font-mono-tabular text-[10px] text-amber-200"
+                    >
+                      {name}
+                    </code>
+                  ))}
+                </div>
+                <p className="text-stone-400">
+                  Add these in Cloudflare Workers &rarr; Settings &rarr; Variables and Secrets (or{' '}
+                  <code className="font-mono-tabular text-stone-300">npx wrangler secret put</code>).
                 </p>
               </div>
             )}

@@ -1,4 +1,5 @@
 import {
+  getMissingAdminEnvVars,
   isAdminAuthConfigured,
   isGithubSyncConfigured,
   isValidGithubRepo,
@@ -7,15 +8,19 @@ import {
 import type { PagesFunctionHandler } from '../../_lib/types';
 
 export const onRequestGet: PagesFunctionHandler = ({ env }) => {
-  const repo = isValidGithubRepo(env.GITHUB_REPO) ? (env.GITHUB_REPO ?? '').trim() : null;
-  const branch = (env.GITHUB_BRANCH ?? 'main').trim() || 'main';
+  const runtimeEnv = env ?? {};
+  const repo = isValidGithubRepo(runtimeEnv.GITHUB_REPO)
+    ? (runtimeEnv.GITHUB_REPO ?? '').trim()
+    : null;
+  const branch = (runtimeEnv.GITHUB_BRANCH ?? 'main').trim() || 'main';
 
   return jsonResponse({
-    authConfigured: isAdminAuthConfigured(env),
-    githubConfigured: isGithubSyncConfigured(env),
-    youtubeApiConfigured: Boolean(env.YOUTUBE_API_KEY?.trim()),
+    authConfigured: isAdminAuthConfigured(runtimeEnv),
+    githubConfigured: isGithubSyncConfigured(runtimeEnv),
+    youtubeApiConfigured: Boolean(runtimeEnv.YOUTUBE_API_KEY?.trim()),
+    missing: getMissingAdminEnvVars(runtimeEnv),
     repo,
     branch,
-    storageMode: isGithubSyncConfigured(env) ? 'github' : 'static-readonly',
+    storageMode: isGithubSyncConfigured(runtimeEnv) ? 'github' : 'static-readonly',
   });
 };

@@ -229,10 +229,38 @@ test('Cloudflare Worker entrypoint routes /api/admin/* handlers, static ASSETS, 
   assert.equal(statusJson.authConfigured, true);
   assert.equal(statusJson.storageMode, 'static-readonly');
 
-  // 2. /api/admin/session before login -> 200 authenticated: false
+  // 2. /api/admin/session before login -> 200 configured: true, authenticated: false, missing GITHUB_*
   const preSessionRes = await worker.fetch(new Request('https://soniclet.example/api/admin/session'), env);
   assert.equal(preSessionRes.status, 200);
-  assert.equal(((await preSessionRes.json()) as { authenticated: boolean }).authenticated, false);
+  const preSessionJson = (await preSessionRes.json()) as {
+    configured: boolean;
+    authenticated: boolean;
+    missing: string[];
+  };
+  assert.equal(preSessionJson.configured, true);
+  assert.equal(preSessionJson.authenticated, false);
+  assert.deepEqual(preSessionJson.missing, ['GITHUB_TOKEN', 'GITHUB_REPO']);
+
+  // 2b. /api/admin/session with empty env -> configured: false, all 5 missing
+  const emptySessionRes = await worker.fetch(
+    new Request('https://soniclet.example/api/admin/session'),
+    { ASSETS: env.ASSETS },
+  );
+  assert.equal(emptySessionRes.status, 200);
+  const emptySessionJson = (await emptySessionRes.json()) as {
+    configured: boolean;
+    authenticated: boolean;
+    missing: string[];
+  };
+  assert.equal(emptySessionJson.configured, false);
+  assert.equal(emptySessionJson.authenticated, false);
+  assert.deepEqual(emptySessionJson.missing, [
+    'ADMIN_ID',
+    'ADMIN_PASSWORD',
+    'ADMIN_SESSION_SECRET',
+    'GITHUB_TOKEN',
+    'GITHUB_REPO',
+  ]);
 
   // 3. /api/admin/login -> issues token & cookie
   const loginRes = await worker.fetch(

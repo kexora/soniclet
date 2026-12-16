@@ -9,6 +9,7 @@ import { WebSocket, WebSocketServer } from 'ws';
 import {
   buildAdminSessionCookie,
   extractTokenFromRequest,
+  getMissingAdminEnvVars,
   githubDeleteFile,
   githubWriteJsonFile,
   isAdminAuthConfigured,
@@ -328,6 +329,7 @@ async function startServer() {
       authConfigured: isAdminAuthConfigured(env),
       githubConfigured: githubReady,
       youtubeApiConfigured: Boolean(env.YOUTUBE_API_KEY?.trim()),
+      missing: getMissingAdminEnvVars(env),
       repo,
       branch,
       storageMode: githubReady ? 'local-and-github' : 'local-disk',
@@ -364,15 +366,19 @@ async function startServer() {
 
   app.get('/api/admin/session', async (req, res) => {
     const env = getEnvConfig();
+    const configured = isAdminAuthConfigured(env);
     const githubReady = isGithubSyncConfigured(env);
     const repo = isValidGithubRepo(env.GITHUB_REPO) ? (env.GITHUB_REPO ?? '').trim() : null;
     const branch = (env.GITHUB_BRANCH ?? 'main').trim() || 'main';
     const storageMode = githubReady ? 'local-and-github' : 'local-disk';
+    const missing = getMissingAdminEnvVars(env);
     res.setHeader('Cache-Control', 'no-store');
 
-    if (!isAdminAuthConfigured(env)) {
+    if (!configured) {
       res.json({
+        configured: false,
         authenticated: false,
+        missing,
         adminId: '',
         expiresAt: 0,
         githubConfigured: githubReady,
@@ -387,7 +393,9 @@ async function startServer() {
     const check = await verifyAdminSessionToken(env, token);
     if (!check.valid || !check.adminId || !check.expiresAt) {
       res.json({
+        configured: true,
         authenticated: false,
+        missing,
         adminId: '',
         expiresAt: 0,
         githubConfigured: githubReady,
@@ -399,7 +407,9 @@ async function startServer() {
     }
 
     res.json({
+      configured: true,
       authenticated: true,
+      missing,
       adminId: check.adminId,
       expiresAt: check.expiresAt,
       githubConfigured: githubReady,

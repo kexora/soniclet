@@ -25,6 +25,8 @@ export function AdminRouteContainer({
 }: AdminRouteContainerProps) {
   const [status, setStatus] = useState<AdminStatusResponse | null>(null);
   const [session, setSession] = useState<AdminSessionResponse | null>(null);
+  const [missingVars, setMissingVars] = useState<string[]>([]);
+  const [authConfigured, setAuthConfigured] = useState<boolean | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [signingIn, setSigningIn] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -32,21 +34,38 @@ export function AdminRouteContainer({
   const checkSession = useCallback(async () => {
     setAuthLoading(true);
     try {
-      const serverStatus = await getAdminStatus();
-      setStatus(serverStatus);
-      if (!serverStatus.authConfigured) {
+      const [statusRes, sessionRes] = await Promise.allSettled([
+        getAdminStatus(),
+        verifyAdminSession(),
+      ]);
+
+      const serverStatus = statusRes.status === 'fulfilled' ? statusRes.value : null;
+      const activeSession = sessionRes.status === 'fulfilled' ? sessionRes.value : null;
+
+      if (!serverStatus && !activeSession) {
+        const reason =
+          statusRes.status === 'rejected'
+            ? statusRes.reason
+            : sessionRes.status === 'rejected'
+              ? sessionRes.reason
+              : null;
+        setErrorMessage(formatAdminError(reason, 'Unable to reach admin status endpoint.'));
         setSession(null);
         return;
       }
-      try {
-        const activeSession = await verifyAdminSession();
-        setSession(activeSession.authenticated ? activeSession : null);
-      } catch {
-        setSession(null);
-      }
-    } catch (err) {
-      setErrorMessage(formatAdminError(err, 'Unable to reach admin status endpoint.'));
-      setSession(null);
+
+      if (serverStatus) setStatus(serverStatus);
+
+      const resolvedMissing = activeSession?.missing ?? serverStatus?.missing ?? [];
+      setMissingVars(resolvedMissing);
+
+      const resolvedConfigured =
+        typeof activeSession?.configured === 'boolean'
+          ? activeSession.configured
+          : serverStatus?.authConfigured ?? null;
+      setAuthConfigured(resolvedConfigured);
+
+      setSession(activeSession?.authenticated ? activeSession : null);
     } finally {
       setAuthLoading(false);
     }
@@ -62,7 +81,8 @@ export function AdminRouteContainer({
     try {
       await loginAdmin(adminId, password);
       const verified = await verifyAdminSession();
-      setSession(verified);
+      setMissingVars(verified.missing ?? []);
+      setSession(verified.authenticated ? verified : null);
     } catch (err) {
       setErrorMessage(formatAdminError(err, 'Invalid Admin ID or Password.'));
       setSession(null);
@@ -98,6 +118,8 @@ export function AdminRouteContainer({
       authLoading={authLoading}
       signingIn={signingIn}
       status={status}
+      authConfigured={authConfigured}
+      missingVars={missingVars}
       errorMessage={errorMessage}
       onLogin={handleLogin}
       onBackToRadio={() => onBackToRadio(undefined, { replace: true })}

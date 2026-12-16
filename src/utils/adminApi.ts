@@ -13,13 +13,16 @@ export interface AdminStatusResponse {
   authConfigured: boolean;
   githubConfigured: boolean;
   youtubeApiConfigured: boolean;
+  missing?: string[];
   repo: string | null;
   branch: string;
   storageMode: AdminStorageMode;
 }
 
 export interface AdminSessionResponse {
+  configured?: boolean;
   authenticated: boolean;
+  missing?: string[];
   adminId: string;
   expiresAt: number;
   githubConfigured: boolean;
@@ -96,6 +99,7 @@ export async function getAdminStatus(): Promise<AdminStatusResponse> {
   const res = await fetch(`${API_BASE}/api/admin/status`, {
     headers: { Accept: 'application/json' },
     credentials: 'same-origin',
+    cache: 'no-store',
   });
   return parseJsonOrThrow<AdminStatusResponse>(res);
 }
@@ -136,6 +140,7 @@ export async function verifyAdminSession(): Promise<AdminSessionResponse> {
   const res = await fetch(`${API_BASE}/api/admin/session`, {
     headers: authHeaders(),
     credentials: 'same-origin',
+    cache: 'no-store',
   });
   return parseJsonOrThrow<AdminSessionResponse>(res);
 }
