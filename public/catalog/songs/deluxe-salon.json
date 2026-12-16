@@ -1,25 +1,18 @@
 [
   {
     "videoId": "d_zaA4Dyc3Y",
-    "title": "Tumse Milke Dil ka Jo Haal Kiya Kare",
+    "title": "Tumse Milke Dil Ka Jo Haal",
     "artist": "AKS Music Studios",
     "language": "Hindi",
-    "moods": [
-      "romantic",
-      "happy"
-    ],
+    "moods": ["romantic", "happy"],
     "duration": "3:45"
   },
   {
     "videoId": "zMm2562jk7A",
-    "title": "MEHBOOBA MEHBOOBA",
+    "title": "Mehbooba Mehbooba",
     "artist": "SoulTune",
     "language": "Hindi",
-    "moods": [
-      "party",
-      "energetic",
-      "romantic"
-    ],
+    "moods": ["party", "energetic"],
     "duration": "3:45"
   },
   {
@@ -27,23 +20,15 @@
     "title": "Koi Ladki Hai",
     "artist": "YRF",
     "language": "Hindi",
-    "moods": [
-      "happy",
-      "romantic",
-      "relaxed"
-    ],
+    "moods": ["happy", "romantic", "relaxed"],
     "duration": "3:45"
   },
   {
     "videoId": "GbN72QZdRh0",
-    "title": "90's Dance Songs | Video Jukebox | 90's Party Hits | Bollywood Dance Songs | Hindi Love Songs",
+    "title": "90s Dance Hits",
     "artist": "Tips After Party",
     "language": "Hindi",
-    "moods": [
-      "party",
-      "energetic",
-      "happy"
-    ],
+    "moods": ["party", "energetic", "happy"],
     "duration": "3:45"
   },
   {
@@ -51,11 +36,7 @@
     "title": "Teri Chunnariya",
     "artist": "Bollywood Hits",
     "language": "Hindi",
-    "moods": [
-      "romantic",
-      "flirty",
-      "happy"
-    ],
+    "moods": ["romantic", "flirty"],
     "duration": "3:45"
   },
   {
@@ -63,22 +44,15 @@
     "title": "Are Re Are",
     "artist": "YRF",
     "language": "Hindi",
-    "moods": [
-      "romantic",
-      "happy"
-    ],
+    "moods": ["romantic", "happy"],
     "duration": "3:45"
   },
   {
     "videoId": "njj6IuK_hec",
-    "title": "Soldier Soldier Meethei Baatein | Soldier | Kumar Sanu | Alka Yagnik |  Bobby Deol | Preity Zinta",
-    "artist": "Bollywood Motionpin",
+    "title": "Soldier Soldier Meethi Baatein",
+    "artist": "Kumar Sanu, Alka Yagnik",
     "language": "Hindi",
-    "moods": [
-      "romantic",
-      "flirty",
-      "happy"
-    ],
+    "moods": ["romantic", "flirty", "happy"],
     "duration": "3:45"
   },
   {
@@ -86,22 +60,15 @@
     "title": "Aankhon Mein Base Ho Tum",
     "artist": "Karaoke Hindi Songs",
     "language": "Hindi",
-    "moods": [
-      "romantic",
-      "relaxed"
-    ],
+    "moods": ["romantic", "relaxed"],
     "duration": "3:45"
   },
   {
     "videoId": "ZW9J69rFEIg",
-    "title": "Daiya Daiya Daiya Re | Alka Yagnik | Dil Ka Rishta | Aishwariya Rai | Arjun Rampal | Nadeem-Shravan",
-    "artist": "Bollywood Pointers",
+    "title": "Daiya Daiya Daiya Re",
+    "artist": "Alka Yagnik",
     "language": "Hindi",
-    "moods": [
-      "party",
-      "energetic",
-      "happy"
-    ],
+    "moods": ["party", "energetic", "flirty"],
     "duration": "3:45"
   },
   {
@@ -109,234 +76,159 @@
     "title": "Main Agar Saamne",
     "artist": "Tips Official",
     "language": "Hindi",
-    "moods": [
-      "romantic",
-      "relaxed"
-    ],
+    "moods": ["romantic", "relaxed"],
     "duration": "3:45"
   },
   {
     "videoId": "dGZb1kv5zW0",
-    "title": "Le Gayi | Full Song | Dil To Pagal Hai | Shah Rukh Khan, Karisma Kapoor | Asha Bhosle, Udit Narayan",
-    "artist": "YRF",
+    "title": "Le Gayi",
+    "artist": "Asha Bhosle, Udit Narayan",
     "language": "Hindi",
-    "moods": [
-      "party",
-      "energetic",
-      "romantic"
-    ],
+    "moods": ["party", "energetic", "happy"],
     "duration": "3:45"
   },
   {
     "videoId": "8S4eq-8SWiw",
-    "title": "Kunwara Nahin Marna | Jaan | Ajay Devgn, Twinkle Khanna | Alka Yagnik | 90's Love Song | Hindi Song",
-    "artist": "Mohammad Shehab Pathan",
+    "title": "Kunwara Nahin Marna",
+    "artist": "Alka Yagnik",
     "language": "Hindi",
-    "moods": [
-      "flirty",
-      "party",
-      "happy"
-    ],
+    "moods": ["flirty", "party", "happy"],
     "duration": "3:45"
   },
   {
     "videoId": "O8M-oCQV4lM",
-    "title": "Jhalak Dikhla Ja Ek Baar Aaja | 4k Video Song | Aksar | Emraan Hashmi | Himesh Reshammiya",
-    "artist": "DevyanI",
+    "title": "Jhalak Dikhla Ja",
+    "artist": "Himesh Reshammiya",
     "language": "Hindi",
-    "moods": [
-      "party",
-      "energetic",
-      "romantic"
-    ],
+    "moods": ["party", "energetic", "romantic"],
     "duration": "3:45"
   },
   {
     "videoId": "eTLz68CpqnY",
-    "title": "Shushmita Sen: Dilbar Dilbar HD Video Song | Alka Yagnik | T-Series Songs",
-    "artist": "T-Series",
+    "title": "Dilbar Dilbar",
+    "artist": "Alka Yagnik",
     "language": "Hindi",
-    "moods": [
-      "romantic",
-      "flirty",
-      "happy"
-    ],
+    "moods": ["flirty", "party", "energetic"],
     "duration": "3:45"
   },
   {
     "videoId": "YAQdrO3FCww",
-    "title": "Mere Naseeb Mein (Remix) - Baby H | Prem & Hardeep | Megha Chatterji",
+    "title": "Mere Naseeb Mein",
     "artist": "SonyMusicIndiaVEVO",
     "language": "Hindi",
-    "moods": [
-      "party",
-      "energetic",
-      "happy"
-    ],
+    "moods": ["party", "energetic"],
     "duration": "3:45"
   },
   {
     "videoId": "wfAIdZKs6Ok",
-    "title": "Kisi Disco Mein Jaaye | Udit Narayan | Alka Yagnik | Bade Miyan Chote Miyan | 1998",
-    "artist": "90's Gaane",
+    "title": "Kisi Disco Mein Jaaye",
+    "artist": "Udit Narayan, Alka Yagnik",
     "language": "Hindi",
-    "moods": [
-      "party",
-      "energetic",
-      "happy"
-    ],
+    "moods": ["party", "energetic", "happy"],
     "duration": "3:45"
   },
   {
     "videoId": "sq_J_--JGQw",
-    "title": "Bollywood Dance Hit Songs | Saturday Night Party Songs | Hindi Songs | Dance Songs Playlist",
+    "title": "Saturday Night Dance",
     "artist": "Tips Official",
     "language": "Hindi",
-    "moods": [
-      "party",
-      "energetic",
-      "happy"
-    ],
+    "moods": ["party", "energetic", "happy"],
     "duration": "3:45"
   },
   {
     "videoId": "2CeoFnb16l4",
-    "title": "Dard Karaara | Full Song | Dum Laga Ke Haisha, Ayushmann Khurrana, Bhumi, Kumar Sanu, Sadhana Sargam",
-    "artist": "YRF",
+    "title": "Dard Karaara",
+    "artist": "Kumar Sanu, Sadhana Sargam",
     "language": "Hindi",
-    "moods": [
-      "romantic",
-      "happy"
-    ],
+    "moods": ["romantic", "happy"],
     "duration": "3:45"
   },
   {
     "videoId": "rY_0SOlmrdY",
-    "title": "Ankhiyon Se Goli Maare | Sonu Nigam, Jaspinder Narula | Govinda Songs | Raveena Tandon Song |HD Song",
-    "artist": "T-Series",
+    "title": "Ankhiyon Se Goli Maare",
+    "artist": "Sonu Nigam, Jaspinder Narula",
     "language": "Hindi",
-    "moods": [
-      "flirty",
-      "party",
-      "happy"
-    ],
+    "moods": ["flirty", "party", "energetic"],
     "duration": "3:45"
   },
   {
     "videoId": "3-P59V-d8l4",
-    "title": "Jaana Na Nain Milake - Lyrical - Shankra - Mohammed Aziz, Alka Yagnik - Sunny Deol, Neelam - 90's",
-    "artist": "Munawwar Ali",
+    "title": "Jaana Na Nain Milake",
+    "artist": "Mohammed Aziz, Alka Yagnik",
     "language": "Hindi",
-    "moods": [
-      "romantic",
-      "sad"
-    ],
+    "moods": ["romantic", "sad"],
     "duration": "3:45"
   },
   {
     "videoId": "4dsFQFCvVGU",
-    "title": "Kajra Re | Full Song | Bunty Aur Babli | Aishwarya, Abhishek, Amitabh Bachchan | Shankar-Ehsaan-Loy",
-    "artist": "YRF",
+    "title": "Kajra Re",
+    "artist": "Shankar-Ehsaan-Loy",
     "language": "Hindi",
-    "moods": [
-      "party",
-      "energetic",
-      "happy"
-    ],
+    "moods": ["party", "energetic", "flirty"],
     "duration": "3:45"
   },
   {
     "videoId": "Venbhg99AJM",
-    "title": "Ui Amma Ui Amma Kya - 4K Ultra HD Video Song | Govinda & Karishma Kapoor | Raja Babu",
+    "title": "Ui Amma Ui Amma",
     "artist": "Bollywood Houseer",
     "language": "Hindi",
-    "moods": [
-      "flirty",
-      "party",
-      "happy"
-    ],
+    "moods": ["flirty", "party", "happy"],
     "duration": "3:45"
   },
   {
     "videoId": "6eX4UNidFT4",
-    "title": "Aisa Kyun Hota Hai Baar Baar | Shahid Kapoor, Amrita Rao | Alka Yagnik | Ishq Vishk",
-    "artist": "Bollywood Gold Collection",
+    "title": "Aisa Kyun Hota Hai",
+    "artist": "Alka Yagnik",
     "language": "Hindi",
-    "moods": [
-      "romantic",
-      "relaxed"
-    ],
+    "moods": ["romantic", "relaxed"],
     "duration": "3:45"
   },
   {
     "videoId": "MP4F0ZcW_G0",
-    "title": "Aaja Nachle Title Song | Madhuri Dixit | Sunidhi Chauhan | Salim–Sulaiman, Piyush Mishra | Full Song",
-    "artist": "YRF",
+    "title": "Aaja Nachle",
+    "artist": "Sunidhi Chauhan",
     "language": "Hindi",
-    "moods": [
-      "party",
-      "energetic",
-      "happy"
-    ],
+    "moods": ["party", "energetic", "happy"],
     "duration": "3:45"
   },
   {
     "videoId": "7xPA_if3FF8",
-    "title": "Tera Rang Balle Balle | Jaspinder Narula | Sonu Nigam | Soldier (1998) | Bollywood Song",
-    "artist": "Bollywood Classic Hits",
+    "title": "Tera Rang Balle Balle",
+    "artist": "Jaspinder Narula, Sonu Nigam",
     "language": "Hindi",
-    "moods": [
-      "party",
-      "energetic",
-      "happy"
-    ],
+    "moods": ["party", "energetic", "happy"],
     "duration": "3:45"
   },
   {
     "videoId": "dc5bEPnBZEk",
-    "title": "Pyar Dilon Ka Mela Hai | Dulhan Hum Le Jaayenge | Salman, Karisma | Alka Yagnik, Sonu Nigam | 90s",
-    "artist": "Tips Official",
+    "title": "Pyar Dilon Ka Mela Hai",
+    "artist": "Alka Yagnik, Sonu Nigam",
     "language": "Hindi",
-    "moods": [
-      "romantic",
-      "happy"
-    ],
+    "moods": ["romantic", "happy"],
     "duration": "3:45"
   },
   {
     "videoId": "bH_8yww6BAI",
-    "title": "Tu Cheez Badi Hai Mast  | Mohra | #AkshayKumar & #RaveenaTandon | Bollywood Song",
+    "title": "Tu Cheez Badi Hai Mast",
     "artist": "Ishtar Music",
     "language": "Hindi",
-    "moods": [
-      "flirty",
-      "party",
-      "happy"
-    ],
+    "moods": ["flirty", "party", "energetic"],
     "duration": "3:45"
   },
   {
     "videoId": "kcRiLuclqzo",
-    "title": "Judwaa : Oonchi Hai Building Full Audio Song With Lyrics | Salman Khan, Karishma Kapoor, Rambha |",
+    "title": "Oonchi Hai Building",
     "artist": "Ishtar Music",
     "language": "Hindi",
-    "moods": [
-      "flirty",
-      "party",
-      "happy"
-    ],
+    "moods": ["flirty", "party", "happy"],
     "duration": "3:45"
   },
   {
     "videoId": "Gk7brTnVbkY",
-    "title": "Judwaa : Tan Tana Tan Tan Full Audio Song With Lyrics | Salman Khan & Karishma Kapoor |",
+    "title": "Tan Tana Tan Tan",
     "artist": "Ishtar Music",
     "language": "Hindi",
-    "moods": [
-      "flirty",
-      "party",
-      "happy"
-    ],
+    "moods": ["flirty", "party", "happy"],
     "duration": "3:45"
   },
   {
@@ -344,92 +236,63 @@
     "title": "Main Khiladi Tu Anari",
     "artist": "Abhijeet Bhattacharya",
     "language": "Hindi",
-    "moods": [
-      "party",
-      "energetic",
-      "happy"
-    ],
+    "moods": ["party", "energetic"],
     "duration": "3:45"
   },
   {
     "videoId": "qHf5ZhmOqOU",
-    "title": "Neend Churayee Meri - Ishq|Official Bollywood Lyrics|Kumar Sanu|Udit|Alka|Kavita",
-    "artist": "LyricGuruVEVO",
+    "title": "Neend Churayee Meri",
+    "artist": "Kumar Sanu, Udit, Alka, Kavita",
     "language": "Hindi",
-    "moods": [
-      "romantic",
-      "flirty",
-      "happy"
-    ],
+    "moods": ["romantic", "flirty", "happy"],
     "duration": "3:45"
   },
   {
     "videoId": "p-pQaTOmVrs",
-    "title": "Mere Mehboob Mere Sanam with lyrics | Shah Rukh Khan | Sonali Bendre | Udit N | Alka Y | Duplicate",
-    "artist": "Saregama Music",
+    "title": "Mere Mehboob Mere Sanam",
+    "artist": "Udit Narayan, Alka Yagnik",
     "language": "Hindi",
-    "moods": [
-      "romantic",
-      "happy"
-    ],
+    "moods": ["romantic", "happy"],
     "duration": "3:45"
   },
   {
     "videoId": "wjmoMhMZqWs",
-    "title": "Chal Pyar Karegi | Sonu Nigam | Alka Yagnik | Jab Pyar Kisise Hota Hai | Salman Khan | Twinkle | 90s",
-    "artist": "Tips Official",
+    "title": "Chal Pyar Karegi",
+    "artist": "Sonu Nigam, Alka Yagnik",
     "language": "Hindi",
-    "moods": [
-      "romantic",
-      "flirty",
-      "happy"
-    ],
+    "moods": ["romantic", "flirty", "happy"],
     "duration": "3:45"
   },
   {
     "videoId": "YfQ-3d5cFeo",
-    "title": "Mere Pyar Ka Ras Zara Chakhna Oye Makhna | Madhuri Dixit, Amitabh Bachchan, Govinda|Alka, Udit, Amit",
-    "artist": "Tips Official",
+    "title": "Oye Makhna",
+    "artist": "Alka, Udit, Amit",
     "language": "Hindi",
-    "moods": [
-      "flirty",
-      "party",
-      "happy"
-    ],
+    "moods": ["flirty", "party", "happy"],
     "duration": "3:45"
   },
   {
     "videoId": "62phoYfEpPU",
-    "title": "YouTube Track (62phoYfEpPU)",
+    "title": "62phoYfEpPU",
     "artist": "YouTube Music",
     "language": "Hindi",
-    "moods": [
-      "relaxed",
-      "romantic"
-    ],
+    "moods": ["relaxed", "romantic"],
     "duration": "3:45"
   },
   {
     "videoId": "Jzd4bma3QNo",
-    "title": "Koi Mil Gaya - Full Video|Kuch Kuch Hota Hai |Shah Rukh Khan,Kajol,Rani Mukerji",
+    "title": "Koi Mil Gaya",
     "artist": "SonyMusicIndiaVEVO",
     "language": "Hindi",
-    "moods": [
-      "romantic",
-      "happy"
-    ],
+    "moods": ["romantic", "happy"],
     "duration": "3:45"
   },
   {
     "videoId": "Ux7WD9FrmWQ",
-    "title": "Akhiyaan Milaoon Kabhi | Raja | Udit Narayan | Alka Yagnik | Madhuri Dixit | #90sromanticsongs",
-    "artist": "Shemaroo Filmi Gaane",
+    "title": "Akhiyaan Milaoon Kabhi",
+    "artist": "Udit Narayan, Alka Yagnik",
     "language": "Hindi",
-    "moods": [
-      "romantic",
-      "flirty",
-      "happy"
-    ],
+    "moods": ["romantic", "flirty"],
     "duration": "3:45"
   },
   {
@@ -437,59 +300,39 @@
     "title": "Rangeela Re",
     "artist": "A. R. Rahman",
     "language": "Hindi",
-    "moods": [
-      "party",
-      "energetic",
-      "happy"
-    ],
+    "moods": ["party", "energetic"],
     "duration": "3:45"
   },
   {
     "videoId": "xVViRaALOLM",
-    "title": "Mera Piya Ghar Aaya | Yaraana [1995] | Madhuri Dixit | Bollywood Item Song",
+    "title": "Mera Piya Ghar Aaya",
     "artist": "Zee Music Company",
     "language": "Hindi",
-    "moods": [
-      "happy",
-      "romantic",
-      "party"
-    ],
+    "moods": ["flirty", "romantic", "party"],
     "duration": "3:45"
   },
   {
     "videoId": "waxLlGXraVY",
-    "title": "Baby Baby Mujhe Log Bole | Khuddar | Karisma Kapoor  | Alisha Chinai | Anu Malik | 90s Dance Song",
-    "artist": "Tips Official",
+    "title": "Baby Baby",
+    "artist": "Alisha Chinai",
     "language": "Hindi",
-    "moods": [
-      "flirty",
-      "party",
-      "happy"
-    ],
+    "moods": ["flirty", "party", "energetic"],
     "duration": "3:45"
   },
   {
     "videoId": "AnRrg0oePpc",
-    "title": "Ole Ole Lyrical - Yeh Dillagi | Saif Ali Khan, Akshay Kumar, Kajol | Abhijeet",
-    "artist": "Tips Official",
+    "title": "Ole Ole",
+    "artist": "Abhijeet",
     "language": "Hindi",
-    "moods": [
-      "flirty",
-      "party",
-      "happy"
-    ],
+    "moods": ["flirty", "party", "energetic"],
     "duration": "3:45"
   },
   {
     "videoId": "J7xP4m5mpN4",
-    "title": "Kisi Disco Mein Jaaye | Bade Miyan Chhote Miyan | Govinda, Raveena Tandon |Alka, Y Udit N| 90's Hits",
-    "artist": "Tips Official",
+    "title": "Kisi Disco Mein Jaaye",
+    "artist": "Alka Yagnik, Udit Narayan",
     "language": "Hindi",
-    "moods": [
-      "party",
-      "energetic",
-      "happy"
-    ],
+    "moods": ["party", "energetic", "happy"],
     "duration": "3:45"
   },
   {
@@ -497,297 +340,199 @@
     "title": "U.P Wala Thumka",
     "artist": "Sonu Nigam",
     "language": "Hindi",
-    "moods": [
-      "party",
-      "energetic",
-      "happy"
-    ],
+    "moods": ["party", "energetic", "flirty"],
     "duration": "3:45"
   },
   {
     "videoId": "h6Ze5Hqa1wA",
-    "title": "Bolo Ta Ra Ra | Daler Mehndi | Punjabi Pop Song | Superhit Punjabi Party Song",
+    "title": "Bolo Ta Ra Ra",
     "artist": "Daler Mehndi",
-    "language": "Hindi",
-    "moods": [
-      "party",
-      "energetic",
-      "happy"
-    ],
+    "language": "Punjabi",
+    "moods": ["party", "energetic", "happy"],
     "duration": "3:45"
   },
   {
     "videoId": "JP0Rh_Zo41k",
-    "title": "Ek Ho Gaye Hum Aur Tum (From \"Bombay\")",
+    "title": "Ek Ho Gaye Hum Aur Tum",
     "artist": "Remo Fernandes",
     "language": "Hindi",
-    "moods": [
-      "party",
-      "energetic",
-      "romantic"
-    ],
+    "moods": ["romantic", "happy", "energetic"],
     "duration": "3:45"
   },
   {
     "videoId": "3gaFG_TbZJM",
-    "title": "Channe Ke Khet Mein Lyrical - Anjaam | Shahrukh Khan & Madhuri Dixit | Poornima",
-    "artist": "Tips Official",
+    "title": "Channe Ke Khet Mein",
+    "artist": "Poornima",
     "language": "Hindi",
-    "moods": [
-      "flirty",
-      "party",
-      "happy"
-    ],
+    "moods": ["flirty", "party", "happy"],
     "duration": "3:45"
   },
   {
     "videoId": "bZnyTYzYGMM",
-    "title": "Husn Hai Suhana [Lyrical] Govinda & Karisma Kapoor | Coolie No 1 | 90's Blockbuster Songs",
+    "title": "Husn Hai Suhana",
     "artist": "Tips Official",
     "language": "Hindi",
-    "moods": [
-      "flirty",
-      "party",
-      "happy"
-    ],
+    "moods": ["flirty", "party", "happy"],
     "duration": "3:45"
   },
   {
     "videoId": "z993Lzs5Ovc",
-    "title": "Piya Piya O Piya [Full Song] | Har Dil Jo Pyar Karega",
+    "title": "Piya Piya O Piya",
     "artist": "T-Series",
     "language": "Hindi",
-    "moods": [
-      "happy",
-      "romantic",
-      "relaxed"
-    ],
+    "moods": ["romantic", "happy", "relaxed"],
     "duration": "3:45"
   },
   {
     "videoId": "OpLD97fG9Hw",
-    "title": "Soni Soni Full Song | Holi Song | Mohabbatein | Shah Rukh Khan, Aishwarya Rai | Jatin-Lalit, Anand B",
-    "artist": "YRF",
+    "title": "Soni Soni",
+    "artist": "Jatin-Lalit",
     "language": "Hindi",
-    "moods": [
-      "happy",
-      "romantic",
-      "party"
-    ],
+    "moods": ["happy", "romantic", "party"],
     "duration": "3:45"
   },
   {
     "videoId": "NZozbrykYKI",
-    "title": "Hawa Hawa Ye Hawa | Insaaf Apne Lahoo Se (1994) | Kader Khan | Sanjay Dutt",
+    "title": "Hawa Hawa Ye Hawa",
     "artist": "Shemaroo Filmi Gaane",
     "language": "Hindi",
-    "moods": [
-      "party",
-      "energetic",
-      "happy"
-    ],
+    "moods": ["party", "energetic", "happy"],
     "duration": "3:45"
   },
   {
     "videoId": "2YDZDHF20_M",
-    "title": "Aankh Maare O Ladka Aankh Maare [Full Song] |Tere Mere Sapne| Arshad Warsi",
+    "title": "Aankh Maare",
     "artist": "T-Series",
     "language": "Hindi",
-    "moods": [
-      "flirty",
-      "party",
-      "happy"
-    ],
+    "moods": ["flirty", "party", "energetic"],
     "duration": "3:45"
   },
   {
     "videoId": "vk4Yg1s0WSk",
-    "title": "Ladki Ladki Shehar Ki Ladki (Full Song) | Rakshak |  Sunil Shetty, Raveena Tandon",
+    "title": "Ladki Ladki",
     "artist": "T-Series",
     "language": "Hindi",
-    "moods": [
-      "flirty",
-      "party",
-      "happy"
-    ],
+    "moods": ["flirty", "party", "happy"],
     "duration": "3:45"
   },
   {
     "videoId": "iKg4QyOVC7c",
-    "title": "Chamiya Full Video - Dulhan Hum Le Jaayenge | Salman Khan, Karisma Kapoor | Alka Yagnik, Sonu Nigam",
-    "artist": "Tips Official",
+    "title": "Chamiya",
+    "artist": "Alka Yagnik, Sonu Nigam",
     "language": "Hindi",
-    "moods": [
-      "flirty",
-      "party",
-      "happy"
-    ],
+    "moods": ["flirty", "party", "energetic"],
     "duration": "3:45"
   },
   {
     "videoId": "IhKXq5dhTag",
-    "title": "Yeh Kaali Kaali Aankhen | Baazigar | Shahrukh Khan & Kajol | HD VIDEO | 90's Song",
+    "title": "Yeh Kaali Kaali Aankhen",
     "artist": "Ishtar Music",
     "language": "Hindi",
-    "moods": [
-      "party",
-      "energetic",
-      "happy"
-    ],
+    "moods": ["romantic", "party", "energetic"],
     "duration": "3:45"
   },
   {
     "videoId": "eIPrsWWdhSU",
-    "title": "\"Dilbar Dilbar [Full Song]\" Sirf Tum Ft. Sanjay Kapoor, Sushmita Sen",
+    "title": "Dilbar Dilbar",
     "artist": "T-Series",
     "language": "Hindi",
-    "moods": [
-      "romantic",
-      "flirty",
-      "happy"
-    ],
+    "moods": ["flirty", "party", "energetic"],
     "duration": "3:45"
   },
   {
     "videoId": "b7QS4Amwj7g",
-    "title": "Tera Rang Balle Balle | Soldier | Bobby Deol | Preity Zinta | Jaspinder Narula, Sonu Nigam,Anu Malik",
-    "artist": "Tips Official",
+    "title": "Tera Rang Balle Balle",
+    "artist": "Jaspinder Narula, Sonu Nigam",
     "language": "Hindi",
-    "moods": [
-      "party",
-      "energetic",
-      "happy"
-    ],
+    "moods": ["party", "energetic", "happy"],
     "duration": "3:45"
   },
   {
     "videoId": "N3hZrxG75yM",
-    "title": "Duniya Mein Aaye Ho Love Kar Lo - Salman Khan - Karishma Kapoor - Judwaa Songs - Bollywood 90s Song",
+    "title": "Duniya Mein Aaye Ho Love Kar Lo",
     "artist": "Shemaroo Filmi Gaane",
     "language": "Hindi",
-    "moods": [
-      "romantic",
-      "flirty",
-      "happy"
-    ],
+    "moods": ["romantic", "flirty", "happy"],
     "duration": "3:45"
   },
   {
     "videoId": "FQzC23GLptE",
-    "title": "Muqabala Muqabala - Video Song | Hum Se Hai Muqabala | Parbhu Deva | A.R.Rahman | Best Dance Song",
-    "artist": "Ishtar Music",
+    "title": "Muqabala Muqabala",
+    "artist": "A. R. Rahman",
     "language": "Hindi",
-    "moods": [
-      "party",
-      "energetic",
-      "happy"
-    ],
+    "moods": ["party", "energetic"],
     "duration": "3:45"
   },
   {
     "videoId": "teCIQnIZXYw",
-    "title": "Choli Ke Peeche Kya Hai | ALKA YAGNIK | ILA Arun | Hindi Song",
-    "artist": "90's Gaane",
+    "title": "Choli Ke Peeche Kya Hai",
+    "artist": "Alka Yagnik, Ila Arun",
     "language": "Hindi",
-    "moods": [
-      "flirty",
-      "party",
-      "happy"
-    ],
+    "moods": ["flirty", "party", "energetic"],
     "duration": "3:45"
   },
   {
     "videoId": "vNWNydwBEks",
-    "title": "Aap Ke Aa Jane Se आप के आ जाने से 💖 4K | Khudgarz (1987) Govinda, Neelam | Sadhana Sargam & MohdAziz",
-    "artist": "SuperHit Gaane",
+    "title": "Aap Ke Aa Jane Se",
+    "artist": "Sadhana Sargam, Mohd Aziz",
     "language": "Hindi",
-    "moods": [
-      "romantic",
-      "happy"
-    ],
+    "moods": ["romantic", "happy", "relaxed"],
     "duration": "3:45"
   },
   {
     "videoId": "QeItWvGFoqQ",
-    "title": "Sapne Mein Milti Hai - LYRICAL VIDEO | Asha Bhosle & Suresh Wadkar | Satya  :  Back in Theaters!",
-    "artist": "Ishtar Music",
+    "title": "Sapne Mein Milti Hai",
+    "artist": "Asha Bhosle, Suresh Wadkar",
     "language": "Hindi",
-    "moods": [
-      "happy",
-      "romantic",
-      "party"
-    ],
+    "moods": ["romantic", "flirty", "happy"],
     "duration": "3:45"
   },
   {
     "videoId": "Vo_xLcmZiuc",
-    "title": "Jiya Ra Dhak Dhak Dhak Bole | Krodh | Sunil Shetty, Rambha | Udit Narayan, Alka Yagnik | 90s hits",
-    "artist": "HindiHits24",
+    "title": "Jiya Ra Dhak Dhak Dhak Bole",
+    "artist": "Udit Narayan, Alka Yagnik",
     "language": "Hindi",
-    "moods": [
-      "romantic",
-      "flirty",
-      "happy"
-    ],
+    "moods": ["romantic", "flirty", "energetic"],
     "duration": "3:45"
   },
   {
     "videoId": "xP0Rl0F858o",
-    "title": "Darwaja Khula Chod Aayi Nind Ke Mare !! Juhi Chawla - Bollywood Item Songs",
+    "title": "Darwaja Khula Chod Aayi",
     "artist": "Coffee & Lofi",
     "language": "Hindi",
-    "moods": [
-      "flirty",
-      "party",
-      "happy"
-    ],
+    "moods": ["flirty", "party", "happy"],
     "duration": "3:45"
   },
   {
     "videoId": "Rj5_MuKW86o",
-    "title": "Palki Mein Hoke Sawar Chali Re | Alka Yagnik | Sanjay Dutt, Madhuri Dixit | Khalnayak",
-    "artist": "Bollywood Gold Collection",
+    "title": "Palki Mein Hoke Sawar Chali Re",
+    "artist": "Alka Yagnik",
     "language": "Hindi",
-    "moods": [
-      "happy",
-      "romantic",
-      "sad"
-    ],
+    "moods": ["happy", "romantic", "sad"],
     "duration": "3:45"
   },
   {
     "videoId": "9aUmlOzlHTc",
-    "title": "Ek Do Teen - Video Song | Tezaab | Alka Yagnik | Laxmikant-Pyarelal |Anil Kapoor, Madhuri Dixit",
-    "artist": "T-Series Bollywood Classics",
+    "title": "Ek Do Teen",
+    "artist": "Alka Yagnik",
     "language": "Hindi",
-    "moods": [
-      "party",
-      "energetic",
-      "happy"
-    ],
+    "moods": ["party", "energetic", "happy"],
     "duration": "3:45"
   },
   {
     "videoId": "i5KWuRyPn7A",
-    "title": "Aankhon Mein Base Ho Tum - 8K Video | Takkar | Suniel Shetty, Sonali Bendre | Alka Yagnik, Abhijeet",
-    "artist": "Shemaroo Filmi Gaane",
+    "title": "Aankhon Mein Base Ho Tum",
+    "artist": "Alka Yagnik, Abhijeet",
     "language": "Hindi",
-    "moods": [
-      "romantic",
-      "relaxed"
-    ],
+    "moods": ["romantic", "relaxed"],
     "duration": "3:45"
   },
   {
     "videoId": "KQTOUiSnDDU",
-    "title": "Koi Jaaye To Le Aaye HD Video Song, Alka Yagnik, Shankar Mahadevan |Ghatak 1996 | Mamta Kulkarni",
-    "artist": "Juli Fun",
+    "title": "Koi Jaaye To Le Aaye",
+    "artist": "Alka Yagnik, Shankar Mahadevan",
     "language": "Hindi",
-    "moods": [
-      "flirty",
-      "party",
-      "happy"
-    ],
+    "moods": ["flirty", "party", "happy"],
     "duration": "3:45"
   },
   {
@@ -795,11 +540,7 @@
     "title": "Ramta Jogi",
     "artist": "Bollywood Essentials",
     "language": "Hindi",
-    "moods": [
-      "party",
-      "energetic",
-      "romantic"
-    ],
+    "moods": ["party", "energetic", "romantic"],
     "duration": "3:45"
   },
   {
@@ -807,11 +548,7 @@
     "title": "Channe Ke Khet Mein",
     "artist": "Red Chillies Entertainment",
     "language": "Hindi",
-    "moods": [
-      "flirty",
-      "party",
-      "happy"
-    ],
+    "moods": ["flirty", "party", "happy"],
     "duration": "3:45"
   },
   {
@@ -819,11 +556,7 @@
     "title": "Chura Ke Dil Mera",
     "artist": "Ishtar Music",
     "language": "Hindi",
-    "moods": [
-      "romantic",
-      "flirty",
-      "happy"
-    ],
+    "moods": ["romantic", "flirty", "happy"],
     "duration": "3:45"
   },
   {
@@ -831,23 +564,15 @@
     "title": "Main Nikla Gaddi Leke",
     "artist": "Bollywood Pointers",
     "language": "Hindi",
-    "moods": [
-      "party",
-      "energetic",
-      "happy"
-    ],
+    "moods": ["party", "energetic", "happy"],
     "duration": "3:45"
   },
   {
     "videoId": "NVcl3D_QXXQ",
-    "title": "Aashiq Hai Ye Chor Nahi Hai Mai Kya Karu",
+    "title": "Aashiq Hai Ye Chor Nahi Hai",
     "artist": "Munawwar Ali",
     "language": "Hindi",
-    "moods": [
-      "flirty",
-      "party",
-      "happy"
-    ],
+    "moods": ["flirty", "party", "happy"],
     "duration": "3:45"
   },
   {
@@ -855,23 +580,15 @@
     "title": "Sapne Mein Milti Hai",
     "artist": "Bollywood Memori",
     "language": "Hindi",
-    "moods": [
-      "happy",
-      "romantic",
-      "party"
-    ],
+    "moods": ["happy", "romantic", "party"],
     "duration": "3:45"
   },
   {
     "videoId": "X-1QUh3qoDM",
-    "title": "Dilbar Dilbar Lyrical Video",
+    "title": "Dilbar Dilbar",
     "artist": "Bollywood Houseer",
     "language": "Hindi",
-    "moods": [
-      "romantic",
-      "flirty",
-      "happy"
-    ],
+    "moods": ["romantic", "flirty", "happy"],
     "duration": "3:45"
   },
   {
@@ -879,11 +596,7 @@
     "title": "Badi Mushkil",
     "artist": "Universal Music India",
     "language": "Hindi",
-    "moods": [
-      "flirty",
-      "party",
-      "happy"
-    ],
+    "moods": ["flirty", "party", "happy"],
     "duration": "3:45"
   },
   {
@@ -891,9 +604,7 @@
     "title": "Babul Ka Yeh Ghar",
     "artist": "Shemaroo Filmi Gaane",
     "language": "Hindi",
-    "moods": [
-      "sad"
-    ],
+    "moods": ["sad"],
     "duration": "3:45"
   },
   {
@@ -901,11 +612,7 @@
     "title": "Duniya Me Aayi Ho To",
     "artist": "Shemaroo Filmi Gaane",
     "language": "Hindi",
-    "moods": [
-      "romantic",
-      "flirty",
-      "happy"
-    ],
+    "moods": ["romantic", "flirty", "happy"],
     "duration": "3:45"
   }
 ]
