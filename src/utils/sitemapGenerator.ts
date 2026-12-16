@@ -101,7 +101,7 @@ function buildThemeDescription(theme: ThemeSitemapEntry): string {
 
 /**
  * Builds the full list of indexable SEO route descriptors directly from
- * `src/songs/themes.json` + static info pages. Adding a new theme automatically
+ * `public/catalog/themes.json` + static info pages. Adding a new theme automatically
  * adds its route to both `sitemap.xml` and static SEO HTML entrypoints.
  */
 export function buildSeoRoutesFromThemes(

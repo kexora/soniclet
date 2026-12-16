@@ -23,8 +23,20 @@ if (typeof window !== 'undefined') {
     }
   });
 
-  // Register PWA service worker for standalone installation & offline shell caching
-  registerSW({ immediate: true });
+  const isAdminPath = /^\/admin(\/|$)/i.test(window.location.pathname);
+
+  if (!import.meta.env.PROD || isAdminPath) {
+    // Unregister any old SW in dev preview or /admin so stale cached bundles never appear
+    if ('serviceWorker' in navigator) {
+      void navigator.serviceWorker
+        .getRegistrations()
+        .then((registrations) => Promise.all(registrations.map((reg) => reg.unregister())))
+        .catch(() => undefined);
+    }
+  } else {
+    // Register PWA service worker for standalone installation & offline shell caching
+    registerSW({ immediate: true });
+  }
 }
 
 createRoot(document.getElementById('root')!).render(

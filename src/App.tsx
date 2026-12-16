@@ -24,7 +24,7 @@ import {
   parseThemeIdFromLocation,
   type StaticPageId,
 } from './pages/registry';
-import { getLocalCatalogThemes } from './songs';
+import { fetchAllPublicCatalog } from './songs';
 import type {
   MoodTag,
   ThemeConfig,
@@ -78,9 +78,8 @@ import {
 } from './utils/themeEngine';
 
 const PREFS_STORAGE_KEY = 'desi-radio-preferences-v1';
-const LOCAL_CATALOG_THEMES: ThemeConfig[] = getLocalCatalogThemes(THEMES);
-const LOCAL_CATALOG_THEME_MAP: Record<string, ThemeConfig> = Object.fromEntries(
-  LOCAL_CATALOG_THEMES.map((t) => [t.id, t]),
+const BUILTIN_THEME_MAP: Record<string, ThemeConfig> = Object.fromEntries(
+  THEMES.map((t) => [t.id, t]),
 );
 const SONICLET_WATERMARK_SVG = `${(
   (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/'
@@ -166,7 +165,7 @@ export function resolveInitialBootState(): InitialBootState {
       themeId: session.lastThemeId,
       hasExplicitRoute: false,
       hasStoredPreference: false,
-      isCustomTheme: !LOCAL_CATALOG_THEME_MAP[session.lastThemeId],
+      isCustomTheme: !BUILTIN_THEME_MAP[session.lastThemeId],
       pendingRoutePath: null,
       pendingRouteSearch: '',
       session,
@@ -185,7 +184,7 @@ export function resolveInitialBootState(): InitialBootState {
       themeId: session.lastThemeId,
       hasExplicitRoute: false,
       hasStoredPreference,
-      isCustomTheme: !LOCAL_CATALOG_THEME_MAP[session.lastThemeId],
+      isCustomTheme: !BUILTIN_THEME_MAP[session.lastThemeId],
       pendingRoutePath: null,
       pendingRouteSearch: '',
       session,
@@ -205,7 +204,7 @@ export function resolveInitialBootState(): InitialBootState {
       themeId: session.lastThemeId,
       hasExplicitRoute: true,
       hasStoredPreference,
-      isCustomTheme: !LOCAL_CATALOG_THEME_MAP[session.lastThemeId],
+      isCustomTheme: !BUILTIN_THEME_MAP[session.lastThemeId],
       pendingRoutePath: null,
       pendingRouteSearch: '',
       session,
@@ -222,27 +221,62 @@ export function resolveInitialBootState(): InitialBootState {
     rawPathname,
     rawSearch,
     undefined,
-    LOCAL_CATALOG_THEMES,
+    THEMES,
   );
+  const pathSeg = rawPathname.replace(/^\/+|\/+$/g, '').split('/')[0]?.toLowerCase() ?? '';
+  const queryTheme = rawSearch ? new URLSearchParams(rawSearch).get('theme') : null;
+  const isCustomSlugCandidate =
+    !routeThemeId &&
+    ((pathSeg.length >= 2 && /^[a-z0-9-]+$/.test(pathSeg)) || Boolean(queryTheme));
+
+  if (isCustomSlugCandidate) {
+    const candidateId = (queryTheme || pathSeg).trim().toLowerCase();
+    const savedFilter = getStoredThemeFilter(session, candidateId);
+    return {
+      isAdmin: false,
+      staticPage: null,
+      themeId: candidateId,
+      hasExplicitRoute: true,
+      hasStoredPreference,
+      isCustomTheme: true,
+      pendingRoutePath: rawPathname,
+      pendingRouteSearch: rawSearch,
+      session,
+      language: savedFilter.language,
+      mood: savedFilter.mood,
+      preferences,
+      uiLocale,
+    };
+  }
+
   const hasExplicitRoute = Boolean(routeThemeId);
   let initialThemeId: ThemeId = routeThemeId ?? session.lastThemeId;
 
-  if (!LOCAL_CATALOG_THEME_MAP[initialThemeId]) {
-    initialThemeId =
-      LOCAL_CATALOG_THEMES.find((t) => t.seedTracks.length > 0)?.id ??
-      LOCAL_CATALOG_THEMES[0]?.id ??
-      'deluxe-salon';
-  } else if (
-    !hasExplicitRoute &&
-    (LOCAL_CATALOG_THEME_MAP[initialThemeId]?.seedTracks.length ?? 0) === 0
-  ) {
-    const firstWithSongs = LOCAL_CATALOG_THEMES.find((t) => t.seedTracks.length > 0);
-    if (firstWithSongs) {
-      initialThemeId = firstWithSongs.id;
-    }
+  if (!hasExplicitRoute && !BUILTIN_THEME_MAP[initialThemeId]) {
+    // Could be a custom catalog theme saved in sessionStorage (e.g. 90s-dance) — keep until catalog resolves
+    const savedFilter = getStoredThemeFilter(session, initialThemeId);
+    return {
+      isAdmin: false,
+      staticPage: null,
+      themeId: initialThemeId,
+      hasExplicitRoute: false,
+      hasStoredPreference,
+      isCustomTheme: true,
+      pendingRoutePath: rawPathname === '/' ? null : rawPathname,
+      pendingRouteSearch: rawSearch,
+      session,
+      language: savedFilter.language,
+      mood: savedFilter.mood,
+      preferences,
+      uiLocale,
+    };
   }
 
-  const canonicalPath = getThemeRoutePath(initialThemeId, undefined, LOCAL_CATALOG_THEMES);
+  if (!BUILTIN_THEME_MAP[initialThemeId]) {
+    initialThemeId = THEMES[0]?.id ?? 'deluxe-salon';
+  }
+
+  const canonicalPath = getThemeRoutePath(initialThemeId, undefined, THEMES);
   if (rawPathname !== canonicalPath || rawSearch) {
     window.history.replaceState({ themeId: initialThemeId }, '', canonicalPath);
   }
@@ -305,15 +339,18 @@ function SonicletRadioApp({ bootState }: { bootState: InitialBootState }) {
   const [selectedMood, setSelectedMood] = useState<MoodTag | 'all'>(bootState.mood);
   const [uiLocale, setUiLocale] = useState<UiLocale>(bootState.uiLocale);
 
-  // Local single-file-per-theme song catalog (`src/songs/<theme>/songs.json`) — instant boot, zero flicker
+  // Dynamic public catalog (`public/catalog/themes.json` + `public/catalog/songs/<slug>.json`)
   const autoStartTriggeredRef = useRef(false);
   const playerEngineRef = useRef<YouTubePlayerHandle | null>(null);
+  const [catalogThemes, setCatalogThemes] = useState<ThemeConfig[]>(THEMES);
+  const [catalogLoaded, setCatalogLoaded] = useState(false);
 
   const [preferences, setPreferences] = useState<UserPreferences>(bootState.preferences);
   const [pagePlaylistConfigs, setPagePlaylistConfigs] = useState<
     Partial<Record<ThemeId, ThemePagePlaylistConfig>>
   >(loadInitialPageConfigs);
   const [hasApiKeyOnServer, setHasApiKeyOnServer] = useState(false);
+  const [hasPresenceWs, setHasPresenceWs] = useState(false);
 
   const [currentTrackIndex, setCurrentTrackIndex] = useState(0);
   const [tracksPlayedInTheme, setTracksPlayedInTheme] = useState(1);
@@ -424,8 +461,10 @@ function SonicletRadioApp({ bootState }: { bootState: InitialBootState }) {
     };
   }, []);
 
-  const catalogThemes = LOCAL_CATALOG_THEMES;
-  const catalogThemeMap = LOCAL_CATALOG_THEME_MAP;
+  const catalogThemeMap = useMemo<Record<string, ThemeConfig>>(
+    () => Object.fromEntries(catalogThemes.map((t) => [t.id, t])),
+    [catalogThemes],
+  );
 
   const activeTheme =
     catalogThemeMap[activeThemeId] ?? catalogThemes[0] ?? THEME_MAP['deluxe-salon'];
@@ -513,7 +552,7 @@ function SonicletRadioApp({ bootState }: { bootState: InitialBootState }) {
     setIsPlaying(true);
   }, [isAdminRoute, activeStaticPage, currentTrack]);
 
-  // Low-read Firebase live listener presence (getCountFromServer + throttled adaptive heartbeats for 100k+ scale)
+  // Live listener presence (WebSocket + polling when backend supports /ws/presence)
   const adminThemeIds = useMemo(
     () => (isAdminRoute ? catalogThemes.map((t) => t.id) : undefined),
     [isAdminRoute, catalogThemes],
@@ -522,6 +561,7 @@ function SonicletRadioApp({ bootState }: { bootState: InitialBootState }) {
     isPlaying: isPlaying && !isAdminRoute,
     trackSelf: !isAdminRoute,
     adminThemeIds,
+    hasPresenceWs,
   });
   const listenersAboard = presence.activeCount;
 
@@ -598,28 +638,107 @@ function SonicletRadioApp({ bootState }: { bootState: InitialBootState }) {
     [catalogThemes],
   );
 
+  const refreshCatalog = useCallback(async () => {
+    try {
+      const { themes } = await fetchAllPublicCatalog(THEMES);
+      setCatalogThemes(themes);
+      setCatalogLoaded(true);
+      return themes;
+    } catch {
+      setCatalogLoaded(true);
+      return null;
+    }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    void fetchAllPublicCatalog(THEMES)
+      .then(({ themes }) => {
+        if (!active) return;
+        setCatalogThemes(themes);
+        setCatalogLoaded(true);
+
+        const themeMap = Object.fromEntries(themes.map((t) => [t.id, t]));
+        if (bootState.pendingRoutePath) {
+          const resolved = parseThemeIdFromLocation(
+            bootState.pendingRoutePath,
+            bootState.pendingRouteSearch,
+            undefined,
+            themes,
+          );
+          const fallbackId =
+            resolved ??
+            themes.find((t) => t.seedTracks.length > 0)?.id ??
+            themes[0]?.id ??
+            'deluxe-salon';
+          setActiveThemeId(fallbackId);
+          const saved = getStoredThemeFilter(bootState.session, fallbackId);
+          setSelectedLanguage(saved.language);
+          setSelectedMood(saved.mood);
+          const canonical = getThemeRoutePath(fallbackId, undefined, themes);
+          if (typeof window !== 'undefined' && !bootState.isAdmin && !bootState.staticPage) {
+            if (window.location.pathname !== canonical || window.location.search) {
+              window.history.replaceState({ themeId: fallbackId }, '', canonical);
+            }
+          }
+          saveUserStationSession({
+            lastThemeId: fallbackId,
+            byTheme: bootState.session.byTheme,
+          });
+        } else if (!bootState.hasExplicitRoute && !bootState.isAdmin && !bootState.staticPage) {
+          const currentEntry = themeMap[bootState.themeId];
+          if (!currentEntry || currentEntry.seedTracks.length === 0) {
+            const firstWithSongs =
+              themes.find((t) => t.seedTracks.length > 0) ?? themes[0];
+            if (firstWithSongs && firstWithSongs.id !== bootState.themeId) {
+              setActiveThemeId(firstWithSongs.id);
+              const canonical = getThemeRoutePath(firstWithSongs.id, undefined, themes);
+              if (typeof window !== 'undefined') {
+                window.history.replaceState({ themeId: firstWithSongs.id }, '', canonical);
+              }
+              saveUserStationSession({
+                lastThemeId: firstWithSongs.id,
+                byTheme: bootState.session.byTheme,
+              });
+            }
+          }
+        }
+      })
+      .catch(() => {
+        if (active) setCatalogLoaded(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [bootState]);
+
   const closeAdminRoute = useCallback(
     (targetThemeId?: ThemeId, options?: { replace?: boolean }) => {
-      const nextId = targetThemeId && catalogThemeMap[targetThemeId] ? targetThemeId : activeTheme.id;
-      setIsAdminRoute(false);
-      setActiveStaticPage(null);
-      if (nextId !== activeThemeId) {
-        const saved = getStoredThemeFilter(userSession, nextId);
-        setActiveThemeId(nextId);
-        setSelectedLanguage(saved.language);
-        setSelectedMood(saved.mood);
-        setCurrentTrackIndex(0);
-        setCurrentSec(0);
-      }
-      navigateToThemeUrl(nextId, Boolean(options?.replace));
+      void refreshCatalog().then((latestThemes) => {
+        const list = latestThemes ?? catalogThemes;
+        const map = Object.fromEntries(list.map((t) => [t.id, t]));
+        const nextId = targetThemeId && map[targetThemeId] ? targetThemeId : activeTheme.id;
+        setIsAdminRoute(false);
+        setActiveStaticPage(null);
+        if (nextId !== activeThemeId) {
+          const saved = getStoredThemeFilter(userSession, nextId);
+          setActiveThemeId(nextId);
+          setSelectedLanguage(saved.language);
+          setSelectedMood(saved.mood);
+          setCurrentTrackIndex(0);
+          setCurrentSec(0);
+        }
+        const nextPath = getThemeRoutePath(nextId, undefined, list);
+        if (typeof window !== 'undefined' && window.location.pathname !== nextPath) {
+          if (options?.replace) {
+            window.history.replaceState({ themeId: nextId }, '', nextPath);
+          } else {
+            window.history.pushState({ themeId: nextId }, '', nextPath);
+          }
+        }
+      });
     },
-    [
-      activeTheme.id,
-      activeThemeId,
-      catalogThemeMap,
-      userSession,
-      navigateToThemeUrl,
-    ],
+    [refreshCatalog, catalogThemes, activeTheme.id, activeThemeId, userSession],
   );
 
   const navigateToStaticPage = useCallback((page: StaticPageId) => {
@@ -726,7 +845,7 @@ function SonicletRadioApp({ bootState }: { bootState: InitialBootState }) {
     return () => window.removeEventListener('popstate', handlePopState);
   }, [userSession, persistSessionForTheme, catalogThemes]);
 
-  // Check backend API availability for playlist metadata fetching (songs strictly come from Firestore)
+  // Check backend API availability (YouTube proxy + WebSocket presence capability)
   const hasLiveBackendRef = useRef(false);
   useEffect(() => {
     let active = true;
@@ -737,10 +856,14 @@ function SonicletRadioApp({ bootState }: { bootState: InitialBootState }) {
         });
         if (!active || !isJsonResponse(healthRes)) return;
         hasLiveBackendRef.current = true;
-        const h = (await healthRes.json()) as { hasYouTubeApiKey?: boolean };
+        const h = (await healthRes.json()) as {
+          hasYouTubeApiKey?: boolean;
+          hasPresenceWs?: boolean;
+        };
         setHasApiKeyOnServer(Boolean(h.hasYouTubeApiKey));
+        setHasPresenceWs(Boolean(h.hasPresenceWs));
       } catch {
-        // Static host or offline — Firestore catalog continues working directly
+        // Static catalog continues working smoothly offline or on edge CDN
       }
     }
     void loadServerHealth();
@@ -1066,6 +1189,17 @@ function SonicletRadioApp({ bootState }: { bootState: InitialBootState }) {
       playerEngineRef.current?.playNow();
     }
   }, [isPlaying]);
+
+  if (!catalogLoaded && bootState.isCustomTheme && !bootState.staticPage && !isAdminRoute) {
+    return (
+      <div
+        data-testid="boot-loading-gate"
+        className="h-[100dvh] w-full overflow-hidden"
+        style={{ backgroundColor: '#0F0B0A' }}
+        aria-busy="true"
+      />
+    );
+  }
 
   if (isAdminRoute) {
     return (

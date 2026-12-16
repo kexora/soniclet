@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { THEMES } from '../pages/routes';
-import type { FirestoreSongDoc, FirestoreThemeDoc } from '../types/firebase';
+import type { CatalogSongEntry, CatalogThemeEntry } from '../types/catalog';
 import {
-  aggregateActivePresence,
   buildDefaultSeedThemes,
+  compactSongToEntry,
+  entryToCompactSong,
   extractBuiltInSongsForTheme,
   extractYouTubeVideoId,
   mergePublicCatalog,
@@ -12,7 +13,7 @@ import {
   parseDurationInput,
   prepareBulkImportTracks,
   slugifyThemeId,
-} from './firebaseCatalog';
+} from './catalogEngine';
 
 test('extractYouTubeVideoId handles full URLs, short links, YT Music, shorts, and raw IDs', () => {
   assert.equal(extractYouTubeVideoId('https://www.youtube.com/watch?v=VNs_cCtdbPc'), 'VNs_cCtdbPc');
@@ -32,19 +33,47 @@ test('slugifyThemeId and parseDurationInput normalize inputs cleanly', () => {
   assert.deepEqual(parseDurationInput(185), { durationSec: 185, durationLabel: '3:05' });
 });
 
+test('compactSongToEntry and entryToCompactSong round-trip compact catalog songs losslessly', () => {
+  const entry = compactSongToEntry(
+    'deluxe-salon',
+    {
+      videoId: 'd_zaA4Dyc3Y',
+      title: 'Tumse Milke Dil ka Jo Haal Kiya Kare',
+      artist: 'AKS Music Studios',
+      language: 'Hindi',
+      moods: ['romantic', 'happy'],
+      duration: '3:45',
+    },
+    0,
+  );
+  assert.equal(entry.themeId, 'deluxe-salon');
+  assert.equal(entry.durationSec, 225);
+  assert.equal(entry.isBlocked, false);
+
+  const compact = entryToCompactSong(entry);
+  assert.deepEqual(compact, {
+    videoId: 'd_zaA4Dyc3Y',
+    title: 'Tumse Milke Dil ka Jo Haal Kiya Kare',
+    artist: 'AKS Music Studios',
+    language: 'Hindi',
+    moods: ['romantic', 'happy'],
+    duration: '3:45',
+  });
+});
+
 test('built-in themes have zero embedded songs and buildDefaultSeedThemes covers all 7 stations', () => {
-  const themes = buildDefaultSeedThemes(THEMES, 'owner_uid');
+  const themes = buildDefaultSeedThemes(THEMES);
   assert.equal(themes.length, 7);
   for (const t of THEMES) {
     assert.equal(t.seedTracks.length, 0, `Theme ${t.id} should not contain embedded songs`);
     assert.equal(t.defaultPlaylistUrl, '');
   }
-  const allSongs = THEMES.flatMap((t) => extractBuiltInSongsForTheme(t, 'owner_uid'));
+  const allSongs = THEMES.flatMap((t) => extractBuiltInSongsForTheme(t));
   assert.equal(allSongs.length, 0);
 });
 
-test('mergePublicCatalog excludes blocked themes and blocked songs and never falls back to embedded tracks', () => {
-  const fsThemes: FirestoreThemeDoc[] = [
+test('mergePublicCatalog excludes blocked themes and blocked songs', () => {
+  const catalogThemes: CatalogThemeEntry[] = [
     {
       id: 'raju-mistri',
       slug: 'raju-mistri',
@@ -64,7 +93,6 @@ test('mergePublicCatalog excludes blocked themes and blocked songs and never fal
       isBuiltIn: true,
       isBlocked: false,
       sortOrder: 0,
-      createdBy: 'uid1',
     },
     {
       id: 'blocked-station',
@@ -85,11 +113,10 @@ test('mergePublicCatalog excludes blocked themes and blocked songs and never fal
       isBuiltIn: false,
       isBlocked: true,
       sortOrder: 1,
-      createdBy: 'uid1',
     },
   ];
 
-  const fsSongs: FirestoreSongDoc[] = [
+  const catalogSongs: CatalogSongEntry[] = [
     {
       id: 's1',
       themeId: 'raju-mistri',
@@ -103,7 +130,6 @@ test('mergePublicCatalog excludes blocked themes and blocked songs and never fal
       thumbnail: '',
       isBlocked: false,
       sortOrder: 0,
-      createdBy: 'uid1',
     },
     {
       id: 's2',
@@ -118,20 +144,18 @@ test('mergePublicCatalog excludes blocked themes and blocked songs and never fal
       thumbnail: '',
       isBlocked: true,
       sortOrder: 1,
-      createdBy: 'uid1',
     },
   ];
 
-  const merged = mergePublicCatalog(THEMES, fsThemes, fsSongs);
-  assert.equal(merged.isFirebaseBacked, true);
+  const merged = mergePublicCatalog(THEMES, catalogThemes, catalogSongs);
+  assert.equal(merged.isCatalogBacked, true);
   assert.equal(merged.themes.length, 1);
   assert.equal(merged.themes[0].id, 'raju-mistri');
   assert.equal(merged.themes[0].seedTracks.length, 1);
   assert.equal(merged.themes[0].seedTracks[0].title, 'Allowed Song');
 
-  // Empty Firestore catalog yields 0 playable tracks across all stations
   const emptyMerged = mergePublicCatalog(THEMES, [], []);
-  assert.equal(emptyMerged.isFirebaseBacked, false);
+  assert.equal(emptyMerged.isCatalogBacked, false);
   assert.ok(emptyMerged.themes.every((t) => t.seedTracks.length === 0));
 });
 
@@ -139,7 +163,7 @@ test('parseBulkPlaylistText & prepareBulkImportTracks parse mixed links and flag
   const input = [
     'Kesariya | Arijit Singh | https://music.youtube.com/watch?v=BddP6PYo2gs',
     'https://youtu.be/VNs_cCtdbPc',
-    'https://www.youtube.com/watch?v=VNs_cCtdbPc', // duplicate within paste
+    'https://www.youtube.com/watch?v=VNs_cCtdbPc',
     'not a valid line',
   ].join('\n');
 
@@ -150,7 +174,7 @@ test('parseBulkPlaylistText & prepareBulkImportTracks parse mixed links and flag
   assert.equal(parsed[0].artist, 'Arijit Singh');
   assert.equal(parsed[1].videoId, 'VNs_cCtdbPc');
 
-  const existing: FirestoreSongDoc[] = [
+  const existing: CatalogSongEntry[] = [
     {
       id: 'existing-1',
       themeId: 'raju-mistri',
@@ -164,7 +188,6 @@ test('parseBulkPlaylistText & prepareBulkImportTracks parse mixed links and flag
       thumbnail: '',
       isBlocked: false,
       sortOrder: 0,
-      createdBy: 'uid1',
     },
   ];
 
@@ -176,23 +199,4 @@ test('parseBulkPlaylistText & prepareBulkImportTracks parse mixed links and flag
   assert.deepEqual(prepared[0].moods, ['sad']);
   assert.equal(prepared[1].isDuplicate, true);
   assert.equal(prepared[1].selected, false);
-});
-
-test('aggregateActivePresence counts only active sessions within TTL window per theme', () => {
-  const now = 1_700_000_000_000;
-  const res = aggregateActivePresence(
-    [
-      { sessionId: 's1', themeId: 'raju-mistri', isActive: true, updatedAtMs: now - 5_000 },
-      { sessionId: 's2', themeId: 'raju-mistri', isActive: true, updatedAtMs: now - 20_000 },
-      { sessionId: 's3', themeId: 'deluxe-salon', isActive: true, updatedAtMs: now - 10_000 },
-      { sessionId: 's4', themeId: 'raju-mistri', isActive: false, updatedAtMs: now - 2_000 },
-      { sessionId: 's5', themeId: 'bus-driver', isActive: true, updatedAtMs: now - 90_000 },
-    ],
-    now,
-    55_000,
-  );
-  assert.equal(res.totalListeners, 3);
-  assert.equal(res.countsByTheme['raju-mistri'], 2);
-  assert.equal(res.countsByTheme['deluxe-salon'], 1);
-  assert.equal(res.countsByTheme['bus-driver'], undefined);
 });

@@ -1,33 +1,50 @@
-import { ArrowLeft, Lock, ShieldAlert, ShieldCheck, LogOut } from 'lucide-react';
-import type { User } from 'firebase/auth';
+import { useState, type FormEvent } from 'react';
+import {
+  ArrowLeft,
+  Eye,
+  EyeOff,
+  GitBranch,
+  KeyRound,
+  Lock,
+  ShieldAlert,
+  ShieldCheck,
+} from 'lucide-react';
+import type { AdminStatusResponse } from '../../utils/adminApi';
 
 interface AdminLoginViewProps {
   authLoading: boolean;
   signingIn: boolean;
-  user: User | null;
-  accessDenied: boolean;
+  status: AdminStatusResponse | null;
   errorMessage: string | null;
-  onGoogleSignIn: () => void;
-  onSignOut: () => void;
+  onLogin: (adminId: string, password: string) => Promise<void>;
   onBackToRadio: () => void;
 }
 
 export function AdminLoginView({
   authLoading,
   signingIn,
-  user,
-  accessDenied,
+  status,
   errorMessage,
-  onGoogleSignIn,
-  onSignOut,
+  onLogin,
   onBackToRadio,
 }: AdminLoginViewProps) {
+  const [adminId, setAdminId] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+
+  const authNotConfigured = status !== null && !status.authConfigured;
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!adminId.trim() || !password || signingIn) return;
+    await onLogin(adminId.trim(), password);
+  };
+
   return (
     <div
       className="h-[100dvh] w-full bg-[#0c0a09] text-[#fffbf5] flex flex-col justify-between relative overflow-y-auto overscroll-y-contain touch-pan-y"
       data-testid="admin-login-page"
     >
-      {/* Subtle atmospheric glow */}
       <div
         className="pointer-events-none fixed inset-0"
         style={{
@@ -65,7 +82,7 @@ export function AdminLoginView({
         <div className="w-full max-w-[400px] rounded-2xl border border-white/12 bg-[#14110f]/94 backdrop-blur-xl p-5 sm:p-6 space-y-5 shadow-[0_24px_64px_rgba(0,0,0,0.65)]">
           <div className="flex items-start gap-3.5">
             <div className="w-10 h-10 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-400 flex items-center justify-center shrink-0">
-              {accessDenied ? (
+              {authNotConfigured ? (
                 <ShieldAlert className="w-5 h-5" aria-hidden="true" />
               ) : (
                 <ShieldCheck className="w-5 h-5" aria-hidden="true" />
@@ -73,12 +90,10 @@ export function AdminLoginView({
             </div>
             <div className="min-w-0">
               <h1 className="text-lg sm:text-xl font-display font-bold tracking-tight text-white">
-                {accessDenied ? 'Admin Access Required' : 'Soniclet Admin Console'}
+                Soniclet Admin Console
               </h1>
               <p className="mt-1 text-xs text-stone-400 leading-relaxed">
-                {accessDenied
-                  ? 'This Google account is not authorized in Soniclet RBAC rules.'
-                  : 'Sign in with your verified administrator Google account to manage stations, songs & live telemetry.'}
+                Sign in with your Admin ID &amp; Password to update radio categories and compact JSON song files in GitHub.
               </p>
             </div>
           </div>
@@ -92,63 +107,88 @@ export function AdminLoginView({
             </div>
           )}
 
-          {authLoading ? (
-            <div className="py-5 text-center text-xs text-stone-400">
-              Verifying Firebase session...
-            </div>
-          ) : accessDenied && user ? (
-            <div className="space-y-3.5">
-              <div className="rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5 text-xs space-y-0.5">
-                <div className="text-[11px] text-stone-400">Signed in account</div>
-                <div className="font-medium text-white break-all">{user.email}</div>
-                <div className="font-mono-tabular text-[10px] text-stone-500 break-all">
-                  UID: {user.uid}
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={onSignOut}
-                  className="flex-1 h-9 inline-flex items-center justify-center gap-1.5 px-3.5 rounded-xl bg-amber-500 text-stone-950 text-xs font-semibold hover:bg-amber-400 transition-colors cursor-pointer"
-                >
-                  <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Switch Account</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={onBackToRadio}
-                  className="h-9 px-3.5 rounded-xl border border-white/15 text-stone-200 text-xs font-medium hover:bg-white/5 transition-colors cursor-pointer"
-                >
-                  Open Radio
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div className="space-y-3.5">
-              <button
-                type="button"
-                onClick={onGoogleSignIn}
-                disabled={signingIn}
-                data-testid="admin-google-signin"
-                className="w-full h-10 inline-flex items-center justify-center gap-2.5 px-4 rounded-xl bg-amber-500 text-stone-950 text-xs sm:text-sm font-semibold hover:bg-amber-400 active:scale-[0.99] transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-              >
-                <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-                  <path
-                    fill="currentColor"
-                    d="M21.35 11.1h-9.18v2.98h5.27c-.23 1.48-1.74 4.35-5.27 4.35-3.17 0-5.76-2.63-5.76-5.88s2.59-5.88 5.76-5.88c1.81 0 3.02.77 3.71 1.43l2.53-2.44C16.78 4.13 14.68 3.2 12.17 3.2 7.21 3.2 3.2 7.21 3.2 12.17s4.01 8.97 8.97 8.97c5.18 0 8.61-3.64 8.61-8.77 0-.59-.06-1.04-.14-1.27z"
-                  />
-                </svg>
-                <span>{signingIn ? 'Signing in...' : 'Sign in with Google'}</span>
-              </button>
+          <form onSubmit={handleSubmit} className="space-y-3.5">
+            <label className="block space-y-1.5 text-xs">
+              <span className="text-stone-300 font-medium">Admin ID</span>
+              <input
+                type="text"
+                name="adminId"
+                required
+                autoComplete="username"
+                value={adminId}
+                onChange={(e) => setAdminId(e.target.value)}
+                placeholder="Enter Admin ID"
+                data-testid="admin-id-input"
+                className="w-full h-10 px-3.5 rounded-xl bg-white/[0.04] border border-white/12 text-sm text-white placeholder:text-stone-500 focus:outline-none focus:border-amber-500"
+              />
+            </label>
 
-              <div className="pt-2.5 border-t border-white/10 flex items-start gap-2 text-[11px] text-stone-400 leading-relaxed">
-                <Lock className="w-3.5 h-3.5 text-stone-500 shrink-0 mt-0.5" aria-hidden="true" />
-                <span>
-                  Protected by Firebase Auth &amp; zero-trust Firestore RBAC security rules.
-                </span>
+            <label className="block space-y-1.5 text-xs">
+              <span className="text-stone-300 font-medium">Password</span>
+              <div className="relative">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  name="password"
+                  required
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter Password"
+                  data-testid="admin-password-input"
+                  className="w-full h-10 pl-3.5 pr-10 rounded-xl bg-white/[0.04] border border-white/12 text-sm text-white placeholder:text-stone-500 focus:outline-none focus:border-amber-500"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-stone-400 hover:text-white cursor-pointer"
+                >
+                  {showPassword ? (
+                    <EyeOff className="w-4 h-4" aria-hidden="true" />
+                  ) : (
+                    <Eye className="w-4 h-4" aria-hidden="true" />
+                  )}
+                </button>
               </div>
+            </label>
+
+            <button
+              type="submit"
+              disabled={signingIn || authLoading || !adminId.trim() || !password}
+              data-testid="admin-login-submit"
+              className="w-full h-10 inline-flex items-center justify-center gap-2 px-4 rounded-xl bg-amber-500 text-stone-950 text-xs sm:text-sm font-semibold hover:bg-amber-400 active:scale-[0.99] transition-all cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed"
+            >
+              <Lock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>
+                {signingIn ? 'Verifying...' : authLoading ? 'Checking session...' : 'Sign In'}
+              </span>
+            </button>
+
+            {authNotConfigured && (
+              <div className="rounded-xl border border-amber-500/25 bg-amber-500/[0.06] p-3 text-[11px] space-y-1.5 text-stone-300 leading-relaxed">
+                <div className="font-semibold text-amber-300 flex items-center gap-1.5">
+                  <KeyRound className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>Server Credentials Not Configured</span>
+                </div>
+                <p className="text-stone-300">
+                  Set <span className="font-mono-tabular text-amber-200">ADMIN_ID</span>,{' '}
+                  <span className="font-mono-tabular text-amber-200">ADMIN_PASSWORD</span>,{' '}
+                  <span className="font-mono-tabular text-amber-200">ADMIN_SESSION_SECRET</span>,{' '}
+                  <span className="font-mono-tabular text-amber-200">GITHUB_TOKEN</span>, and{' '}
+                  <span className="font-mono-tabular text-amber-200">GITHUB_REPO</span> in your environment.
+                </p>
+              </div>
+            )}
+
+            <div className="pt-2.5 border-t border-white/10 flex items-start gap-2 text-[11px] text-stone-400 leading-relaxed">
+              <GitBranch className="w-3.5 h-3.5 text-stone-500 shrink-0 mt-0.5" aria-hidden="true" />
+              <span>
+                {status?.githubConfigured && status.repo
+                  ? `Connected to ${status.repo} (${status.branch}) via Cloudflare Pages Functions.`
+                  : 'Protected by server-side HMAC session cookies and Web Crypto verification.'}
+              </span>
             </div>
-          )}
+          </form>
         </div>
       </main>
 

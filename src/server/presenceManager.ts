@@ -10,8 +10,16 @@ export const PRESENCE_THEME_IDS: ThemeId[] = [
   'corporate-majdoor',
 ];
 
-export function isPresenceThemeId(value: string | null | undefined): value is ThemeId {
-  return Boolean(value && PRESENCE_THEME_IDS.includes(value as ThemeId));
+export function isPresenceThemeId(
+  value: string | null | undefined,
+  dynamicIds?: ReadonlySet<string> | readonly string[],
+): value is ThemeId {
+  if (!value) return false;
+  if (PRESENCE_THEME_IDS.includes(value as ThemeId)) return true;
+  if (!dynamicIds) return false;
+  return Array.isArray(dynamicIds)
+    ? dynamicIds.includes(value)
+    : (dynamicIds as ReadonlySet<string>).has(value);
 }
 
 export interface PresenceSnapshot {

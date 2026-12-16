@@ -1,25 +1,29 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Globe2, Layers, Music2, X } from 'lucide-react';
 import { MOOD_LABELS } from '../../data/themes';
-import { formatFirestoreActionError } from '../../firebase/catalogService';
-import type { FirestoreSongDoc, FirestoreThemeDoc, SongFormInput } from '../../types/firebase';
+import type { CatalogSongEntry, CatalogThemeEntry, SongFormInput } from '../../types/catalog';
 import type { MoodTag } from '../../types/radio';
+import { formatAdminError } from '../../utils/adminApi';
 import {
   COMMON_LANGUAGES,
   extractYouTubeVideoId,
   parseDurationInput,
   VALID_MOODS,
-} from '../../utils/firebaseCatalog';
+} from '../../utils/catalogEngine';
 import { ModernSelect, type ModernSelectOption } from './ModernSelect';
 
 interface AdminSongModalProps {
   open: boolean;
-  editingSong: FirestoreSongDoc | null;
-  themes: FirestoreThemeDoc[];
+  editingSong: CatalogSongEntry | null;
+  themes: CatalogThemeEntry[];
   defaultThemeId: string;
   defaultSortOrder: number;
   onClose: () => void;
-  onSubmit: (input: SongFormInput, isEdit: boolean) => Promise<void>;
+  onSubmit: (
+    input: SongFormInput,
+    isEdit: boolean,
+    previousThemeId?: string,
+  ) => Promise<void>;
 }
 
 export function AdminSongModal({
@@ -120,7 +124,7 @@ export function AdminSongModal({
       return;
     }
     if (!themeId) {
-      setError('Please select a theme first (sync default themes if none exist yet).');
+      setError('Please select a theme first.');
       return;
     }
     if (!effectiveLanguage || effectiveLanguage.length < 2) {
@@ -147,10 +151,11 @@ export function AdminSongModal({
           sortOrder,
         },
         Boolean(editingSong),
+        editingSong?.themeId,
       );
       onClose();
     } catch (err) {
-      setError(formatFirestoreActionError(err, 'Failed to save song.'));
+      setError(formatAdminError(err, 'Failed to save song.'));
     } finally {
       setSaving(false);
     }
@@ -171,10 +176,10 @@ export function AdminSongModal({
         <div className="shrink-0 flex items-center justify-between gap-3 px-4 sm:px-6 py-3.5 sm:py-4 border-b border-white/10 bg-[#14110f]">
           <div className="min-w-0">
             <h2 className="text-base font-bold text-white truncate">
-              {editingSong ? 'Edit Song Metadata' : 'Add Song to Firebase Catalog'}
+              {editingSong ? 'Edit Song Metadata' : 'Add Song to Category JSON'}
             </h2>
             <p className="text-xs text-stone-400 truncate">
-              Assign station theme, language, and moods for instant live playback.
+              Commits compact song metadata directly to <span className="font-mono-tabular">public/catalog/songs/</span>.
             </p>
           </div>
           <button
@@ -194,7 +199,6 @@ export function AdminSongModal({
             </div>
           )}
 
-          {/* YouTube URL / Video ID with live preview */}
           <div className="flex flex-col sm:flex-row gap-3.5 items-start">
             <div className="w-full sm:w-28 h-28 sm:h-16 rounded-xl overflow-hidden border border-white/10 bg-stone-900 shrink-0 flex items-center justify-center">
               {extractedVideoId ? (

@@ -1,10 +1,10 @@
 import type {
-  FirestorePresenceDoc,
-  FirestoreSongDoc,
-  FirestoreThemeDoc,
+  CatalogSongEntry,
+  CatalogThemeEntry,
+  CompactCatalogSong,
   SongFormInput,
   ThemeFormInput,
-} from '../types/firebase';
+} from '../types/catalog';
 import type {
   ArtworkMode,
   MoodTag,
@@ -16,7 +16,6 @@ import type {
 } from '../types/radio';
 import { formatDurationSeconds, inferTrackLanguage, inferTrackMoods } from './playlistParser';
 
-// Blueprint-synchronized constants (verbatim match with firebase-blueprint.json & firestore.rules)
 export const VALID_MOODS: readonly MoodTag[] = [
   'happy',
   'romantic',
@@ -174,10 +173,7 @@ export function buildThemePaletteFromColors(
   };
 }
 
-export function sanitizeThemePayload(
-  input: ThemeFormInput,
-  adminUid: string,
-): Omit<FirestoreThemeDoc, 'createdAt' | 'updatedAt'> {
+export function sanitizeThemePayload(input: ThemeFormInput): CatalogThemeEntry {
   const id = slugifyThemeId(input.id || input.slug || input.name);
   if (!id || id.length < 2 || !SLUG_ID_REGEX.test(id)) {
     throw new Error('Theme slug must be at least 2 lowercase letters, numbers, or hyphens.');
@@ -246,14 +242,10 @@ export function sanitizeThemePayload(
     artworkMode,
     artworkPresetId,
     artworkUrl,
-    createdBy: clampString(adminUid, 128),
   };
 }
 
-export function sanitizeSongPayload(
-  input: SongFormInput,
-  adminUid: string,
-): Omit<FirestoreSongDoc, 'createdAt' | 'updatedAt'> {
+export function sanitizeSongPayload(input: SongFormInput): CatalogSongEntry {
   const videoId = extractYouTubeVideoId(input.videoId);
   if (!videoId) {
     throw new Error('Please enter a valid YouTube URL or Video ID.');
@@ -280,7 +272,7 @@ export function sanitizeSongPayload(
   const rawId =
     input.id && DOC_ID_REGEX.test(input.id)
       ? input.id.slice(0, 128)
-      : `${themeId}_${videoId}_${Date.now().toString(36)}`.slice(0, 128);
+      : `${themeId}_${videoId}`.slice(0, 128);
 
   const thumbnail = clampString(
     input.thumbnail || `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
@@ -300,75 +292,116 @@ export function sanitizeSongPayload(
     thumbnail,
     isBlocked: Boolean(input.isBlocked),
     sortOrder: Math.max(0, Math.min(10000, Math.round(Number(input.sortOrder) || 0))),
-    createdBy: clampString(adminUid, 128),
   };
 }
 
-export function firestoreThemeToConfig(
-  doc: FirestoreThemeDoc,
+export function compactSongToEntry(
+  themeId: string,
+  raw: CompactCatalogSong & { durationSec?: number; durationLabel?: string; id?: string },
+  index: number,
+): CatalogSongEntry {
+  const videoId = extractYouTubeVideoId(raw.videoId) || raw.videoId;
+  const dur = parseDurationInput(raw.duration || raw.durationLabel || raw.durationSec || '3:45');
+  const moods = Array.isArray(raw.moods)
+    ? Array.from(new Set(raw.moods.filter((m): m is MoodTag => VALID_MOODS.includes(m))))
+    : (['relaxed'] as MoodTag[]);
+  if (moods.length === 0) moods.push('relaxed');
+
+  return {
+    id: raw.id && DOC_ID_REGEX.test(raw.id) ? raw.id : `${themeId}_${videoId}_${index}`,
+    themeId,
+    videoId,
+    title: clampString(raw.title || `Track ${index + 1}`, 180),
+    artist: clampString(raw.artist || 'Soniclet Selection', 120),
+    language: clampString(raw.language || 'Hindi', 40) || 'Hindi',
+    moods,
+    durationSec: dur.durationSec,
+    durationLabel: dur.durationLabel,
+    thumbnail: clampString(raw.thumbnail || `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`, 500),
+    isBlocked: Boolean(raw.isBlocked),
+    sortOrder: index,
+  };
+}
+
+export function entryToCompactSong(song: CatalogSongEntry): CompactCatalogSong {
+  const defaultThumb = `https://i.ytimg.com/vi/${song.videoId}/hqdefault.jpg`;
+  const compact: CompactCatalogSong = {
+    videoId: song.videoId,
+    title: song.title,
+    artist: song.artist,
+    language: song.language,
+    moods: song.moods,
+    duration: song.durationLabel || formatDurationSeconds(song.durationSec),
+  };
+  if (song.thumbnail && song.thumbnail !== defaultThumb) {
+    compact.thumbnail = song.thumbnail;
+  }
+  if (song.isBlocked) {
+    compact.isBlocked = true;
+  }
+  return compact;
+}
+
+export function themeEntryToConfig(
+  entry: CatalogThemeEntry,
   songsForTheme: TrackItem[],
   builtInFallback?: ThemeConfig,
 ): ThemeConfig {
   const palette = builtInFallback
     ? {
         ...builtInFallback.palette,
-        bg: doc.bgColor,
-        accent: doc.accentColor,
-        heroShadow: doc.heroShadow,
-        accentText: buildThemePaletteFromColors(doc.bgColor, doc.accentColor, doc.heroShadow)
-          .accentText,
+        bg: entry.bgColor,
+        accent: entry.accentColor,
+        heroShadow: entry.heroShadow,
+        accentText: buildThemePaletteFromColors(
+          entry.bgColor,
+          entry.accentColor,
+          entry.heroShadow,
+        ).accentText,
       }
-    : buildThemePaletteFromColors(doc.bgColor, doc.accentColor, doc.heroShadow);
+    : buildThemePaletteFromColors(entry.bgColor, entry.accentColor, entry.heroShadow);
 
   return {
-    id: doc.id,
-    slug: doc.slug,
+    id: entry.id,
+    slug: entry.slug,
     routeAliases: builtInFallback?.routeAliases,
-    name: doc.name,
-    hindiTitle: doc.hindiTitle,
-    topKicker: doc.topKicker,
-    subKicker: doc.subKicker,
-    description: doc.description,
-    sfxKind: doc.sfxKind,
-    sfxHindiLabel: doc.sfxHindiLabel,
-    sfxEnglishLabel: doc.sfxEnglishLabel,
-    moods: doc.moods,
-    bestTimePeriod: doc.bestTimePeriod,
+    name: entry.name,
+    hindiTitle: entry.hindiTitle,
+    topKicker: entry.topKicker,
+    subKicker: entry.subKicker,
+    description: entry.description,
+    sfxKind: entry.sfxKind,
+    sfxHindiLabel: entry.sfxHindiLabel,
+    sfxEnglishLabel: entry.sfxEnglishLabel,
+    moods: entry.moods,
+    bestTimePeriod: entry.bestTimePeriod,
     defaultPlaylistUrl: builtInFallback?.defaultPlaylistUrl ?? '',
     defaultPlaylistId: builtInFallback?.defaultPlaylistId ?? '',
     palette,
-    iconId: doc.iconId || undefined,
-    artworkMode: doc.artworkMode || 'default',
-    artworkPresetId: doc.artworkPresetId || undefined,
-    artworkUrl: doc.artworkUrl || undefined,
-    // When backed by Firestore songs, replace built-in buckets with live Firestore tracks
+    iconId: entry.iconId || undefined,
+    artworkMode: entry.artworkMode || 'default',
+    artworkPresetId: entry.artworkPresetId || undefined,
+    artworkUrl: entry.artworkUrl || undefined,
     playlistBuckets: undefined,
     seedTracks: songsForTheme,
   };
 }
 
-export function firestoreSongToTrack(doc: FirestoreSongDoc): TrackItem {
+export function songEntryToTrack(entry: CatalogSongEntry): TrackItem {
   return {
-    id: doc.id,
-    videoId: doc.videoId,
-    title: doc.title,
-    artist: doc.artist,
-    durationSec: doc.durationSec,
-    durationLabel: doc.durationLabel,
-    thumbnail: doc.thumbnail || `https://i.ytimg.com/vi/${doc.videoId}/hqdefault.jpg`,
-    language: doc.language,
-    moods: doc.moods,
+    id: entry.id,
+    videoId: entry.videoId,
+    title: entry.title,
+    artist: entry.artist,
+    durationSec: entry.durationSec,
+    durationLabel: entry.durationLabel,
+    thumbnail: entry.thumbnail || `https://i.ytimg.com/vi/${entry.videoId}/hqdefault.jpg`,
+    language: entry.language,
+    moods: entry.moods,
   };
 }
 
-/**
- * Extracts all unique built-in songs across a built-in ThemeConfig (buckets + seedTracks)
- * preserving explicit language and mood tags for clean Firestore seeding.
- */
-export function extractBuiltInSongsForTheme(
-  theme: ThemeConfig,
-  adminUid: string,
-): Array<Omit<FirestoreSongDoc, 'createdAt' | 'updatedAt'>> {
+export function extractBuiltInSongsForTheme(theme: ThemeConfig): CatalogSongEntry[] {
   const byVideo = new Map<string, TrackItem>();
 
   const addTrack = (track: TrackItem, bucketLang?: string, bucketMood?: MoodTag | 'all') => {
@@ -408,27 +441,24 @@ export function extractBuiltInSongsForTheme(
   }
 
   let idx = 0;
-  const results: Array<Omit<FirestoreSongDoc, 'createdAt' | 'updatedAt'>> = [];
+  const results: CatalogSongEntry[] = [];
   for (const track of byVideo.values()) {
     const safeId = `${theme.id}_${track.videoId}`.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 128);
     results.push(
-      sanitizeSongPayload(
-        {
-          id: safeId,
-          themeId: theme.id,
-          videoId: track.videoId,
-          title: track.title,
-          artist: track.artist,
-          language: track.language || 'Hindi',
-          moods: track.moods && track.moods.length > 0 ? track.moods : theme.moods,
-          durationSec: track.durationSec,
-          durationLabel: track.durationLabel,
-          thumbnail: track.thumbnail,
-          isBlocked: false,
-          sortOrder: idx,
-        },
-        adminUid,
-      ),
+      sanitizeSongPayload({
+        id: safeId,
+        themeId: theme.id,
+        videoId: track.videoId,
+        title: track.title,
+        artist: track.artist,
+        language: track.language || 'Hindi',
+        moods: track.moods && track.moods.length > 0 ? track.moods : theme.moods,
+        durationSec: track.durationSec,
+        durationLabel: track.durationLabel,
+        thumbnail: track.thumbnail,
+        isBlocked: false,
+        sortOrder: idx,
+      }),
     );
     idx += 1;
   }
@@ -540,7 +570,7 @@ export function parseBulkPlaylistText(
 }
 
 /**
- * Normalizes fetched or pasted tracks for review & deduplication before batch import to Firestore.
+ * Normalizes fetched or pasted tracks for review & deduplication before batch import.
  */
 export function prepareBulkImportTracks(
   incomingTracks: TrackItem[],
@@ -598,82 +628,75 @@ export function prepareBulkImportTracks(
   return drafts;
 }
 
-export function buildDefaultSeedThemes(
-  builtInThemes: ThemeConfig[],
-  adminUid: string,
-): Array<Omit<FirestoreThemeDoc, 'createdAt' | 'updatedAt'>> {
+export function buildDefaultSeedThemes(builtInThemes: ThemeConfig[]): CatalogThemeEntry[] {
   return builtInThemes.map((theme, idx) =>
-    sanitizeThemePayload(
-      {
-        id: theme.id,
-        slug: theme.slug,
-        name: theme.name,
-        hindiTitle: theme.hindiTitle,
-        topKicker: theme.topKicker,
-        subKicker: theme.subKicker,
-        description: theme.description,
-        sfxKind: theme.sfxKind,
-        sfxEnglishLabel: theme.sfxEnglishLabel,
-        sfxHindiLabel: theme.sfxHindiLabel,
-        moods: theme.moods,
-        bestTimePeriod: theme.bestTimePeriod,
-        accentColor: theme.palette.accent,
-        bgColor: theme.palette.bg,
-        heroShadow: theme.palette.heroShadow,
-        isBuiltIn: true,
-        isBlocked: false,
-        sortOrder: idx,
-      },
-      adminUid,
-    ),
+    sanitizeThemePayload({
+      id: theme.id,
+      slug: theme.slug,
+      name: theme.name,
+      hindiTitle: theme.hindiTitle,
+      topKicker: theme.topKicker,
+      subKicker: theme.subKicker,
+      description: theme.description,
+      sfxKind: theme.sfxKind,
+      sfxEnglishLabel: theme.sfxEnglishLabel,
+      sfxHindiLabel: theme.sfxHindiLabel,
+      moods: theme.moods,
+      bestTimePeriod: theme.bestTimePeriod,
+      accentColor: theme.palette.accent,
+      bgColor: theme.palette.bg,
+      heroShadow: theme.palette.heroShadow,
+      isBuiltIn: true,
+      isBlocked: false,
+      sortOrder: idx,
+    }),
   );
 }
 
 /**
- * Merges live Firestore themes & songs into the playable public ThemeConfig list.
- * Songs NEVER fall back to embedded playlists — only active Firestore songs are playable.
+ * Merges static JSON catalog themes & songs into the playable public ThemeConfig list.
  */
 export function mergePublicCatalog(
   builtInThemes: ThemeConfig[],
-  firestoreThemes: FirestoreThemeDoc[],
-  firestoreSongs: FirestoreSongDoc[],
+  catalogThemes: CatalogThemeEntry[],
+  catalogSongs: CatalogSongEntry[],
 ): {
   themes: ThemeConfig[];
-  isFirebaseBacked: boolean;
+  isCatalogBacked: boolean;
 } {
   const songsByTheme = new Map<string, TrackItem[]>();
 
-  const activeSongs = [...firestoreSongs]
+  const activeSongs = [...catalogSongs]
     .filter((s) => !s.isBlocked)
     .sort((a, b) => a.sortOrder - b.sortOrder);
 
   for (const song of activeSongs) {
     const list = songsByTheme.get(song.themeId) ?? [];
-    list.push(firestoreSongToTrack(song));
+    list.push(songEntryToTrack(song));
     songsByTheme.set(song.themeId, list);
   }
 
-  if (firestoreThemes.length === 0) {
+  if (catalogThemes.length === 0) {
     return {
       themes: builtInThemes.map((t) => ({
         ...t,
         playlistBuckets: undefined,
         seedTracks: songsByTheme.get(t.id) ?? [],
       })),
-      isFirebaseBacked: false,
+      isCatalogBacked: false,
     };
   }
 
   const builtInById = new Map(builtInThemes.map((t) => [t.id, t]));
 
-  const activeThemes = [...firestoreThemes]
+  const activeThemes = [...catalogThemes]
     .filter((t) => !t.isBlocked)
     .sort((a, b) => a.sortOrder - b.sortOrder);
 
-  const mergedThemes = activeThemes.map((doc) => {
-    const fallback = builtInById.get(doc.id);
-    const themeSongs = songsByTheme.get(doc.id) ?? [];
-    return firestoreThemeToConfig(doc, themeSongs, fallback);
+  const mergedThemes = activeThemes.map((entry) => {
+    const fallback = builtInById.get(entry.id);
+    const themeSongs = songsByTheme.get(entry.id) ?? [];
+    return themeEntryToConfig(entry, themeSongs, fallback);
   });
 
   return {
@@ -681,47 +704,6 @@ export function mergePublicCatalog(
       mergedThemes.length > 0
         ? mergedThemes
         : builtInThemes.map((t) => ({ ...t, playlistBuckets: undefined, seedTracks: [] })),
-    isFirebaseBacked: true,
+    isCatalogBacked: true,
   };
-}
-
-/**
- * Aggregates active listener sessions per theme using a sliding freshness window (default 55s).
- */
-export function aggregateActivePresence(
-  sessions: Array<{
-    sessionId: string;
-    themeId: string;
-    isActive: boolean;
-    updatedAtMs: number;
-  }>,
-  nowMs: number,
-  ttlMs = 55_000,
-): {
-  countsByTheme: Record<string, number>;
-  totalListeners: number;
-  activeSessions: number;
-} {
-  const countsByTheme: Record<string, number> = {};
-  let totalListeners = 0;
-
-  for (const session of sessions) {
-    if (!session.isActive) continue;
-    if (session.updatedAtMs > 0 && nowMs - session.updatedAtMs > ttlMs) continue;
-    countsByTheme[session.themeId] = (countsByTheme[session.themeId] ?? 0) + 1;
-    totalListeners += 1;
-  }
-
-  return {
-    countsByTheme,
-    totalListeners,
-    activeSessions: totalListeners,
-  };
-}
-
-export function presenceDocToMillis(doc: FirestorePresenceDoc): number {
-  const ts = doc.updatedAt;
-  if (!ts) return Date.now();
-  if (typeof ts.toMillis === 'function') return ts.toMillis();
-  return Date.now();
 }

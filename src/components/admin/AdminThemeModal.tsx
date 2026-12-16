@@ -12,15 +12,15 @@ import {
   X,
 } from 'lucide-react';
 import { MOOD_LABELS, TIME_PERIOD_LABELS } from '../../data/themes';
-import { formatFirestoreActionError } from '../../firebase/catalogService';
-import type { FirestoreThemeDoc, ThemeFormInput } from '../../types/firebase';
+import type { CatalogThemeEntry, ThemeFormInput } from '../../types/catalog';
 import type { ArtworkMode, MoodTag, SfxKind, TimePeriod } from '../../types/radio';
+import { formatAdminError } from '../../utils/adminApi';
 import {
   slugifyThemeId,
   VALID_MOODS,
   VALID_SFX_KINDS,
   VALID_TIME_PERIODS,
-} from '../../utils/firebaseCatalog';
+} from '../../utils/catalogEngine';
 import {
   ProceduralSvgArtwork,
   searchSvgArtworks,
@@ -40,7 +40,7 @@ import { ModernSelect, type ModernSelectOption } from './ModernSelect';
 
 interface AdminThemeModalProps {
   open: boolean;
-  editingTheme: FirestoreThemeDoc | null;
+  editingTheme: CatalogThemeEntry | null;
   defaultSortOrder: number;
   onClose: () => void;
   onSubmit: (input: ThemeFormInput, isEdit: boolean) => Promise<void>;
@@ -255,7 +255,7 @@ export function AdminThemeModal({
       );
       onClose();
     } catch (err) {
-      setError(formatFirestoreActionError(err, 'Failed to save theme.'));
+      setError(formatAdminError(err, 'Failed to save theme.'));
     } finally {
       setSaving(false);
     }
@@ -279,7 +279,7 @@ export function AdminThemeModal({
               {editingTheme ? `Edit Theme — ${editingTheme.name}` : 'Create New Station Theme'}
             </h2>
             <p className="text-xs text-stone-400 truncate">
-              Customize name, moods, 1,000+ SVG dropdown logos &amp; background SVG / image / video.
+              Creates a compact <span className="font-mono-tabular">public/catalog/songs/&lt;slug&gt;.json</span> file automatically.
             </p>
           </div>
           <button
@@ -299,7 +299,6 @@ export function AdminThemeModal({
             </div>
           )}
 
-          {/* Core Identity */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <label className="space-y-1.5 text-xs">
               <span className="text-stone-300 font-medium">English Name *</span>
@@ -507,7 +506,7 @@ export function AdminThemeModal({
             )}
           </div>
 
-          {/* Background Artwork Studio: Default | 1,000+ SVG Scenes | Custom Image URL | Custom Video URL */}
+          {/* Background Artwork Studio */}
           <div className="rounded-2xl border border-white/10 bg-white/[0.025] p-4 space-y-3.5" data-testid="artwork-studio">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="text-xs font-semibold text-white flex items-center gap-1.5">
@@ -516,7 +515,6 @@ export function AdminThemeModal({
               </div>
             </div>
 
-            {/* Artwork Mode Selector */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {(
                 [

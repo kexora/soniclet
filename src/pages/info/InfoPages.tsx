@@ -921,11 +921,10 @@ export function InfoPageView({
                     <p>
                       Restricted administrative panels used to curate and manage public web radio
                       station themes are accessible exclusively to authorized Soniclet
-                      administrators. Authentication is enforced via Google Sign-In (OAuth 2.0 /
-                      Firebase Authentication). Basic account verification tokens are checked
-                      strictly to validate administrative privileges. Any unauthorized Google account
-                      attempting to access administrative routes is immediately signed out and
-                      redirected to the public radio interface.
+                      administrators. Authentication is verified via server-side environment
+                      credentials and cryptographically signed HMAC-SHA256 session tokens inside
+                      Cloudflare Pages Functions. Public visitors never encounter login prompts or
+                      user account tracking.
                     </p>
                   </div>
 
@@ -1141,9 +1140,10 @@ export function InfoPageView({
                       Platform.
                     </li>
                     <li>
-                      <strong className="text-white">Google Firebase Authentication:</strong> Used
-                      strictly on the Web Platform to verify authorized administrator sign-ins for
-                      station curation. Public listeners are never prompted to sign in.
+                      <strong className="text-white">Cloudflare Pages Functions &amp; GitHub Catalog:</strong>{' '}
+                      Station metadata and curated tracklists are served directly as compact static
+                      JSON files from our edge CDN, with authenticated server-side repository updates
+                      for authorized curators. Public listeners are never prompted to sign in.
                     </li>
                     <li>
                       <strong className="text-white">

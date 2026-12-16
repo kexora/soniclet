@@ -1,8 +1,14 @@
-import { useEffect, useState } from 'react';
-import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
-import { verifyAdminAccess } from '../../firebase/catalogService';
-import { auth, googleProvider } from '../../firebase/config';
+import { useCallback, useEffect, useState } from 'react';
 import type { ThemeId } from '../../types/radio';
+import {
+  formatAdminError,
+  getAdminStatus,
+  loginAdmin,
+  logoutAdmin,
+  verifyAdminSession,
+  type AdminSessionResponse,
+  type AdminStatusResponse,
+} from '../../utils/adminApi';
 import { AdminLoginView } from './AdminLoginView';
 import { AdminPanel } from './AdminPanel';
 
@@ -17,103 +23,49 @@ export function AdminRouteContainer({
   totalLiveListeners,
   onBackToRadio,
 }: AdminRouteContainerProps) {
-  const [user, setUser] = useState<User | null>(null);
+  const [status, setStatus] = useState<AdminStatusResponse | null>(null);
+  const [session, setSession] = useState<AdminSessionResponse | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [signingIn, setSigningIn] = useState(false);
-  const [adminState, setAdminState] = useState<{
-    checked: boolean;
-    isAdmin: boolean;
-    role: 'superadmin' | 'admin' | null;
-  }>({ checked: false, isAdmin: false, role: null });
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  const checkSession = useCallback(async () => {
+    setAuthLoading(true);
+    try {
+      const serverStatus = await getAdminStatus();
+      setStatus(serverStatus);
+      if (!serverStatus.authConfigured) {
+        setSession(null);
+        return;
+      }
+      try {
+        const activeSession = await verifyAdminSession();
+        setSession(activeSession.authenticated ? activeSession : null);
+      } catch {
+        setSession(null);
+      }
+    } catch (err) {
+      setErrorMessage(formatAdminError(err, 'Unable to reach admin status endpoint.'));
+      setSession(null);
+    } finally {
+      setAuthLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
-    let active = true;
+    void checkSession();
+  }, [checkSession]);
 
-    const ejectNonAdminToPreviousPage = async () => {
-      try {
-        await signOut(auth);
-      } catch {
-        // Best-effort sign-out before redirect
-      }
-      if (!active) return;
-
-      // Return user cleanly to the previous page if same-origin history exists,
-      // otherwise replace /admin with the active radio station page.
-      if (typeof window !== 'undefined' && window.history.length > 1) {
-        const sameOriginReferrer =
-          document.referrer &&
-          (() => {
-            try {
-              const refUrl = new URL(document.referrer);
-              return refUrl.origin === window.location.origin && !refUrl.pathname.startsWith('/admin');
-            } catch {
-              return false;
-            }
-          })();
-        if (sameOriginReferrer) {
-          window.history.back();
-          return;
-        }
-      }
-      onBackToRadio(undefined, { replace: true });
-    };
-
-    const unsub = onAuthStateChanged(auth, async (nextUser) => {
-      if (!active) return;
-      setUser(nextUser);
-      setErrorMessage(null);
-
-      if (!nextUser) {
-        setAdminState({ checked: true, isAdmin: false, role: null });
-        setAuthLoading(false);
-        return;
-      }
-
-      setAuthLoading(true);
-      try {
-        const res = await verifyAdminAccess(nextUser);
-        if (!active) return;
-        if (!res.isAdmin || !res.role) {
-          setAdminState({ checked: true, isAdmin: false, role: null });
-          setAuthLoading(false);
-          await ejectNonAdminToPreviousPage();
-          return;
-        }
-        setAdminState({ checked: true, isAdmin: true, role: res.role });
-      } catch {
-        if (!active) return;
-        setAdminState({ checked: true, isAdmin: false, role: null });
-        setAuthLoading(false);
-        await ejectNonAdminToPreviousPage();
-        return;
-      } finally {
-        if (active) setAuthLoading(false);
-      }
-    });
-
-    return () => {
-      active = false;
-      unsub();
-    };
-  }, [onBackToRadio]);
-
-  const handleGoogleSignIn = async () => {
+  const handleLogin = async (adminId: string, password: string) => {
     setErrorMessage(null);
     setSigningIn(true);
     try {
-      await signInWithPopup(auth, googleProvider);
+      await loginAdmin(adminId, password);
+      const verified = await verifyAdminSession();
+      setSession(verified);
     } catch (err) {
-      const code = (err as { code?: string })?.code ?? '';
-      if (code === 'auth/popup-closed-by-user') {
-        setErrorMessage('Sign-in popup was closed before completing login.');
-      } else if (code === 'auth/unauthorized-domain') {
-        setErrorMessage(
-          'This domain is not yet allowlisted in Firebase Auth. Please add it under Firebase Console → Authentication → Settings → Authorized domains.',
-        );
-      } else {
-        setErrorMessage(err instanceof Error ? err.message : 'Google Sign-In failed.');
-      }
+      setErrorMessage(formatAdminError(err, 'Invalid Admin ID or Password.'));
+      setSession(null);
     } finally {
       setSigningIn(false);
     }
@@ -121,17 +73,21 @@ export function AdminRouteContainer({
 
   const handleSignOut = async () => {
     setErrorMessage(null);
-    await signOut(auth);
+    await logoutAdmin();
+    setSession(null);
   };
 
-  if (user && adminState.checked && adminState.isAdmin && adminState.role) {
+  if (session?.authenticated) {
     return (
       <AdminPanel
-        user={user}
-        adminRole={adminState.role}
+        session={session}
         liveCountsByTheme={liveCountsByTheme}
         totalLiveListeners={totalLiveListeners}
-        onSignOut={handleSignOut}
+        onSignOut={() => void handleSignOut()}
+        onSessionExpired={() => {
+          setSession(null);
+          setErrorMessage('Session expired. Please sign in again.');
+        }}
         onBackToRadio={(themeId) => onBackToRadio(themeId)}
       />
     );
@@ -141,11 +97,9 @@ export function AdminRouteContainer({
     <AdminLoginView
       authLoading={authLoading}
       signingIn={signingIn}
-      user={user}
-      accessDenied={Boolean(user && adminState.checked && !adminState.isAdmin)}
+      status={status}
       errorMessage={errorMessage}
-      onGoogleSignIn={handleGoogleSignIn}
-      onSignOut={handleSignOut}
+      onLogin={handleLogin}
       onBackToRadio={() => onBackToRadio(undefined, { replace: true })}
     />
   );

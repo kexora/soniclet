@@ -6,21 +6,40 @@ import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocket, WebSocketServer } from 'ws';
-import { isPresenceThemeId, PresenceManager } from './src/server/presenceManager.ts';
 import {
-  extractPlaylistId,
-  extractYtInitialDataTracks,
-  formatDurationSeconds,
-  inferTrackLanguage,
-  inferTrackMoods,
-  parseIsoDurationToSeconds,
-  parseYouTubeRssFeed,
-} from './src/utils/playlistParser.ts';
+  buildAdminSessionCookie,
+  extractTokenFromRequest,
+  githubDeleteFile,
+  githubWriteJsonFile,
+  isAdminAuthConfigured,
+  isGithubSyncConfigured,
+  isValidGithubRepo,
+  requireAuthenticatedAdmin,
+  signAdminSessionToken,
+  verifyAdminCredentials,
+  verifyAdminSessionToken,
+} from './functions/_lib/adminCore.ts';
+import {
+  applyCatalogMutation,
+  loadFullCatalogFromAdapter,
+  type CatalogMutationAction,
+  type CatalogStorageAdapter,
+} from './functions/_lib/catalogMutations.ts';
+import type { CloudflareEnv } from './functions/_lib/types.ts';
+import {
+  fetchYouTubeOembedBatch,
+  resolveYouTubePlaylist,
+} from './functions/_lib/youtubeFetcher.ts';
+import { isPresenceThemeId, PresenceManager } from './src/server/presenceManager.ts';
+import { normalizeCatalogThemes } from './src/songs/index.ts';
+import type { CatalogThemeEntry, CompactCatalogSong } from './src/types/catalog.ts';
+import type { MoodTag, ThemeId, ThemePlaylistOverride, ThemePlaylistSlot } from './src/types/radio.ts';
+import { slugifyThemeId } from './src/utils/catalogEngine.ts';
+import { extractPlaylistId } from './src/utils/playlistParser.ts';
 import {
   generateSitemapXml,
   type ThemeSitemapEntry,
 } from './src/utils/sitemapGenerator.ts';
-import type { ThemeId, ThemePlaylistOverride, TrackItem } from './src/types/radio.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -29,8 +48,11 @@ const PORT = Number(process.env.PORT ?? 3000);
 const DATA_DIR = path.join(__dirname, 'data');
 const PAGES_DATA_DIR = path.join(DATA_DIR, 'pages');
 const CONFIG_FILE = path.join(DATA_DIR, 'playlists.json');
+const PUBLIC_CATALOG_DIR = path.join(__dirname, 'public', 'catalog');
+const PUBLIC_THEMES_FILE = path.join(PUBLIC_CATALOG_DIR, 'themes.json');
+const PUBLIC_SONGS_DIR = path.join(PUBLIC_CATALOG_DIR, 'songs');
 
-const VALID_THEME_IDS: ThemeId[] = [
+const BUILTIN_THEME_IDS: ThemeId[] = [
   'deluxe-salon',
   'bus-driver',
   'bhojpuri-bangers',
@@ -40,39 +62,162 @@ const VALID_THEME_IDS: ThemeId[] = [
   'corporate-majdoor',
 ];
 
-function isValidThemeId(id: string): id is ThemeId {
-  return VALID_THEME_IDS.includes(id as ThemeId);
+function getEnvConfig(): CloudflareEnv {
+  return {
+    ADMIN_ID: process.env.ADMIN_ID,
+    ADMIN_PASSWORD: process.env.ADMIN_PASSWORD,
+    ADMIN_PASSWORD_HASH: process.env.ADMIN_PASSWORD_HASH,
+    ADMIN_SESSION_SECRET: process.env.ADMIN_SESSION_SECRET,
+    GITHUB_TOKEN: process.env.GITHUB_TOKEN,
+    GITHUB_REPO: process.env.GITHUB_REPO,
+    GITHUB_BRANCH: process.env.GITHUB_BRANCH,
+    YOUTUBE_API_KEY: process.env.YOUTUBE_API_KEY,
+  };
+}
+
+function assertSafeCatalogSlug(rawSlug: string): string {
+  const clean = slugifyThemeId(rawSlug);
+  if (!clean || !/^[a-z0-9-]+$/.test(clean)) {
+    throw new Error(`Invalid catalog slug: ${rawSlug}`);
+  }
+  return clean;
+}
+
+async function readLocalThemesFile(): Promise<CatalogThemeEntry[]> {
+  try {
+    const raw = await fs.readFile(PUBLIC_THEMES_FILE, 'utf8');
+    return normalizeCatalogThemes(JSON.parse(raw));
+  } catch {
+    return [];
+  }
+}
+
+async function getAllKnownThemeIds(): Promise<Set<string>> {
+  const known = new Set<string>(BUILTIN_THEME_IDS);
+  const catalogThemes = await readLocalThemesFile();
+  for (const t of catalogThemes) {
+    if (t.id) known.add(t.id);
+    if (t.slug) known.add(t.slug);
+  }
+  return known;
+}
+
+async function isValidThemeId(id: string): Promise<boolean> {
+  if (!id || !/^[a-z0-9-]+$/i.test(id)) return false;
+  const known = await getAllKnownThemeIds();
+  return known.has(id);
+}
+
+function createLocalAndGithubCatalogAdapter(env: CloudflareEnv): CatalogStorageAdapter {
+  const githubReady = isGithubSyncConfigured(env);
+
+  return {
+    readThemes: readLocalThemesFile,
+
+    writeThemes: async (themes, commitMessage) => {
+      await fs.mkdir(PUBLIC_CATALOG_DIR, { recursive: true });
+      await fs.writeFile(PUBLIC_THEMES_FILE, `${JSON.stringify(themes, null, 2)}\n`, 'utf8');
+      if (githubReady) {
+        await githubWriteJsonFile(env, 'public/catalog/themes.json', themes, commitMessage);
+      }
+    },
+
+    readCategorySongs: async (slug) => {
+      const safeSlug = assertSafeCatalogSlug(slug);
+      try {
+        const raw = await fs.readFile(path.join(PUBLIC_SONGS_DIR, `${safeSlug}.json`), 'utf8');
+        const parsed = JSON.parse(raw) as unknown;
+        return Array.isArray(parsed) ? (parsed as CompactCatalogSong[]) : [];
+      } catch {
+        return null;
+      }
+    },
+
+    writeCategorySongs: async (slug, songs, commitMessage) => {
+      const safeSlug = assertSafeCatalogSlug(slug);
+      await fs.mkdir(PUBLIC_SONGS_DIR, { recursive: true });
+      await fs.writeFile(
+        path.join(PUBLIC_SONGS_DIR, `${safeSlug}.json`),
+        `${JSON.stringify(songs, null, 2)}\n`,
+        'utf8',
+      );
+      if (githubReady) {
+        await githubWriteJsonFile(
+          env,
+          `public/catalog/songs/${safeSlug}.json`,
+          songs,
+          commitMessage,
+        );
+      }
+    },
+
+    deleteCategorySongs: async (slug, commitMessage) => {
+      const safeSlug = assertSafeCatalogSlug(slug);
+      try {
+        await fs.unlink(path.join(PUBLIC_SONGS_DIR, `${safeSlug}.json`));
+      } catch {
+        // Ignore if file already absent locally
+      }
+      if (githubReady) {
+        await githubDeleteFile(env, `public/catalog/songs/${safeSlug}.json`, commitMessage);
+      }
+    },
+  };
+}
+
+function buildWebRequest(req: express.Request): Request {
+  const protocol = req.protocol || 'http';
+  const host = req.get('host') || `localhost:${PORT}`;
+  const url = `${protocol}://${host}${req.originalUrl}`;
+  const headers = new Headers();
+  for (const [k, v] of Object.entries(req.headers)) {
+    if (Array.isArray(v)) {
+      headers.set(k, v.join(', '));
+    } else if (typeof v === 'string') {
+      headers.set(k, v);
+    }
+  }
+  return new Request(url, { method: req.method, headers });
+}
+
+async function sendWebResponse(expressRes: express.Response, webRes: Response): Promise<void> {
+  expressRes.status(webRes.status);
+  webRes.headers.forEach((value, key) => {
+    expressRes.setHeader(key, value);
+  });
+  const text = await webRes.text();
+  expressRes.send(text);
 }
 
 interface PagePlaylistFileData {
   themeId: ThemeId;
-  slots: Record<string, import('./src/types/radio.ts').ThemePlaylistSlot>;
+  slots: Record<string, ThemePlaylistSlot>;
   updatedAt?: string;
 }
 
 async function readPagePlaylistConfig(themeId: ThemeId): Promise<PagePlaylistFileData> {
-  const filePath = path.join(PAGES_DATA_DIR, `${themeId}.json`);
+  const safeId = assertSafeCatalogSlug(themeId);
+  const filePath = path.join(PAGES_DATA_DIR, `${safeId}.json`);
   try {
     const raw = await fs.readFile(filePath, 'utf8');
     const parsed = JSON.parse(raw) as Partial<PagePlaylistFileData>;
     return {
-      themeId,
+      themeId: safeId,
       slots: parsed.slots && typeof parsed.slots === 'object' ? parsed.slots : {},
       updatedAt: parsed.updatedAt,
     };
   } catch {
-    // Fallback migrate legacy single-file config if present
     try {
       const legacyRaw = await fs.readFile(CONFIG_FILE, 'utf8');
       const legacy = JSON.parse(legacyRaw) as Partial<Record<ThemeId, ThemePlaylistOverride>>;
-      const entry = legacy[themeId];
+      const entry = legacy[safeId];
       if (entry && Array.isArray(entry.tracks) && entry.tracks.length > 0) {
         return {
-          themeId,
+          themeId: safeId,
           slots: entry.slots ?? {
             'all::all': {
               slotKey: 'all::all',
-              themeId,
+              themeId: safeId,
               language: 'all',
               mood: 'all',
               playlistUrl: entry.playlistUrl,
@@ -89,235 +234,245 @@ async function readPagePlaylistConfig(themeId: ThemeId): Promise<PagePlaylistFil
     } catch {
       // No legacy config
     }
-    return { themeId, slots: {} };
+    return { themeId: safeId, slots: {} };
   }
 }
 
 async function writePagePlaylistConfig(data: PagePlaylistFileData): Promise<void> {
+  const safeId = assertSafeCatalogSlug(data.themeId);
   await fs.mkdir(PAGES_DATA_DIR, { recursive: true });
-  const filePath = path.join(PAGES_DATA_DIR, `${data.themeId}.json`);
-  await fs.writeFile(filePath, JSON.stringify(data, null, 2), 'utf8');
+  const filePath = path.join(PAGES_DATA_DIR, `${safeId}.json`);
+  await fs.writeFile(filePath, JSON.stringify({ ...data, themeId: safeId }, null, 2), 'utf8');
 }
 
 async function readAllPagePlaylistConfigs(): Promise<Partial<Record<ThemeId, PagePlaylistFileData>>> {
   const result: Partial<Record<ThemeId, PagePlaylistFileData>> = {};
+  const ids = Array.from(await getAllKnownThemeIds());
   await Promise.all(
-    VALID_THEME_IDS.map(async (themeId) => {
-      const cfg = await readPagePlaylistConfig(themeId);
-      if (Object.keys(cfg.slots).length > 0) {
-        result[themeId] = cfg;
+    ids.map(async (themeId) => {
+      try {
+        const cfg = await readPagePlaylistConfig(themeId);
+        if (Object.keys(cfg.slots).length > 0) {
+          result[themeId] = cfg;
+        }
+      } catch {
+        // Ignore invalid theme IDs
       }
     }),
   );
   return result;
 }
 
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36';
-
-async function fetchWithTimeout(url: string, timeoutMs = 8000): Promise<Response> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    return await fetch(url, {
-      signal: controller.signal,
-      headers: {
-        'User-Agent': USER_AGENT,
-        'Accept-Language': 'en-US,en;q=0.9',
-      },
-    });
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-async function fetchFromYouTubeDataApi(
-  playlistId: string,
-  apiKey: string,
-  explicitLanguage?: string,
-  explicitMood?: import('./src/types/radio.ts').MoodTag,
-): Promise<{ playlistTitle: string | null; tracks: TrackItem[] } | null> {
-  const playlistMetaUrl = `https://www.googleapis.com/youtube/v3/playlists?part=snippet&id=${encodeURIComponent(
-    playlistId,
-  )}&key=${encodeURIComponent(apiKey)}`;
-  const itemsUrl = `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet,contentDetails&maxResults=50&playlistId=${encodeURIComponent(
-    playlistId,
-  )}&key=${encodeURIComponent(apiKey)}`;
-
-  const [metaRes, itemsRes] = await Promise.all([
-    fetchWithTimeout(playlistMetaUrl),
-    fetchWithTimeout(itemsUrl),
-  ]);
-
-  if (!itemsRes.ok) {
-    return null;
-  }
-
-  const metaJson = metaRes.ok
-    ? ((await metaRes.json()) as { items?: Array<{ snippet?: { title?: string } }> })
-    : { items: [] };
-  const itemsJson = (await itemsRes.json()) as {
-    items?: Array<{
-      snippet?: {
-        title?: string;
-        videoOwnerChannelTitle?: string;
-        thumbnails?: { high?: { url?: string }; medium?: { url?: string } };
-      };
-      contentDetails?: { videoId?: string };
-    }>;
-  };
-
-  const rawItems = (itemsJson.items ?? []).filter(
-    (it) => it.contentDetails?.videoId && it.snippet?.title !== 'Private video' && it.snippet?.title !== 'Deleted video',
-  );
-  if (rawItems.length === 0) return null;
-
-  const videoIds = rawItems
-    .map((it) => it.contentDetails?.videoId)
-    .filter((id): id is string => Boolean(id))
-    .slice(0, 50);
-
-  const durationMap = new Map<string, number>();
-  if (videoIds.length > 0) {
-    const videosUrl = `https://www.googleapis.com/youtube/v3/videos?part=contentDetails&id=${encodeURIComponent(
-      videoIds.join(','),
-    )}&key=${encodeURIComponent(apiKey)}`;
-    const vidRes = await fetchWithTimeout(videosUrl);
-    if (vidRes.ok) {
-      const vidJson = (await vidRes.json()) as {
-        items?: Array<{ id?: string; contentDetails?: { duration?: string } }>;
-      };
-      for (const v of vidJson.items ?? []) {
-        if (v.id && v.contentDetails?.duration) {
-          durationMap.set(v.id, parseIsoDurationToSeconds(v.contentDetails.duration));
-        }
-      }
-    }
-  }
-
-  const tracks: TrackItem[] = rawItems.map((it, idx) => {
-    const vid = it.contentDetails?.videoId ?? '';
-    const durSec = durationMap.get(vid) || 225;
-    const title = it.snippet?.title ?? `Track ${idx + 1}`;
-    const artist = (it.snippet?.videoOwnerChannelTitle ?? 'YouTube Music').replace(/ - Topic$/, '');
-    const inferredMoods = inferTrackMoods(title, artist);
-    return {
-      id: `api-${vid}-${idx}`,
-      videoId: vid,
-      title,
-      artist,
-      durationSec: durSec,
-      durationLabel: formatDurationSeconds(durSec),
-      thumbnail: it.snippet?.thumbnails?.high?.url ?? it.snippet?.thumbnails?.medium?.url,
-      language: inferTrackLanguage(title, artist, explicitLanguage),
-      moods: explicitMood
-        ? Array.from(new Set([explicitMood, ...inferredMoods]))
-        : inferredMoods,
-    };
-  });
-
-  return {
-    playlistTitle: metaJson.items?.[0]?.snippet?.title ?? null,
-    tracks,
-  };
-}
-
-async function resolveYouTubePlaylist(
-  playlistId: string,
-  explicitLanguage?: string,
-  explicitMood?: import('./src/types/radio.ts').MoodTag,
-): Promise<{
-  playlistId: string;
-  playlistTitle: string | null;
-  source: 'youtube-api-v3' | 'yt-html' | 'yt-rss';
-  tracks: TrackItem[];
-}> {
-  const apiKey = process.env.YOUTUBE_API_KEY?.trim();
-  if (apiKey) {
-    try {
-      const apiResult = await fetchFromYouTubeDataApi(
-        playlistId,
-        apiKey,
-        explicitLanguage,
-        explicitMood,
-      );
-      if (apiResult && apiResult.tracks.length > 0) {
-        return {
-          playlistId,
-          playlistTitle: apiResult.playlistTitle,
-          source: 'youtube-api-v3',
-          tracks: apiResult.tracks,
-        };
-      }
-    } catch {
-      // Fall through to HTML/RSS parser
-    }
-  }
-
-  // Fallback 1: Direct YouTube playlist page ytInitialData extraction
-  try {
-    const htmlRes = await fetchWithTimeout(
-      `https://www.youtube.com/playlist?list=${encodeURIComponent(playlistId)}`,
-      8500,
-    );
-    if (htmlRes.ok) {
-      const html = await htmlRes.text();
-      const parsed = extractYtInitialDataTracks(html, explicitLanguage, explicitMood);
-      if (parsed.tracks.length > 0) {
-        return {
-          playlistId,
-          playlistTitle: parsed.playlistTitle,
-          source: 'yt-html',
-          tracks: parsed.tracks,
-        };
-      }
-    }
-  } catch {
-    // Fall through to RSS
-  }
-
-  // Fallback 2: YouTube RSS feed (supports standard PL... playlists cleanly)
-  const rssRes = await fetchWithTimeout(
-    `https://www.youtube.com/feeds/videos.xml?playlist_id=${encodeURIComponent(playlistId)}`,
-    7000,
-  );
-  if (rssRes.ok) {
-    const xml = await rssRes.text();
-    const parsed = parseYouTubeRssFeed(xml, explicitLanguage, explicitMood);
-    if (parsed.tracks.length > 0) {
-      return {
-        playlistId,
-        playlistTitle: parsed.playlistTitle,
-        source: 'yt-rss',
-        tracks: parsed.tracks,
-      };
-    }
-  }
-
-  throw new Error(
-    'Could not fetch tracks from this playlist. Make sure the YT Music playlist is Public or Unlisted (not Private), or configure YOUTUBE_API_KEY.',
-  );
-}
-
 async function startServer() {
   const app = express();
-  app.use(express.json({ limit: '1mb' }));
+  app.use(express.json({ limit: '2mb' }));
+
+  // Ensure live catalog JSONs reflect Admin updates immediately in dev & server preview
+  app.use(
+    '/catalog',
+    express.static(PUBLIC_CATALOG_DIR, {
+      setHeaders: (res) => {
+        res.setHeader('Cache-Control', 'no-store');
+      },
+    }),
+  );
+  app.use('/catalog', (_req, res) => {
+    res.status(404).json({ error: 'Catalog file not found.' });
+  });
+
+  // In dev mode, neutralize any previously installed PWA/dev Service Worker so browsers never serve stale HTML/JS
+  if (process.env.NODE_ENV !== 'production') {
+    const cleanupSwHandler = (_req: express.Request, res: express.Response) => {
+      res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-store');
+      res.send(
+        [
+          "self.addEventListener('install', () => self.skipWaiting());",
+          "self.addEventListener('activate', (event) => {",
+          '  event.waitUntil((async () => {',
+          '    const keys = await caches.keys();',
+          '    await Promise.all(keys.map((k) => caches.delete(k)));',
+          '    await self.registration.unregister();',
+          "    const windowClients = await self.clients.matchAll({ type: 'window' });",
+          '    for (const client of windowClients) {',
+          '      if (client && typeof client.navigate === "function") {',
+          '        client.navigate(client.url).catch(() => {});',
+          '      }',
+          '    }',
+          '  })());',
+          '});',
+        ].join('\n'),
+      );
+    };
+    app.get('/dev-sw.js', cleanupSwHandler);
+    app.get('/sw.js', cleanupSwHandler);
+  }
 
   app.get('/api/health', (_req, res) => {
     res.json({
       ok: true,
+      runtime: 'node-express',
+      hasPresenceWs: true,
       hasYouTubeApiKey: Boolean(process.env.YOUTUBE_API_KEY?.trim()),
     });
+  });
+
+  // Admin API (parity with Cloudflare Pages Functions under /functions/api/admin/*)
+  app.get('/api/admin/status', (_req, res) => {
+    const env = getEnvConfig();
+    const githubReady = isGithubSyncConfigured(env);
+    const repo = isValidGithubRepo(env.GITHUB_REPO) ? (env.GITHUB_REPO ?? '').trim() : null;
+    const branch = (env.GITHUB_BRANCH ?? 'main').trim() || 'main';
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({
+      authConfigured: isAdminAuthConfigured(env),
+      githubConfigured: githubReady,
+      youtubeApiConfigured: Boolean(env.YOUTUBE_API_KEY?.trim()),
+      repo,
+      branch,
+      storageMode: githubReady ? 'local-and-github' : 'local-disk',
+    });
+  });
+
+  app.post('/api/admin/login', async (req, res) => {
+    const env = getEnvConfig();
+    const body = (req.body ?? {}) as { adminId?: unknown; password?: unknown };
+    const adminId = typeof body.adminId === 'string' ? body.adminId : '';
+    const password = typeof body.password === 'string' ? body.password : '';
+
+    const check = await verifyAdminCredentials(env, adminId, password);
+    if (!check.ok || !check.adminId) {
+      res.status(check.status).json({ error: check.error ?? 'Authentication failed.' });
+      return;
+    }
+
+    const { token, expiresAt } = await signAdminSessionToken(env, check.adminId);
+    const reqUrl = `${req.protocol || 'http'}://${req.get('host') || `localhost:${PORT}`}${req.originalUrl}`;
+    const cookie = buildAdminSessionCookie(token, reqUrl, false);
+    res.setHeader('Set-Cookie', cookie);
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ ok: true, token, adminId: check.adminId, expiresAt });
+  });
+
+  app.post('/api/admin/logout', (req, res) => {
+    const reqUrl = `${req.protocol || 'http'}://${req.get('host') || `localhost:${PORT}`}${req.originalUrl}`;
+    const clearCookie = buildAdminSessionCookie('', reqUrl, true);
+    res.setHeader('Set-Cookie', clearCookie);
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ ok: true });
+  });
+
+  app.get('/api/admin/session', async (req, res) => {
+    const env = getEnvConfig();
+    const githubReady = isGithubSyncConfigured(env);
+    const repo = isValidGithubRepo(env.GITHUB_REPO) ? (env.GITHUB_REPO ?? '').trim() : null;
+    const branch = (env.GITHUB_BRANCH ?? 'main').trim() || 'main';
+    const storageMode = githubReady ? 'local-and-github' : 'local-disk';
+    res.setHeader('Cache-Control', 'no-store');
+
+    if (!isAdminAuthConfigured(env)) {
+      res.json({
+        authenticated: false,
+        adminId: '',
+        expiresAt: 0,
+        githubConfigured: githubReady,
+        repo,
+        branch,
+        storageMode,
+      });
+      return;
+    }
+
+    const token = extractTokenFromRequest(buildWebRequest(req));
+    const check = await verifyAdminSessionToken(env, token);
+    if (!check.valid || !check.adminId || !check.expiresAt) {
+      res.json({
+        authenticated: false,
+        adminId: '',
+        expiresAt: 0,
+        githubConfigured: githubReady,
+        repo,
+        branch,
+        storageMode,
+      });
+      return;
+    }
+
+    res.json({
+      authenticated: true,
+      adminId: check.adminId,
+      expiresAt: check.expiresAt,
+      githubConfigured: githubReady,
+      repo,
+      branch,
+      storageMode,
+    });
+  });
+
+  app.get('/api/admin/catalog', async (req, res) => {
+    const env = getEnvConfig();
+    const auth = await requireAuthenticatedAdmin(buildWebRequest(req), env);
+    if (!auth.ok) {
+      await sendWebResponse(res, auth.response);
+      return;
+    }
+    try {
+      const adapter = createLocalAndGithubCatalogAdapter(env);
+      const snapshot = await loadFullCatalogFromAdapter(adapter);
+      const githubReady = isGithubSyncConfigured(env);
+      const repo = isValidGithubRepo(env.GITHUB_REPO) ? (env.GITHUB_REPO ?? '').trim() : null;
+      const branch = (env.GITHUB_BRANCH ?? 'main').trim() || 'main';
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({
+        ...snapshot,
+        githubConfigured: githubReady,
+        repo,
+        branch,
+        storageMode: githubReady ? 'local-and-github' : 'local-disk',
+      });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Failed to load catalog.';
+      res.status(500).json({ error: message });
+    }
+  });
+
+  app.post('/api/admin/catalog', async (req, res) => {
+    const env = getEnvConfig();
+    const auth = await requireAuthenticatedAdmin(buildWebRequest(req), env);
+    if (!auth.ok) {
+      await sendWebResponse(res, auth.response);
+      return;
+    }
+    const body = req.body as CatalogMutationAction;
+    if (!body || typeof body !== 'object' || !('action' in body)) {
+      res.status(400).json({ error: 'Missing catalog mutation action.' });
+      return;
+    }
+    try {
+      const adapter = createLocalAndGithubCatalogAdapter(env);
+      const result = await applyCatalogMutation(adapter, body);
+      const githubReady = isGithubSyncConfigured(env);
+      const repo = isValidGithubRepo(env.GITHUB_REPO) ? (env.GITHUB_REPO ?? '').trim() : null;
+      const branch = (env.GITHUB_BRANCH ?? 'main').trim() || 'main';
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({
+        ...result,
+        githubConfigured: githubReady,
+        repo,
+        branch,
+        storageMode: githubReady ? 'local-and-github' : 'local-disk',
+      });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Catalog mutation failed.';
+      res.status(400).json({ error: message });
+    }
   });
 
   app.get('/api/playlist', async (req, res) => {
     const rawInput = String(req.query.urlOrId ?? '');
     const explicitLanguage = req.query.language ? String(req.query.language) : undefined;
     const rawMood = req.query.mood ? String(req.query.mood) : undefined;
-    const explicitMood =
-      rawMood && rawMood !== 'all'
-        ? (rawMood as import('./src/types/radio.ts').MoodTag)
-        : undefined;
+    const explicitMood = rawMood && rawMood !== 'all' ? (rawMood as MoodTag) : undefined;
     const playlistId = extractPlaylistId(rawInput);
 
     if (!playlistId) {
@@ -329,7 +484,12 @@ async function startServer() {
     }
 
     try {
-      const result = await resolveYouTubePlaylist(playlistId, explicitLanguage, explicitMood);
+      const result = await resolveYouTubePlaylist(
+        playlistId,
+        process.env.YOUTUBE_API_KEY,
+        explicitLanguage,
+        explicitMood,
+      );
       res.json(result);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to fetch playlist.';
@@ -340,50 +500,7 @@ async function startServer() {
   app.post('/api/youtube/oembed-batch', async (req, res) => {
     const body = req.body as { videoIds?: unknown };
     const rawIds = Array.isArray(body?.videoIds) ? body.videoIds : [];
-    const uniqueIds = Array.from(
-      new Set(
-        rawIds
-          .map((id) => String(id ?? '').trim())
-          .filter((id) => /^[a-zA-Z0-9_-]{6,32}$/.test(id)),
-      ),
-    ).slice(0, 40);
-
-    if (uniqueIds.length === 0) {
-      res.json({ items: {} });
-      return;
-    }
-
-    const items: Record<string, { title: string; artist: string; thumbnail: string }> = {};
-    const concurrency = 6;
-    for (let i = 0; i < uniqueIds.length; i += concurrency) {
-      const batch = uniqueIds.slice(i, i + concurrency);
-      await Promise.all(
-        batch.map(async (videoId) => {
-          try {
-            const url = `https://www.youtube.com/oembed?url=${encodeURIComponent(
-              `https://www.youtube.com/watch?v=${videoId}`,
-            )}&format=json`;
-            const oRes = await fetchWithTimeout(url, 4500);
-            if (!oRes.ok) return;
-            const data = (await oRes.json()) as {
-              title?: string;
-              author_name?: string;
-              thumbnail_url?: string;
-            };
-            if (data.title) {
-              items[videoId] = {
-                title: data.title.trim(),
-                artist: (data.author_name ?? 'YouTube Music').replace(/ - Topic$/, '').trim(),
-                thumbnail: data.thumbnail_url || `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
-              };
-            }
-          } catch {
-            // Skip unreachable oEmbed entry gracefully
-          }
-        }),
-      );
-    }
-
+    const items = await fetchYouTubeOembedBatch(rawIds);
     res.json({ items });
   });
 
@@ -395,7 +512,7 @@ async function startServer() {
 
   app.get('/api/pages/:themeId/playlists', async (req, res) => {
     const { themeId } = req.params;
-    if (!isValidThemeId(themeId)) {
+    if (!(await isValidThemeId(themeId))) {
       res.status(404).json({ error: 'Unknown theme page.' });
       return;
     }
@@ -405,12 +522,12 @@ async function startServer() {
 
   app.post('/api/pages/:themeId/playlists', async (req, res) => {
     const { themeId } = req.params;
-    if (!isValidThemeId(themeId)) {
+    if (!(await isValidThemeId(themeId))) {
       res.status(404).json({ error: 'Unknown theme page.' });
       return;
     }
 
-    const body = req.body as Partial<import('./src/types/radio.ts').ThemePlaylistSlot>;
+    const body = req.body as Partial<ThemePlaylistSlot>;
     if (!body?.playlistId || !Array.isArray(body.tracks) || body.tracks.length === 0) {
       res.status(400).json({ error: 'playlistId and non-empty tracks array are required.' });
       return;
@@ -421,7 +538,7 @@ async function startServer() {
     const slotKey = body.slotKey || `${language}::${mood}`;
 
     const pageConfig = await readPagePlaylistConfig(themeId);
-    const savedSlot: import('./src/types/radio.ts').ThemePlaylistSlot = {
+    const savedSlot: ThemePlaylistSlot = {
       slotKey,
       themeId,
       language,
@@ -444,7 +561,7 @@ async function startServer() {
 
   app.delete('/api/pages/:themeId/playlists', async (req, res) => {
     const { themeId } = req.params;
-    if (!isValidThemeId(themeId)) {
+    if (!(await isValidThemeId(themeId))) {
       res.status(404).json({ error: 'Unknown theme page.' });
       return;
     }
@@ -492,21 +609,18 @@ async function startServer() {
     res.json(presence.getSnapshot());
   });
 
-  // Automatically generated XML sitemap backed by src/songs/themes.json
+  // Automatically generated XML sitemap backed by public/catalog/themes.json
   app.get('/sitemap.xml', async (_req, res) => {
     try {
-      const themesRaw = await fs.readFile(path.join(__dirname, 'src/songs/themes.json'), 'utf8');
+      const themesRaw = await fs.readFile(PUBLIC_THEMES_FILE, 'utf8');
       const themes = JSON.parse(themesRaw) as ThemeSitemapEntry[];
       const songsCountBySlug: Record<string, number> = {};
       await Promise.all(
         themes.map(async (theme) => {
           const slug = (theme.slug || theme.id || '').trim().toLowerCase();
-          if (!slug) return;
+          if (!slug || !/^[a-z0-9-]+$/.test(slug)) return;
           try {
-            const raw = await fs.readFile(
-              path.join(__dirname, 'src/songs', slug, 'songs.json'),
-              'utf8',
-            );
+            const raw = await fs.readFile(path.join(PUBLIC_SONGS_DIR, `${slug}.json`), 'utf8');
             const list = JSON.parse(raw);
             songsCountBySlug[slug] = Array.isArray(list) ? list.length : 0;
           } catch {
@@ -562,32 +676,34 @@ async function startServer() {
     }
   };
 
-  wss.on('connection', (socket: PresenceSocket, req) => {
+  wss.on('connection', async (socket: PresenceSocket, req) => {
     const clientId = crypto.randomUUID();
     socket.clientId = clientId;
     socket.isAlive = true;
 
+    const dynamicIds = await getAllKnownThemeIds().catch(() => undefined);
+
     try {
       const reqUrl = new URL(req.url ?? '/ws/presence', `http://${req.headers.host ?? 'localhost'}`);
       const initialTheme = reqUrl.searchParams.get('theme');
-      if (isPresenceThemeId(initialTheme)) {
+      if (isPresenceThemeId(initialTheme, dynamicIds)) {
         presence.join(clientId, initialTheme);
       }
     } catch {
       // Ignore malformed query string
     }
 
-    // Broadcast updated counts to all clients (including the newly connected client)
     broadcastPresence();
 
     socket.on('pong', () => {
       socket.isAlive = true;
     });
 
-    socket.on('message', (raw) => {
+    socket.on('message', async (raw) => {
       try {
         const msg = JSON.parse(String(raw)) as { type?: string; themeId?: string };
-        if (msg.type === 'presence:join' && isPresenceThemeId(msg.themeId)) {
+        const latestIds = await getAllKnownThemeIds().catch(() => undefined);
+        if (msg.type === 'presence:join' && isPresenceThemeId(msg.themeId, latestIds)) {
           const changed = presence.join(clientId, msg.themeId);
           if (changed) {
             broadcastPresence();
@@ -642,7 +758,7 @@ async function startServer() {
   });
 
   server.listen(PORT, '0.0.0.0', () => {
-    console.log(`Desi Radio server listening on http://0.0.0.0:${PORT}`);
+    console.log(`Soniclet server listening on http://0.0.0.0:${PORT}`);
   });
 }
 

@@ -12,20 +12,20 @@ import {
   X,
 } from 'lucide-react';
 import { MOOD_LABELS } from '../../data/themes';
-import { formatFirestoreActionError } from '../../firebase/catalogService';
-import type { FirestoreSongDoc, FirestoreThemeDoc, SongFormInput } from '../../types/firebase';
+import type { CatalogSongEntry, CatalogThemeEntry, SongFormInput } from '../../types/catalog';
 import type { MoodTag, TrackItem } from '../../types/radio';
-import {
-  enrichYouTubeVideoMetadata,
-  fetchMultiplePlaylistsWithFallback,
-} from '../../utils/clientYoutubePlaylist';
+import { formatAdminError } from '../../utils/adminApi';
 import {
   COMMON_LANGUAGES,
   parseBulkPlaylistText,
   prepareBulkImportTracks,
   VALID_MOODS,
   type BulkImportDraftTrack,
-} from '../../utils/firebaseCatalog';
+} from '../../utils/catalogEngine';
+import {
+  enrichYouTubeVideoMetadata,
+  fetchMultiplePlaylistsWithFallback,
+} from '../../utils/clientYoutubePlaylist';
 import {
   extractMultiplePlaylistIds,
   splitBulkInputIntoPlaylistsAndVideos,
@@ -34,8 +34,8 @@ import { ModernSelect, type ModernSelectOption } from './ModernSelect';
 
 interface AdminPlaylistImportModalProps {
   open: boolean;
-  themes: FirestoreThemeDoc[];
-  existingSongs: FirestoreSongDoc[];
+  themes: CatalogThemeEntry[];
+  existingSongs: CatalogSongEntry[];
   defaultThemeId: string;
   onClose: () => void;
   onImport: (
@@ -112,7 +112,6 @@ export function AdminPlaylistImportModal({
     [existingSongs, targetThemeId],
   );
 
-  // Re-evaluate duplicates, languages, and moods whenever settings or fetched tracks change
   useEffect(() => {
     if (rawFetchedTracks.length === 0) {
       setDraftTracks([]);
@@ -236,7 +235,6 @@ export function AdminPlaylistImportModal({
       const mergedTracks: TrackItem[] = [];
       const seenVideoIds = new Set<string>();
 
-      // 1. Expand any playlist links pasted into the bulk box
       if (playlistIds.length > 0) {
         setFetchStatus(
           `Expanding ${playlistIds.length} ${playlistIds.length === 1 ? 'playlist' : 'playlists'}...`,
@@ -261,7 +259,6 @@ export function AdminPlaylistImportModal({
         }
       }
 
-      // 2. Enrich standalone video links whose titles defaulted to "YouTube Track (...)"
       if (parsedVideos.length > 0) {
         const needsMetadata = parsedVideos
           .filter((t) => t.title.startsWith('YouTube Track ('))
@@ -360,7 +357,7 @@ export function AdminPlaylistImportModal({
       await onImport(targetThemeId, inputs, skipDuplicates);
       onClose();
     } catch (err) {
-      setError(formatFirestoreActionError(err, 'Batch import to Firestore failed.'));
+      setError(formatAdminError(err, 'Batch import to category JSON failed.'));
     } finally {
       setImporting(false);
     }
@@ -375,17 +372,15 @@ export function AdminPlaylistImportModal({
       data-testid="playlist-import-modal"
     >
       <div className="w-full sm:max-w-3xl max-h-[92dvh] sm:max-h-[90dvh] flex flex-col rounded-t-3xl sm:rounded-2xl border-t sm:border border-white/14 bg-[#14110f] text-stone-100 overflow-hidden shadow-2xl">
-        {/* Drag handle on mobile */}
         <div className="sm:hidden pt-2.5 flex justify-center shrink-0">
           <div className="w-10 h-1 rounded-full bg-white/20" aria-hidden="true" />
         </div>
 
-        {/* Sticky Modal Header */}
         <div className="shrink-0 flex items-center justify-between gap-3 px-4 sm:px-6 py-3.5 sm:py-4 border-b border-white/10 bg-[#14110f]">
           <div className="min-w-0">
             <h2 className="text-base font-bold text-white flex items-center gap-2 truncate">
               <ListMusic className="w-4 h-4 text-amber-400 shrink-0" aria-hidden="true" />
-              <span className="truncate">Import Playlists to Firebase</span>
+              <span className="truncate">Import Playlists to Catalog JSON</span>
             </h2>
             <p className="text-xs text-stone-400 mt-0.5 truncate">
               Paste one or multiple YouTube / YT Music playlists, or individual song links at once.
@@ -401,7 +396,6 @@ export function AdminPlaylistImportModal({
           </button>
         </div>
 
-        {/* Scrollable Body */}
         <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar p-4 sm:p-6 space-y-5 overscroll-contain touch-pan-y">
           {error && (
             <div
@@ -421,7 +415,6 @@ export function AdminPlaylistImportModal({
             </div>
           )}
 
-          {/* Mode Switcher */}
           <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-white/[0.04] border border-white/10">
             <button
               type="button"
@@ -455,7 +448,6 @@ export function AdminPlaylistImportModal({
             </button>
           </div>
 
-          {/* Target Theme & Language (Clean Compact Dropdowns) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div className="space-y-1.5">
               <span className="text-xs text-stone-300 font-medium block">Target Station Theme *</span>
@@ -499,7 +491,6 @@ export function AdminPlaylistImportModal({
             </label>
           )}
 
-          {/* Mood Assignment */}
           <div className="space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs text-stone-300 font-medium">Mood Tags for Imported Songs</span>
@@ -536,7 +527,6 @@ export function AdminPlaylistImportModal({
             )}
           </div>
 
-          {/* Input Source */}
           {mode === 'youtube-playlist' ? (
             <div className="space-y-2.5">
               <label className="block space-y-1.5 text-xs">
@@ -566,7 +556,7 @@ export function AdminPlaylistImportModal({
 
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                 <p className="text-[11px] text-stone-500">
-                  Works on all hosts. Paste 1 or multiple Public / Unlisted YouTube playlists at once.
+                  Works on Cloudflare Pages &amp; browsers. Paste 1 or multiple Public / Unlisted playlists.
                 </p>
                 <button
                   type="button"
@@ -634,7 +624,6 @@ export function AdminPlaylistImportModal({
             </div>
           )}
 
-          {/* Fetched Track Preview List */}
           {draftTracks.length > 0 && (
             <div className="rounded-2xl border border-white/10 bg-white/[0.02] overflow-hidden">
               <div className="px-4 py-3 border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
@@ -705,7 +694,6 @@ export function AdminPlaylistImportModal({
           )}
         </div>
 
-        {/* Sticky Footer */}
         <div
           className="shrink-0 px-4 sm:px-6 py-3.5 border-t border-white/10 bg-[#14110f] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
           style={{ paddingBottom: 'max(0.875rem, env(safe-area-inset-bottom))' }}
@@ -738,7 +726,7 @@ export function AdminPlaylistImportModal({
               {importing ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-                  <span>Importing...</span>
+                  <span>Committing...</span>
                 </>
               ) : (
                 <span>

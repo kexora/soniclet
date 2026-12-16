@@ -17,7 +17,7 @@ function loadCatalogThemesFromDisk(rootDir: string): {
   themes: ThemeSitemapEntry[];
   songsCountBySlug: Record<string, number>;
 } {
-  const themesFile = path.join(rootDir, 'src/songs/themes.json');
+  const themesFile = path.join(rootDir, 'public/catalog/themes.json');
   let themes: ThemeSitemapEntry[] = [];
   if (fs.existsSync(themesFile)) {
     try {
@@ -34,7 +34,7 @@ function loadCatalogThemesFromDisk(rootDir: string): {
   for (const theme of themes) {
     const slug = (theme.slug || theme.id || '').trim().toLowerCase();
     if (!slug) continue;
-    const songsPath = path.join(rootDir, 'src/songs', slug, 'songs.json');
+    const songsPath = path.join(rootDir, 'public/catalog/songs', `${slug}.json`);
     if (fs.existsSync(songsPath)) {
       try {
         const list = JSON.parse(fs.readFileSync(songsPath, 'utf8'));
@@ -141,11 +141,35 @@ export default defineConfig(() => {
           ],
         },
         workbox: {
+          cleanupOutdatedCaches: true,
+          skipWaiting: true,
+          clientsClaim: true,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
-          globIgnores: ['**/src/assets/soniclet.png', '**/favicon.ico'],
+          globIgnores: ['**/src/assets/soniclet.png', '**/favicon.ico', '**/admin/**'],
           navigateFallback: `${base}index.html`,
-          navigateFallbackDenylist: [/^\/api\//, /^\/sitemap\.xml$/, /^\/robots\.txt$/],
+          navigateFallbackDenylist: [
+            /^\/api\//,
+            /^\/catalog\//,
+            /^\/admin(\/|$)/,
+            /^\/sitemap\.xml$/,
+            /^\/robots\.txt$/,
+          ],
           runtimeCaching: [
+            {
+              urlPattern: /\/catalog\/.*\.json$/i,
+              handler: 'NetworkFirst',
+              options: {
+                cacheName: 'soniclet-catalog-json',
+                networkTimeoutSeconds: 4,
+                expiration: {
+                  maxEntries: 64,
+                  maxAgeSeconds: 60 * 60 * 24,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
               handler: 'CacheFirst',
@@ -177,21 +201,41 @@ export default defineConfig(() => {
           ],
         },
         devOptions: {
-          enabled: true,
-          type: 'module',
+          enabled: false,
         },
       }),
-      // Serve auto-generated /sitemap.xml dynamically in dev server as well
+      // Serve auto-generated /sitemap.xml and /catalog/*.json dynamically in dev server
       {
         name: 'dynamic-sitemap-dev-middleware',
         configureServer(server) {
           server.middlewares.use((req, res, next) => {
-            if (req.url === '/sitemap.xml') {
+            const reqPath = (req.url ?? '').split('?')[0];
+            if (reqPath === '/sitemap.xml') {
               const { themes, songsCountBySlug } = loadCatalogThemesFromDisk(__dirname);
               const xml = generateSitemapXml(themes, { songsCountBySlug });
               res.statusCode = 200;
               res.setHeader('Content-Type', 'application/xml; charset=utf-8');
               res.end(xml);
+              return;
+            }
+            if (reqPath.startsWith('/catalog/')) {
+              const rel = reqPath.slice('/catalog/'.length);
+              const catalogRoot = path.resolve(__dirname, 'public/catalog');
+              const resolved = path.resolve(catalogRoot, rel);
+              if (
+                resolved.startsWith(`${catalogRoot}${path.sep}`) &&
+                resolved.endsWith('.json') &&
+                fs.existsSync(resolved)
+              ) {
+                res.statusCode = 200;
+                res.setHeader('Content-Type', 'application/json; charset=utf-8');
+                res.setHeader('Cache-Control', 'no-store');
+                res.end(fs.readFileSync(resolved, 'utf8'));
+                return;
+              }
+              res.statusCode = 404;
+              res.setHeader('Content-Type', 'application/json; charset=utf-8');
+              res.end(JSON.stringify({ error: 'Catalog file not found.' }));
               return;
             }
             next();
@@ -219,7 +263,7 @@ export default defineConfig(() => {
           }
         },
       },
-      // Auto-generates sitemap.xml + per-route SEO HTML entrypoints dynamically from src/songs/themes.json:
+      // Auto-generates sitemap.xml + per-route SEO HTML entrypoints dynamically from public/catalog/themes.json:
       // - Auto-updates dist/sitemap.xml AND public/sitemap.xml whenever any theme/page is added
       // - Emits .nojekyll, 404.html SPA fallback, and SEO-rich HTTP-200 HTML entrypoints per station/static route
       // - Emits noindex /admin entrypoint so crawlers never index the admin console
@@ -253,7 +297,7 @@ export default defineConfig(() => {
             fs.writeFileSync(path.join(publicDir, 'sitemap.xml'), sitemapXml, 'utf8');
           }
 
-          // 2. Keep index.html stations JSON-LD in sync with src/songs/themes.json
+          // 2. Keep index.html stations JSON-LD in sync with public/catalog/themes.json
           const rawIndexHtml = fs.readFileSync(indexHtmlPath, 'utf8');
           const indexHtml = updateStationsInGraphJsonLd(rawIndexHtml, themes);
           if (indexHtml !== rawIndexHtml) {

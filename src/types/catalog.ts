@@ -1,17 +1,6 @@
-import type { Timestamp } from 'firebase/firestore';
 import type { ArtworkMode, MoodTag, SfxKind, TimePeriod } from './radio';
 
-export interface FirestoreAdminUser {
-  uid: string;
-  email: string;
-  displayName: string;
-  role: 'superadmin' | 'admin';
-  isActive: boolean;
-  createdAt?: Timestamp | null;
-  updatedAt?: Timestamp | null;
-}
-
-export interface FirestoreThemeDoc {
+export interface CatalogThemeEntry {
   id: string;
   slug: string;
   name: string;
@@ -34,12 +23,28 @@ export interface FirestoreThemeDoc {
   artworkMode?: ArtworkMode;
   artworkPresetId?: string;
   artworkUrl?: string;
-  createdBy: string;
-  createdAt?: Timestamp | null;
-  updatedAt?: Timestamp | null;
 }
 
-export interface FirestoreSongDoc {
+/**
+ * Compact 1-file-per-category song JSON format stored in
+ * `public/catalog/songs/<slug>.json`.
+ * Designed to stay lightweight, readable, and easy to edit or AI copy-paste.
+ */
+export interface CompactCatalogSong {
+  videoId: string;
+  title: string;
+  artist: string;
+  language: string;
+  moods: MoodTag[];
+  duration: string;
+  thumbnail?: string;
+  isBlocked?: boolean;
+}
+
+/**
+ * Normalized runtime/admin song record hydrated from a category's JSON file.
+ */
+export interface CatalogSongEntry {
   id: string;
   themeId: string;
   videoId: string;
@@ -52,25 +57,6 @@ export interface FirestoreSongDoc {
   thumbnail: string;
   isBlocked: boolean;
   sortOrder: number;
-  createdBy: string;
-  createdAt?: Timestamp | null;
-  updatedAt?: Timestamp | null;
-}
-
-export interface FirestorePresenceDoc {
-  sessionId: string;
-  themeId: string;
-  isActive: boolean;
-  isPlaying: boolean;
-  updatedAt?: Timestamp | null;
-}
-
-export interface FirestorePublicCatalogSnapshot {
-  version: number;
-  themes: Array<Omit<FirestoreThemeDoc, 'createdAt' | 'updatedAt'>>;
-  songs: Array<Omit<FirestoreSongDoc, 'createdAt' | 'updatedAt'>>;
-  updatedBy: string;
-  updatedAt?: Timestamp | null;
 }
 
 export interface ThemeFormInput {

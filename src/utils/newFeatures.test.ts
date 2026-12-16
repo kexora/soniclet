@@ -4,9 +4,9 @@ import path from 'node:path';
 import test from 'node:test';
 import { getCopyrightYearRange } from '../pages/info/InfoPages';
 import { parseStaticPageFromLocation, parseThemeIdFromLocation, THEMES } from '../pages/routes';
-import { getLocalCatalogThemes, LOCAL_SONGS, LOCAL_SONGS_BY_THEME, LOCAL_THEMES } from '../songs';
+import { normalizeCatalogThemes, normalizeCompactSongsForTheme } from '../songs';
 import type { MoodTag, TrackItem } from '../types/radio';
-import { VALID_MOODS } from './firebaseCatalog';
+import { mergePublicCatalog, VALID_MOODS } from './catalogEngine';
 import { getMoodAdjustedPalette, getMoodOverlayTint } from './moodPalette';
 import { evaluateNetworkSnapshot } from './networkMonitor';
 import {
@@ -93,24 +93,40 @@ test('getAvailableMoodsForTracks strictly scopes moods to the active theme', () 
   );
 });
 
-test('local src/songs catalog preserves all 138 migrated songs across theme folders with valid real moods', () => {
-  assert.ok(LOCAL_THEMES.length >= 4);
-  assert.equal(LOCAL_SONGS.length, 138);
-  assert.equal(LOCAL_SONGS_BY_THEME['deluxe-salon'].length, 77);
-  assert.equal(LOCAL_SONGS_BY_THEME['90s-dance'].length, 41);
-  assert.equal(LOCAL_SONGS_BY_THEME['bhojpuri-bangers'].length, 20);
+test('public/catalog compact JSON files preserve all 138 migrated songs across category files with valid moods', () => {
+  const catalogDir = path.resolve(process.cwd(), 'public', 'catalog');
+  const rawThemesJson = JSON.parse(
+    fs.readFileSync(path.join(catalogDir, 'themes.json'), 'utf8'),
+  ) as unknown;
+  const catalogThemes = normalizeCatalogThemes(rawThemesJson);
+  assert.ok(catalogThemes.length >= 8);
+
+  const songsByTheme: Record<string, ReturnType<typeof normalizeCompactSongsForTheme>> = {};
+  for (const t of catalogThemes) {
+    const slug = t.slug || t.id;
+    const rawSongsJson = JSON.parse(
+      fs.readFileSync(path.join(catalogDir, 'songs', `${slug}.json`), 'utf8'),
+    ) as unknown;
+    songsByTheme[slug] = normalizeCompactSongsForTheme(slug, rawSongsJson);
+  }
+
+  const allSongs = Object.values(songsByTheme).flat();
+  assert.equal(allSongs.length, 138);
+  assert.equal(songsByTheme['deluxe-salon'].length, 77);
+  assert.equal(songsByTheme['90s-dance'].length, 41);
+  assert.equal(songsByTheme['bhojpuri-bangers'].length, 20);
 
   const validMoodSet = new Set<string>(VALID_MOODS);
-  for (const song of LOCAL_SONGS) {
+  for (const song of allSongs) {
     assert.ok(song.moods.length > 0, `Song ${song.id} missing moods`);
     for (const m of song.moods) {
       assert.ok(validMoodSet.has(m), `Song ${song.id} has invalid mood "${m}"`);
     }
   }
 
-  const mergedThemes = getLocalCatalogThemes(THEMES);
+  const mergedThemes = mergePublicCatalog(THEMES, catalogThemes, allSongs).themes;
   const nineties = mergedThemes.find((t) => t.id === '90s-dance');
-  assert.ok(nineties, 'Expected 90s-dance theme in local catalog');
+  assert.ok(nineties, 'Expected 90s-dance theme in public catalog');
   assert.equal(nineties.seedTracks.length, 41);
 });
 
@@ -149,8 +165,13 @@ test('evaluateNetworkSnapshot accurately classifies offline, slow, and online st
 });
 
 test('generateSitemapXml automatically includes new themes, static pages, and excludes blocked or admin routes', () => {
+  const catalogThemes = normalizeCatalogThemes(
+    JSON.parse(
+      fs.readFileSync(path.resolve(process.cwd(), 'public', 'catalog', 'themes.json'), 'utf8'),
+    ),
+  );
   const mockThemes = [
-    ...LOCAL_THEMES,
+    ...catalogThemes,
     {
       id: 'chai-tapri',
       slug: 'chai-tapri',
