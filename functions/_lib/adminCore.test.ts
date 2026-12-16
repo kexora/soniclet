@@ -186,3 +186,106 @@ test('catalogMutations manages 1-file-per-category themes and compact songs', as
   assert.equal(mem.themesStore().length, 0);
   assert.equal('chai-tapri' in mem.songsStore(), false);
 });
+
+test('Cloudflare Worker entrypoint routes /api/admin/* handlers, static ASSETS, and SPA fallbacks', async () => {
+  const { default: worker } = await import('../../src/worker');
+
+  const assetsMap: Record<string, { body: string; contentType: string }> = {
+    '/index.html': { body: '<!doctype html><title>Soniclet</title>', contentType: 'text/html' },
+    '/catalog/themes.json': {
+      body: JSON.stringify([{ id: 'deluxe-salon', slug: 'deluxe-salon', name: 'Deluxe Salon' }]),
+      contentType: 'application/json',
+    },
+    '/catalog/songs/deluxe-salon.json': {
+      body: JSON.stringify([]),
+      contentType: 'application/json',
+    },
+  };
+
+  const env: CloudflareEnv = {
+    ADMIN_ID: 'worker_admin',
+    ADMIN_PASSWORD: 'WorkerPassword!2026',
+    ADMIN_SESSION_SECRET: 'worker-session-secret-0123456789abcdef',
+    ASSETS: {
+      fetch: async (input) => {
+        const reqUrl = typeof input === 'string' ? input : input.url;
+        const pathname = new URL(reqUrl).pathname;
+        const match = assetsMap[pathname];
+        if (!match) {
+          return new Response('Not Found', { status: 404 });
+        }
+        return new Response(match.body, {
+          status: 200,
+          headers: { 'Content-Type': match.contentType },
+        });
+      },
+    },
+  };
+
+  // 1. /api/admin/status
+  const statusRes = await worker.fetch(new Request('https://soniclet.example/api/admin/status'), env);
+  assert.equal(statusRes.status, 200);
+  const statusJson = (await statusRes.json()) as { authConfigured: boolean; storageMode: string };
+  assert.equal(statusJson.authConfigured, true);
+  assert.equal(statusJson.storageMode, 'static-readonly');
+
+  // 2. /api/admin/session before login -> 200 authenticated: false
+  const preSessionRes = await worker.fetch(new Request('https://soniclet.example/api/admin/session'), env);
+  assert.equal(preSessionRes.status, 200);
+  assert.equal(((await preSessionRes.json()) as { authenticated: boolean }).authenticated, false);
+
+  // 3. /api/admin/login -> issues token & cookie
+  const loginRes = await worker.fetch(
+    new Request('https://soniclet.example/api/admin/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ adminId: 'worker_admin', password: 'WorkerPassword!2026' }),
+    }),
+    env,
+  );
+  assert.equal(loginRes.status, 200);
+  const loginJson = (await loginRes.json()) as { ok: boolean; token: string };
+  assert.equal(loginJson.ok, true);
+  assert.ok(loginJson.token);
+  assert.ok(loginRes.headers.get('Set-Cookie')?.includes('HttpOnly'));
+
+  // 4. /api/admin/catalog GET unauthenticated -> 401; authenticated -> 200 from ASSETS fallback
+  const unauthCatalog = await worker.fetch(
+    new Request('https://soniclet.example/api/admin/catalog'),
+    env,
+  );
+  assert.equal(unauthCatalog.status, 401);
+
+  const authCatalog = await worker.fetch(
+    new Request('https://soniclet.example/api/admin/catalog', {
+      headers: { Authorization: `Bearer ${loginJson.token}` },
+    }),
+    env,
+  );
+  assert.equal(authCatalog.status, 200);
+  const catalogJson = (await authCatalog.json()) as { themes: Array<{ id: string }> };
+  assert.equal(catalogJson.themes[0].id, 'deluxe-salon');
+
+  // 5. /api/admin/logout
+  const logoutRes = await worker.fetch(
+    new Request('https://soniclet.example/api/admin/logout', { method: 'POST' }),
+    env,
+  );
+  assert.equal(logoutRes.status, 200);
+  assert.ok(logoutRes.headers.get('Set-Cookie')?.includes('Max-Age=0'));
+
+  // 6. Unknown /api route -> JSON 404; missing /catalog/*.json -> JSON 404; SPA route -> /index.html 200
+  const unknownApi = await worker.fetch(new Request('https://soniclet.example/api/unknown'), env);
+  assert.equal(unknownApi.status, 404);
+  assert.ok((unknownApi.headers.get('Content-Type') ?? '').includes('json'));
+
+  const missingCatalog = await worker.fetch(
+    new Request('https://soniclet.example/catalog/songs/nope.json'),
+    env,
+  );
+  assert.equal(missingCatalog.status, 404);
+
+  const spaRoute = await worker.fetch(new Request('https://soniclet.example/custom-station'), env);
+  assert.equal(spaRoute.status, 200);
+  assert.ok((await spaRoute.text()).includes('Soniclet'));
+});
