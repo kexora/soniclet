@@ -149,8 +149,8 @@ export function FrostedThemeDropdown({
             transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
             className={`apple-glass-menu z-50 p-1 rounded-xl border overflow-y-auto overscroll-contain touch-pan-y no-scrollbar ${
               isTopbar
-                ? 'absolute top-full left-1/2 -translate-x-1/2 mt-1.5 w-[168px] sm:w-[188px] max-w-[calc(100vw-1.5rem)] max-h-[min(48dvh,260px)]'
-                : 'absolute top-full mt-1.5 left-0 right-0 w-full min-w-[168px] max-h-[min(48dvh,260px)]'
+                ? 'absolute top-full left-1/2 -translate-x-1/2 mt-1.5 w-[210px] sm:w-[232px] max-w-[calc(100vw-1.5rem)] max-h-[min(75dvh,520px)]'
+                : 'absolute top-full mt-1.5 left-0 right-0 w-full min-w-[210px] max-h-[min(75dvh,520px)]'
             }`}
           >
             <div className="space-y-0.5">

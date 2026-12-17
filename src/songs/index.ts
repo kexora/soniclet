@@ -42,7 +42,6 @@ export function normalizeCatalogThemes(rawThemes: unknown): CatalogThemeEntry[] 
       bgColor: String(theme.bgColor || '#120E0B'),
       heroShadow: String(theme.heroShadow || theme.accentColor || '#B45309'),
       isBuiltIn: Boolean(theme.isBuiltIn),
-      isBlocked: Boolean(theme.isBlocked),
       sortOrder: typeof theme.sortOrder === 'number' ? theme.sortOrder : idx,
       iconId: theme.iconId ?? '',
       artworkMode: theme.artworkMode ?? 'default',
@@ -74,7 +73,7 @@ function resolveCatalogBase(baseUrl?: string): string {
 export async function fetchPublicThemesCatalog(baseUrl?: string): Promise<CatalogThemeEntry[]> {
   const base = resolveCatalogBase(baseUrl);
   const res = await fetch(`${base}catalog/themes.json`, {
-    cache: 'no-cache',
+    cache: 'no-store',
     headers: { Accept: 'application/json' },
   });
   if (!res.ok) {
@@ -92,7 +91,7 @@ export async function fetchCategorySongsCatalog(
   const safeSlug = encodeURIComponent(themeIdOrSlug.trim().toLowerCase());
   try {
     const res = await fetch(`${base}catalog/songs/${safeSlug}.json`, {
-      cache: 'no-cache',
+      cache: 'no-store',
       headers: { Accept: 'application/json' },
     });
     if (!res.ok) return [];

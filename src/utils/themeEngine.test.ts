@@ -21,7 +21,7 @@ test('getTimePeriod maps hours into morning, workday, evening, and lateNight', (
 
 test('selectNextAutoTheme returns null when autoSwitchEnabled is false', () => {
   const prefs = { ...DEFAULT_PREFERENCES, autoSwitchEnabled: false };
-  assert.equal(selectNextAutoTheme(prefs, 'bus-driver', 23, 5), null);
+  assert.equal(selectNextAutoTheme(prefs, 'bus-and-safar', 23, 5), null);
 });
 
 test('selectNextAutoTheme rotates across preferredThemeIds in every-n-tracks mode', () => {
@@ -30,13 +30,13 @@ test('selectNextAutoTheme rotates across preferredThemeIds in every-n-tracks mod
     autoSwitchEnabled: true,
     autoSwitchMode: 'every-n-tracks' as const,
     tracksPerSwitch: 3,
-    preferredThemeIds: ['bus-driver', 'deluxe-salon', 'corporate-majdoor'] as const,
+    preferredThemeIds: ['bus-and-safar', 'salon-and-chill', 'heartbreak-and-dard'] as const,
   };
 
-  assert.equal(selectNextAutoTheme({ ...prefs, preferredThemeIds: [...prefs.preferredThemeIds] }, 'bus-driver', 22, 2), null);
-  const res = selectNextAutoTheme({ ...prefs, preferredThemeIds: [...prefs.preferredThemeIds] }, 'bus-driver', 22, 3);
+  assert.equal(selectNextAutoTheme({ ...prefs, preferredThemeIds: [...prefs.preferredThemeIds] }, 'bus-and-safar', 22, 2), null);
+  const res = selectNextAutoTheme({ ...prefs, preferredThemeIds: [...prefs.preferredThemeIds] }, 'bus-and-safar', 22, 3);
   assert.ok(res);
-  assert.equal(res.nextThemeId, 'deluxe-salon');
+  assert.equal(res.nextThemeId, 'salon-and-chill');
 });
 
 test('selectNextAutoTheme selects scheduled theme in smart-clock mode', () => {
@@ -45,9 +45,9 @@ test('selectNextAutoTheme selects scheduled theme in smart-clock mode', () => {
     autoSwitchEnabled: true,
     autoSwitchMode: 'smart-clock' as const,
   };
-  const res = selectNextAutoTheme(prefs, 'bus-driver', 9, 1);
+  const res = selectNextAutoTheme(prefs, 'bus-and-safar', 9, 1);
   assert.ok(res);
-  assert.equal(res.nextThemeId, 'papa-ke-gaane');
+  assert.equal(res.nextThemeId, '90s-and-purane-hits');
 });
 
 test('selectNextAutoTheme picks highest affinity/mood theme in mood-affinity mode', () => {
@@ -59,24 +59,24 @@ test('selectNextAutoTheme picks highest affinity/mood theme in mood-affinity mod
     selectedMoods: ['party' as const],
     themeAffinities: {
       ...DEFAULT_PREFERENCES.themeAffinities,
-      'bhojpuri-bangers': 18,
+      'desi-and-bhojpuri-tadka': 18,
     },
   };
-  const res = selectNextAutoTheme(prefs, 'bus-driver', 20, 2);
+  const res = selectNextAutoTheme(prefs, 'bus-and-safar', 20, 2);
   assert.ok(res);
-  assert.equal(res.nextThemeId, 'bhojpuri-bangers');
+  assert.equal(res.nextThemeId, 'desi-and-bhojpuri-tadka');
 });
 
 test('recordThemeFeedback adjusts theme affinity within bounds [1, 20]', () => {
-  const liked = recordThemeFeedback(DEFAULT_PREFERENCES, 'bartan-time', 'like');
-  assert.equal(liked.themeAffinities['bartan-time'], 7);
+  const liked = recordThemeFeedback(DEFAULT_PREFERENCES, 'gym-and-josh', 'like');
+  assert.equal(liked.themeAffinities['gym-and-josh'], 7);
 
-  const skipped = recordThemeFeedback(DEFAULT_PREFERENCES, 'bartan-time', 'skip');
-  assert.equal(skipped.themeAffinities['bartan-time'], 4);
+  const skipped = recordThemeFeedback(DEFAULT_PREFERENCES, 'gym-and-josh', 'skip');
+  assert.equal(skipped.themeAffinities['gym-and-josh'], 4);
 });
 
 test('filterTracksDynamically filters by language & mood with graceful non-empty fallback', () => {
-  const busTheme = THEME_MAP['bus-driver'];
+  const busTheme = THEME_MAP['bus-and-safar'];
   const sampleTracks = [
     {
       id: 't1',
@@ -111,15 +111,34 @@ test('filterTracksDynamically filters by language & mood with graceful non-empty
 });
 
 test('findBestThemeForMood keeps matching theme or dynamically switches to best matching station', () => {
-  // 'romantic' is already in 'bus-driver', so keep 'bus-driver'
+  const sampleOverride = {
+    'bus-and-safar': {
+      themeId: 'bus-and-safar',
+      playlistUrl: '',
+      playlistId: '',
+      tracks: [
+        {
+          id: 't-safar-1',
+          videoId: 'T94PHkuydcw',
+          title: 'Safar Romantic Track',
+          artist: 'Artist',
+          durationSec: 210,
+          durationLabel: '3:30',
+          language: 'Hindi',
+          moods: ['romantic' as const],
+        },
+      ],
+    },
+  };
+  // 'romantic' has a matching track in 'bus-and-safar', so keep 'bus-and-safar'
   assert.equal(
-    findBestThemeForMood(THEMES, {}, DEFAULT_PREFERENCES, 'bus-driver', 'romantic'),
-    'bus-driver',
+    findBestThemeForMood(THEMES, sampleOverride, DEFAULT_PREFERENCES, 'bus-and-safar', 'romantic'),
+    'bus-and-safar',
   );
-  // 'relaxed' is not in 'bhojpuri-bangers', so dynamically switch to highest-affinity matching theme ('bus-driver')
+  // 'relaxed' is not in 'desi-and-bhojpuri-tadka', so dynamically switch to highest-affinity matching theme ('salon-and-chill')
   assert.equal(
-    findBestThemeForMood(THEMES, {}, DEFAULT_PREFERENCES, 'bhojpuri-bangers', 'relaxed'),
-    'bus-driver',
+    findBestThemeForMood(THEMES, {}, DEFAULT_PREFERENCES, 'desi-and-bhojpuri-tadka', 'relaxed'),
+    'salon-and-chill',
   );
 });
 
@@ -187,7 +206,7 @@ test('shuffleTracksForListener preserves all tracks, randomizes order, and avoid
 });
 
 test('filterTracksDynamically strictly keeps selected language before relaxing mood', () => {
-  const busTheme = THEME_MAP['bus-driver'];
+  const busTheme = THEME_MAP['bus-and-safar'];
   const sampleTracks = [
     {
       id: 'p1',

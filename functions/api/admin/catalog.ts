@@ -1,6 +1,14 @@
 import type { CatalogThemeEntry, CompactCatalogSong } from '../../../src/types/catalog';
 import { normalizeCatalogThemes } from '../../../src/songs';
 import {
+  applyCatalogMutation,
+  loadFullCatalogFromAdapter,
+  type CatalogMutationAction,
+  type CatalogStorageAdapter,
+} from '../../_lib/catalogMutations';
+import type { CloudflareEnv, PagesFunctionHandler } from '../../_lib/types';
+import {
+  getMissingGithubEnvVars,
   githubDeleteFile,
   githubReadJsonFile,
   githubWriteJsonFile,
@@ -8,14 +16,8 @@ import {
   isValidGithubRepo,
   jsonResponse,
   requireAuthenticatedAdmin,
-} from '../../_lib/adminCore';
-import {
-  applyCatalogMutation,
-  loadFullCatalogFromAdapter,
-  type CatalogMutationAction,
-  type CatalogStorageAdapter,
-} from '../../_lib/catalogMutations';
-import type { CloudflareEnv, PagesFunctionHandler } from '../../_lib/types';
+  resolveAdminEnv,
+} from './_auth';
 
 async function fetchStaticCatalogAsset<T>(
   requestUrl: string,
@@ -60,9 +62,8 @@ function createPagesCatalogAdapter(requestUrl: string, env: CloudflareEnv): Cata
 
     writeThemes: async (themes, commitMessage) => {
       if (!githubReady) {
-        throw new Error(
-          'GitHub repo sync is not configured. Set GITHUB_TOKEN and GITHUB_REPO in Cloudflare Pages Environment Variables to save directly to your repository.',
-        );
+        const missing = getMissingGithubEnvVars(env);
+        throw new Error(`Missing env vars: ${missing.join(', ')}`);
       }
       await githubWriteJsonFile(env, 'public/catalog/themes.json', themes, commitMessage);
     },
@@ -85,25 +86,78 @@ function createPagesCatalogAdapter(requestUrl: string, env: CloudflareEnv): Cata
 
     writeCategorySongs: async (slug, songs, commitMessage) => {
       if (!githubReady) {
-        throw new Error(
-          'GitHub repo sync is not configured. Set GITHUB_TOKEN and GITHUB_REPO in Cloudflare Pages Environment Variables to commit song updates.',
-        );
+        const missing = getMissingGithubEnvVars(env);
+        throw new Error(`Missing env vars: ${missing.join(', ')}`);
       }
       await githubWriteJsonFile(env, `public/catalog/songs/${slug}.json`, songs, commitMessage);
     },
 
     deleteCategorySongs: async (slug, commitMessage) => {
       if (!githubReady) {
-        throw new Error(
-          'GitHub repo sync is not configured. Set GITHUB_TOKEN and GITHUB_REPO in Cloudflare Pages Environment Variables to delete category files.',
-        );
+        const missing = getMissingGithubEnvVars(env);
+        throw new Error(`Missing env vars: ${missing.join(', ')}`);
       }
       await githubDeleteFile(env, `public/catalog/songs/${slug}.json`, commitMessage);
     },
   };
 }
 
-export const onRequestGet: PagesFunctionHandler = async ({ request, env }) => {
+async function handleCatalogMutation(
+  request: Request,
+  rawEnv: CloudflareEnv,
+  overrideBody?: CatalogMutationAction,
+): Promise<Response> {
+  const env = resolveAdminEnv(rawEnv);
+  const auth = await requireAuthenticatedAdmin(request, env);
+  if (!auth.ok) return auth.response;
+
+  let body: CatalogMutationAction;
+  if (overrideBody) {
+    body = overrideBody;
+  } else {
+    try {
+      body = (await request.json()) as CatalogMutationAction;
+    } catch {
+      return jsonResponse({ error: 'Invalid JSON request payload.' }, 400);
+    }
+  }
+
+  if (!body || typeof body !== 'object' || !('action' in body)) {
+    return jsonResponse({ error: 'Missing catalog mutation action.' }, 400);
+  }
+
+  if (!isGithubSyncConfigured(env)) {
+    const missing = getMissingGithubEnvVars(env);
+    return jsonResponse(
+      {
+        error: `Missing env vars: ${missing.join(', ')}`,
+        missing,
+      },
+      503,
+    );
+  }
+
+  try {
+    const adapter = createPagesCatalogAdapter(request.url, env);
+    const result = await applyCatalogMutation(adapter, body);
+    const repo = isValidGithubRepo(env.GITHUB_REPO) ? (env.GITHUB_REPO ?? '').trim() : null;
+    const branch = (env.GITHUB_BRANCH ?? 'main').trim() || 'main';
+    return jsonResponse({
+      ...result,
+      githubConfigured: true,
+      repo,
+      branch,
+      storageMode: 'github',
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Catalog mutation failed.';
+    const status = message.startsWith('GitHub ') ? 502 : 400;
+    return jsonResponse({ error: message }, status);
+  }
+}
+
+export const onRequestGet: PagesFunctionHandler = async ({ request, env: rawEnv }) => {
+  const env = resolveAdminEnv(rawEnv);
   const auth = await requireAuthenticatedAdmin(request, env);
   if (!auth.ok) return auth.response;
 
@@ -126,45 +180,30 @@ export const onRequestGet: PagesFunctionHandler = async ({ request, env }) => {
   }
 };
 
-export const onRequestPost: PagesFunctionHandler = async ({ request, env }) => {
-  const auth = await requireAuthenticatedAdmin(request, env);
-  if (!auth.ok) return auth.response;
+export const onRequestPost: PagesFunctionHandler = async ({ request, env }) =>
+  handleCatalogMutation(request, env);
 
-  let body: CatalogMutationAction;
-  try {
-    body = (await request.json()) as CatalogMutationAction;
-  } catch {
-    return jsonResponse({ error: 'Invalid JSON request payload.' }, 400);
-  }
+export const onRequestPut: PagesFunctionHandler = async ({ request, env }) =>
+  handleCatalogMutation(request, env);
 
-  if (!body || typeof body !== 'object' || !('action' in body)) {
-    return jsonResponse({ error: 'Missing catalog mutation action.' }, 400);
-  }
+export const onRequestDelete: PagesFunctionHandler = async ({ request, env }) => {
+  const url = new URL(request.url);
+  const themeId = url.searchParams.get('themeId')?.trim();
+  const videoId = url.searchParams.get('videoId')?.trim();
 
-  if (!isGithubSyncConfigured(env)) {
-    return jsonResponse(
-      {
-        error:
-          'GitHub repository sync is not configured. Set GITHUB_TOKEN and GITHUB_REPO in Cloudflare Pages Environment Variables to persist changes.',
-      },
-      503,
-    );
-  }
-
-  try {
-    const adapter = createPagesCatalogAdapter(request.url, env);
-    const result = await applyCatalogMutation(adapter, body);
-    const repo = isValidGithubRepo(env.GITHUB_REPO) ? (env.GITHUB_REPO ?? '').trim() : null;
-    const branch = (env.GITHUB_BRANCH ?? 'main').trim() || 'main';
-    return jsonResponse({
-      ...result,
-      githubConfigured: true,
-      repo,
-      branch,
-      storageMode: 'github',
+  if (themeId && videoId) {
+    return handleCatalogMutation(request, env, {
+      action: 'delete-song',
+      themeId,
+      videoId,
     });
-  } catch (err) {
-    const message = err instanceof Error ? err.message : 'Catalog mutation failed.';
-    return jsonResponse({ error: message }, 400);
   }
+  if (themeId) {
+    return handleCatalogMutation(request, env, {
+      action: 'delete-theme',
+      themeId,
+    });
+  }
+
+  return handleCatalogMutation(request, env);
 };

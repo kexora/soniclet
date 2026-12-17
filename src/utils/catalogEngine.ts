@@ -236,7 +236,6 @@ export function sanitizeThemePayload(input: ThemeFormInput): CatalogThemeEntry {
     bgColor,
     heroShadow,
     isBuiltIn: Boolean(input.isBuiltIn),
-    isBlocked: Boolean(input.isBlocked),
     sortOrder: Math.max(0, Math.min(1000, Math.round(Number(input.sortOrder) || 0))),
     iconId,
     artworkMode,
@@ -647,7 +646,6 @@ export function buildDefaultSeedThemes(builtInThemes: ThemeConfig[]): CatalogThe
       bgColor: theme.palette.bg,
       heroShadow: theme.palette.heroShadow,
       isBuiltIn: true,
-      isBlocked: false,
       sortOrder: idx,
     }),
   );
@@ -689,9 +687,7 @@ export function mergePublicCatalog(
 
   const builtInById = new Map(builtInThemes.map((t) => [t.id, t]));
 
-  const activeThemes = [...catalogThemes]
-    .filter((t) => !t.isBlocked)
-    .sort((a, b) => a.sortOrder - b.sortOrder);
+  const activeThemes = [...catalogThemes].sort((a, b) => a.sortOrder - b.sortOrder);
 
   const mergedThemes = activeThemes.map((entry) => {
     const fallback = builtInById.get(entry.id);

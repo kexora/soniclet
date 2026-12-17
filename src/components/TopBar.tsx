@@ -6,15 +6,13 @@ import type {
   ThemePlaylistOverride,
   UserPreferences,
 } from '../types/radio';
-import { getLocalizedThemeCopy, getUiStrings, type UiLocale } from '../utils/i18n';
-import { AnimatedLabel } from './AnimatedLabel';
+import { getUiStrings, type UiLocale } from '../utils/i18n';
 import { FrostedFilterBar } from './FrostedFilterBar';
 import { FrostedThemeDropdown } from './FrostedThemeDropdown';
 
 interface TopBarProps {
   themes: ThemeConfig[];
   activeTheme: ThemeConfig;
-  listenersAboard: number;
   uiLocale: UiLocale;
   overrides: Partial<Record<ThemeId, ThemePlaylistOverride>>;
   preferences: UserPreferences;
@@ -34,7 +32,6 @@ interface TopBarProps {
 export function TopBar({
   themes,
   activeTheme,
-  listenersAboard,
   uiLocale,
   overrides,
   preferences,
@@ -51,7 +48,6 @@ export function TopBar({
 }: TopBarProps) {
   const { palette } = activeTheme;
   const t = getUiStrings(uiLocale);
-  const localizedTheme = getLocalizedThemeCopy(activeTheme, uiLocale);
 
   return (
     <header
@@ -61,56 +57,19 @@ export function TopBar({
       {/*
         Compact Balanced Multi-Screen TopBar:
         - Mobile (< sm):
-          Row 1: [Live Count Circle] — [Theme Dropdown (flex-1)] — [EN / हिंदी] — [Share Circle]
+          Row 1: [Theme Dropdown (flex-1)] — [EN / हिंदी] — [Share Circle]
           Row 2: Equal 2-column balanced strip [Song Language] — [Mood]
         - Tablet (sm–lg):
-          Row 1: [Live Listeners Pill] — [EN / हिंदी]
+          Row 1: [EN / हिंदी] aligned right
           Row 2: Centered [Theme · Language · Mood · Share]
         - Desktop (lg+):
-          Single 3-zone bar [Live Listeners] — [Theme · Language · Mood · Share] — [EN / हिंदी]
+          Single 3-zone bar [Spacer] — [Theme · Language · Mood · Share] — [EN / हिंदी]
       */}
       <div className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:gap-4">
-        {/* Left: Compact count circle on mobile (< sm), full live listeners badge on sm+ */}
-        <div className="relative z-10 order-1 flex items-center justify-start shrink-0">
-          <div
-            data-testid="live-listeners-badge"
-            aria-live="polite"
-            title={t.liveListenersTitle(localizedTheme.displayName, listenersAboard)}
-            className="apple-glass-pill inline-flex items-center justify-center gap-1 sm:gap-2 h-[34px] min-w-[34px] sm:h-[36px] sm:w-[130px] px-2 sm:px-2.5 rounded-full border text-[11px] sm:text-xs font-medium whitespace-nowrap"
-            style={{
-              borderColor: 'rgba(255, 255, 255, 0.22)',
-              color: palette.textPrimary,
-            }}
-          >
-            <span className="relative flex h-1.5 w-1.5 sm:h-2 sm:w-2 shrink-0" aria-hidden="true">
-              <span
-                className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75"
-                style={{ backgroundColor: '#22C55E' }}
-              />
-              <span
-                className="relative inline-flex rounded-full h-1.5 w-1.5 sm:h-2 sm:w-2"
-                style={{ backgroundColor: '#22C55E' }}
-              />
-            </span>
-            <span
-              className="font-mono-tabular font-bold sm:font-semibold leading-none shrink-0"
-              data-testid="live-listeners-count"
-            >
-              {listenersAboard}
-            </span>
-            <span className="hidden sm:inline-flex min-w-0">
-              <AnimatedLabel
-                transitionKey={`listening-${uiLocale}`}
-                text={t.listeningLabel(listenersAboard)}
-                align="left"
-                className={uiLocale === 'hi' ? 'font-hindi' : ''}
-              />
-            </span>
-          </div>
-        </div>
+        <div className="hidden lg:block" aria-hidden="true" />
 
         {/* Right of Row 1 on Mobile (order-3), Right on Tablet (sm:order-2), Desktop Zone 3 (lg:order-3): Website Language + Mobile Share Circle */}
-        <div className="relative z-10 order-3 sm:order-2 lg:order-3 flex items-center justify-end gap-1.5 shrink-0 lg:justify-self-end">
+        <div className="relative z-10 order-3 sm:order-2 sm:ml-auto lg:order-3 lg:ml-0 flex items-center justify-end gap-1.5 shrink-0 lg:justify-self-end">
           <button
             type="button"
             data-testid="site-language-toggle"

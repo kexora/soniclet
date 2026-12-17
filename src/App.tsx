@@ -253,7 +253,7 @@ export function resolveInitialBootState(): InitialBootState {
   let initialThemeId: ThemeId = routeThemeId ?? session.lastThemeId;
 
   if (!hasExplicitRoute && !BUILTIN_THEME_MAP[initialThemeId]) {
-    // Could be a custom catalog theme saved in sessionStorage (e.g. 90s-dance) — keep until catalog resolves
+    // Could be a custom catalog theme saved in sessionStorage — keep until catalog resolves
     const savedFilter = getStoredThemeFilter(session, initialThemeId);
     return {
       isAdmin: false,
@@ -273,7 +273,7 @@ export function resolveInitialBootState(): InitialBootState {
   }
 
   if (!BUILTIN_THEME_MAP[initialThemeId]) {
-    initialThemeId = THEMES[0]?.id ?? 'deluxe-salon';
+    initialThemeId = THEMES[0]?.id ?? 'salon-and-chill';
   }
 
   const canonicalPath = getThemeRoutePath(initialThemeId, undefined, THEMES);
@@ -467,7 +467,7 @@ function SonicletRadioApp({ bootState }: { bootState: InitialBootState }) {
   );
 
   const activeTheme =
-    catalogThemeMap[activeThemeId] ?? catalogThemes[0] ?? THEME_MAP['deluxe-salon'];
+    catalogThemeMap[activeThemeId] ?? catalogThemes[0] ?? THEME_MAP['salon-and-chill'];
 
   const activePageConfig: ThemePagePlaylistConfig = pagePlaylistConfigs[activeTheme.id] ?? {
     themeId: activeTheme.id,
@@ -506,13 +506,8 @@ function SonicletRadioApp({ bootState }: { bootState: InitialBootState }) {
     return getAvailableMoodsForTracks(sourceTracks, activeTheme.moods);
   }, [rawTracks, activeTheme.moods, filteredResult.effectiveLanguage]);
 
-  // Keep Theme dropdown focused dynamically on themes with songs (while always showing the currently active theme)
-  const dropdownThemes = useMemo(() => {
-    const withSongs = catalogThemes.filter(
-      (t) => t.seedTracks.length > 0 || t.id === activeTheme.id,
-    );
-    return withSongs.length > 0 ? withSongs : catalogThemes;
-  }, [catalogThemes, activeTheme.id]);
+  // Every theme (including newly created or 0-song themes) remains visible and selectable
+  const dropdownThemes = catalogThemes;
 
   const effectiveLanguage = filteredResult.effectiveLanguage;
   const effectiveMood = filteredResult.effectiveMood;
@@ -670,7 +665,7 @@ function SonicletRadioApp({ bootState }: { bootState: InitialBootState }) {
             resolved ??
             themes.find((t) => t.seedTracks.length > 0)?.id ??
             themes[0]?.id ??
-            'deluxe-salon';
+            'salon-and-chill';
           setActiveThemeId(fallbackId);
           const saved = getStoredThemeFilter(bootState.session, fallbackId);
           setSelectedLanguage(saved.language);
@@ -687,17 +682,16 @@ function SonicletRadioApp({ bootState }: { bootState: InitialBootState }) {
           });
         } else if (!bootState.hasExplicitRoute && !bootState.isAdmin && !bootState.staticPage) {
           const currentEntry = themeMap[bootState.themeId];
-          if (!currentEntry || currentEntry.seedTracks.length === 0) {
-            const firstWithSongs =
-              themes.find((t) => t.seedTracks.length > 0) ?? themes[0];
-            if (firstWithSongs && firstWithSongs.id !== bootState.themeId) {
-              setActiveThemeId(firstWithSongs.id);
-              const canonical = getThemeRoutePath(firstWithSongs.id, undefined, themes);
+          if (!currentEntry) {
+            const firstAvailable = themes[0];
+            if (firstAvailable && firstAvailable.id !== bootState.themeId) {
+              setActiveThemeId(firstAvailable.id);
+              const canonical = getThemeRoutePath(firstAvailable.id, undefined, themes);
               if (typeof window !== 'undefined') {
-                window.history.replaceState({ themeId: firstWithSongs.id }, '', canonical);
+                window.history.replaceState({ themeId: firstAvailable.id }, '', canonical);
               }
               saveUserStationSession({
-                lastThemeId: firstWithSongs.id,
+                lastThemeId: firstAvailable.id,
                 byTheme: bootState.session.byTheme,
               });
             }
@@ -1301,7 +1295,6 @@ function SonicletRadioApp({ bootState }: { bootState: InitialBootState }) {
             <TopBar
               themes={dropdownThemes}
               activeTheme={effectiveTheme}
-              listenersAboard={listenersAboard}
               uiLocale={uiLocale}
               overrides={playlistOverrides}
               preferences={preferences}

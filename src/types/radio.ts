@@ -1,11 +1,14 @@
 export type BuiltInThemeId =
-  | 'deluxe-salon'
-  | 'bus-driver'
-  | 'bhojpuri-bangers'
-  | 'bartan-time'
-  | 'raju-mistri'
-  | 'papa-ke-gaane'
-  | 'corporate-majdoor';
+  | 'salon-and-chill'
+  | 'bus-and-safar'
+  | 'truck-and-highway'
+  | 'shaadi-and-baraat'
+  | 'party-and-dance'
+  | 'heartbreak-and-dard'
+  | 'pyaar-and-romance'
+  | '90s-and-purane-hits'
+  | 'gym-and-josh'
+  | 'desi-and-bhojpuri-tadka';
 
 export type ThemeId = BuiltInThemeId | (string & {});
 

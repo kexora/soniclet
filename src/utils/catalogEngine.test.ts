@@ -35,7 +35,7 @@ test('slugifyThemeId and parseDurationInput normalize inputs cleanly', () => {
 
 test('compactSongToEntry and entryToCompactSong round-trip compact catalog songs losslessly', () => {
   const entry = compactSongToEntry(
-    'deluxe-salon',
+    'salon-and-chill',
     {
       videoId: 'd_zaA4Dyc3Y',
       title: 'Tumse Milke Dil ka Jo Haal Kiya Kare',
@@ -46,7 +46,7 @@ test('compactSongToEntry and entryToCompactSong round-trip compact catalog songs
     },
     0,
   );
-  assert.equal(entry.themeId, 'deluxe-salon');
+  assert.equal(entry.themeId, 'salon-and-chill');
   assert.equal(entry.durationSec, 225);
   assert.equal(entry.isBlocked, false);
 
@@ -61,9 +61,9 @@ test('compactSongToEntry and entryToCompactSong round-trip compact catalog songs
   });
 });
 
-test('built-in themes have zero embedded songs and buildDefaultSeedThemes covers all 7 stations', () => {
+test('built-in themes have zero embedded songs and buildDefaultSeedThemes covers all 10 stations', () => {
   const themes = buildDefaultSeedThemes(THEMES);
-  assert.equal(themes.length, 7);
+  assert.equal(themes.length, 10);
   for (const t of THEMES) {
     assert.equal(t.seedTracks.length, 0, `Theme ${t.id} should not contain embedded songs`);
     assert.equal(t.defaultPlaylistUrl, '');
@@ -72,46 +72,44 @@ test('built-in themes have zero embedded songs and buildDefaultSeedThemes covers
   assert.equal(allSongs.length, 0);
 });
 
-test('mergePublicCatalog excludes blocked themes and blocked songs', () => {
+test('mergePublicCatalog keeps all themes always active (even with 0 songs) while excluding blocked songs', () => {
   const catalogThemes: CatalogThemeEntry[] = [
     {
-      id: 'raju-mistri',
-      slug: 'raju-mistri',
-      name: 'Raju Mistri',
-      hindiTitle: 'राजू मिस्त्री',
-      topKicker: 'Site 12',
-      subKicker: 'Cement & Beats',
-      description: 'Work beats',
-      sfxKind: 'hammer',
-      sfxEnglishLabel: 'Hammer Tap',
-      sfxHindiLabel: 'थपाकी मार',
-      moods: ['energetic'],
+      id: 'salon-and-chill',
+      slug: 'salon-and-chill',
+      name: 'Salon & Chill',
+      hindiTitle: 'सैलून एंड चिल',
+      topKicker: 'CHAIR NO. 04',
+      subKicker: 'Smooth & Relaxing',
+      description: 'Salon chill tracks',
+      sfxKind: 'snip',
+      sfxEnglishLabel: 'Snip & Spray',
+      sfxHindiLabel: 'कैंची कट',
+      moods: ['relaxed'],
       bestTimePeriod: 'workday',
-      accentColor: '#F97316',
-      bgColor: '#120C08',
-      heroShadow: '#C2410C',
+      accentColor: '#38BDF8',
+      bgColor: '#0C1419',
+      heroShadow: '#0284C7',
       isBuiltIn: true,
-      isBlocked: false,
       sortOrder: 0,
     },
     {
-      id: 'blocked-station',
-      slug: 'blocked-station',
-      name: 'Blocked Station',
-      hindiTitle: 'ब्लॉक स्टेशन',
-      topKicker: '',
-      subKicker: '',
-      description: '',
-      sfxKind: 'horn',
-      sfxEnglishLabel: 'Horn',
-      sfxHindiLabel: 'हॉर्न',
-      moods: ['relaxed'],
-      bestTimePeriod: 'evening',
-      accentColor: '#38BDF8',
-      bgColor: '#0C1118',
-      heroShadow: '#0284C7',
-      isBuiltIn: false,
-      isBlocked: true,
+      id: 'gym-and-josh',
+      slug: 'gym-and-josh',
+      name: 'Gym & Josh',
+      hindiTitle: 'जिम एंड जोश',
+      topKicker: 'HEAVY SET',
+      subKicker: 'Workout Anthems',
+      description: 'Empty 0-song theme stays active',
+      sfxKind: 'hammer',
+      sfxEnglishLabel: 'Power Drop',
+      sfxHindiLabel: 'दमदार बीट',
+      moods: ['energetic', 'party'],
+      bestTimePeriod: 'morning',
+      accentColor: '#34D399',
+      bgColor: '#0A140E',
+      heroShadow: '#059669',
+      isBuiltIn: true,
       sortOrder: 1,
     },
   ];
@@ -119,12 +117,12 @@ test('mergePublicCatalog excludes blocked themes and blocked songs', () => {
   const catalogSongs: CatalogSongEntry[] = [
     {
       id: 's1',
-      themeId: 'raju-mistri',
+      themeId: 'salon-and-chill',
       videoId: 'VNs_cCtdbPc',
       title: 'Allowed Song',
       artist: 'AP Dhillon',
       language: 'Punjabi',
-      moods: ['energetic'],
+      moods: ['relaxed'],
       durationSec: 254,
       durationLabel: '4:14',
       thumbnail: '',
@@ -133,12 +131,12 @@ test('mergePublicCatalog excludes blocked themes and blocked songs', () => {
     },
     {
       id: 's2',
-      themeId: 'raju-mistri',
+      themeId: 'salon-and-chill',
       videoId: 'T94PHkuydcw',
       title: 'Blocked Song',
       artist: 'Hidden Artist',
       language: 'Hindi',
-      moods: ['energetic'],
+      moods: ['relaxed'],
       durationSec: 210,
       durationLabel: '3:30',
       thumbnail: '',
@@ -149,10 +147,12 @@ test('mergePublicCatalog excludes blocked themes and blocked songs', () => {
 
   const merged = mergePublicCatalog(THEMES, catalogThemes, catalogSongs);
   assert.equal(merged.isCatalogBacked, true);
-  assert.equal(merged.themes.length, 1);
-  assert.equal(merged.themes[0].id, 'raju-mistri');
+  assert.equal(merged.themes.length, 2);
+  assert.equal(merged.themes[0].id, 'salon-and-chill');
   assert.equal(merged.themes[0].seedTracks.length, 1);
   assert.equal(merged.themes[0].seedTracks[0].title, 'Allowed Song');
+  assert.equal(merged.themes[1].id, 'gym-and-josh');
+  assert.equal(merged.themes[1].seedTracks.length, 0);
 
   const emptyMerged = mergePublicCatalog(THEMES, [], []);
   assert.equal(emptyMerged.isCatalogBacked, false);
@@ -177,7 +177,7 @@ test('parseBulkPlaylistText & prepareBulkImportTracks parse mixed links and flag
   const existing: CatalogSongEntry[] = [
     {
       id: 'existing-1',
-      themeId: 'raju-mistri',
+      themeId: 'gym-and-josh',
       videoId: 'VNs_cCtdbPc',
       title: 'Brown Munde',
       artist: 'AP Dhillon',

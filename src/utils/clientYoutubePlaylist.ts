@@ -255,6 +255,7 @@ export async function enrichYouTubeVideoMetadata(
     const res = await fetch(`${apiBase}/api/youtube/oembed-batch`, {
       method: 'POST',
       signal: controller.signal,
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify({ videoIds: uniqueIds.slice(0, 80) }),
     });
@@ -338,6 +339,7 @@ async function fetchSinglePlaylist(
     const timer = window.setTimeout(() => controller.abort(), 9000);
     const res = await fetch(`${apiBase}/api/playlist?${params.toString()}`, {
       signal: controller.signal,
+      credentials: 'include',
       headers: { Accept: 'application/json' },
     });
     window.clearTimeout(timer);

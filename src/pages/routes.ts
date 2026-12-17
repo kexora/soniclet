@@ -1,21 +1,7 @@
 import type { ThemeConfig, ThemeId } from '../types/radio';
-import { bartanTimeConfig } from './bartan-time/config';
-import { bhojpuriBangersConfig } from './bhojpuri-bangers/config';
-import { busDriverConfig } from './bus-driver/config';
-import { corporateMajdoorConfig } from './corporate-majdoor/config';
-import { deluxeSalonConfig } from './deluxe-salon/config';
-import { papaKeGaaneConfig } from './papa-ke-gaane/config';
-import { rajuMistriConfig } from './raju-mistri/config';
+import { BUILTIN_THEME_CONFIGS } from './themes';
 
-export const THEMES: ThemeConfig[] = [
-  deluxeSalonConfig,
-  busDriverConfig,
-  bhojpuriBangersConfig,
-  bartanTimeConfig,
-  rajuMistriConfig,
-  papaKeGaaneConfig,
-  corporateMajdoorConfig,
-];
+export const THEMES: ThemeConfig[] = BUILTIN_THEME_CONFIGS;
 
 export const THEME_MAP: Record<ThemeId, ThemeConfig> = Object.fromEntries(
   THEMES.map((theme) => [theme.id, theme]),
@@ -114,8 +100,8 @@ export function getThemeRoutePath(
 }
 
 /**
- * Resolves a ThemeId from the browser pathname (e.g. /deluxe-salon, /delux%20saloon,
- * /custom-theme, or /soniclet/deluxe-salon on GitHub Pages) or optional ?theme= query param.
+ * Resolves a ThemeId from the browser pathname (e.g. /salon-and-chill, /bus-and-safar,
+ * /custom-theme) or optional ?theme= query param.
  * Returns null on root path '/', '/admin', or standalone info pages.
  */
 export function parseThemeIdFromLocation(

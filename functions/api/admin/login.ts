@@ -1,12 +1,15 @@
+import type { PagesFunctionHandler } from '../../_lib/types';
 import {
   buildAdminSessionCookie,
   jsonResponse,
+  resolveAdminEnv,
   signAdminSessionToken,
   verifyAdminCredentials,
-} from '../../_lib/adminCore';
-import type { PagesFunctionHandler } from '../../_lib/types';
+} from './_auth';
 
 export const onRequestPost: PagesFunctionHandler = async ({ request, env }) => {
+  const resolvedEnv = resolveAdminEnv(env);
+
   let body: { adminId?: unknown; password?: unknown };
   try {
     body = (await request.json()) as { adminId?: unknown; password?: unknown };
@@ -17,12 +20,18 @@ export const onRequestPost: PagesFunctionHandler = async ({ request, env }) => {
   const adminId = typeof body.adminId === 'string' ? body.adminId : '';
   const password = typeof body.password === 'string' ? body.password : '';
 
-  const check = await verifyAdminCredentials(env, adminId, password);
+  const check = await verifyAdminCredentials(resolvedEnv, adminId, password);
   if (!check.ok || !check.adminId) {
-    return jsonResponse({ error: check.error ?? 'Authentication failed.' }, check.status);
+    return jsonResponse(
+      {
+        error: check.error ?? 'Authentication failed.',
+        ...(check.missing && check.missing.length > 0 ? { missing: check.missing } : {}),
+      },
+      check.status,
+    );
   }
 
-  const { token, expiresAt } = await signAdminSessionToken(env, check.adminId);
+  const { token, expiresAt } = await signAdminSessionToken(resolvedEnv, check.adminId);
   const cookie = buildAdminSessionCookie(token, request.url, false);
 
   return jsonResponse(

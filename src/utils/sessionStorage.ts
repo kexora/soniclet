@@ -4,13 +4,16 @@ export const USER_SESSION_STORAGE_KEY = 'soniclet-user-session-v1';
 export const LEGACY_ACTIVE_THEME_KEY = 'desi-radio-active-theme-v1';
 
 const VALID_THEME_IDS: ThemeId[] = [
-  'deluxe-salon',
-  'bus-driver',
-  'bhojpuri-bangers',
-  'bartan-time',
-  'raju-mistri',
-  'papa-ke-gaane',
-  'corporate-majdoor',
+  'salon-and-chill',
+  'bus-and-safar',
+  'truck-and-highway',
+  'shaadi-and-baraat',
+  'party-and-dance',
+  'heartbreak-and-dard',
+  'pyaar-and-romance',
+  '90s-and-purane-hits',
+  'gym-and-josh',
+  'desi-and-bhojpuri-tadka',
 ];
 
 const VALID_MOODS = new Set<MoodTag>([
@@ -45,7 +48,7 @@ export function normalizeStoredLanguage(value: unknown): string | 'all' {
 
 export function loadUserStationSession(): UserStationSession {
   const fallback: UserStationSession = {
-    lastThemeId: 'bus-driver',
+    lastThemeId: 'salon-and-chill',
     byTheme: {},
   };
 
@@ -55,7 +58,7 @@ export function loadUserStationSession(): UserStationSession {
     const raw = window.localStorage.getItem(USER_SESSION_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<UserStationSession>;
-      const lastThemeId = isValidThemeId(parsed.lastThemeId) ? parsed.lastThemeId : 'bus-driver';
+      const lastThemeId = isValidThemeId(parsed.lastThemeId) ? parsed.lastThemeId : 'salon-and-chill';
       const byTheme: Partial<Record<ThemeId, ThemeSessionPreference>> = {};
 
       if (parsed.byTheme && typeof parsed.byTheme === 'object') {

@@ -1,5 +1,5 @@
-import { buildAdminSessionCookie, jsonResponse } from '../../_lib/adminCore';
 import type { PagesFunctionHandler } from '../../_lib/types';
+import { buildAdminSessionCookie, jsonResponse } from './_auth';
 
 export const onRequestPost: PagesFunctionHandler = ({ request }) => {
   const clearCookie = buildAdminSessionCookie('', request.url, true);

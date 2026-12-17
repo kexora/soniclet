@@ -93,13 +93,17 @@ test('getAvailableMoodsForTracks strictly scopes moods to the active theme', () 
   );
 });
 
-test('public/catalog compact JSON files preserve all 138 migrated songs across category files with valid moods', () => {
+test('public/catalog compact JSON files preserve all 138 migrated songs across 10 always-active category files with valid moods', () => {
   const catalogDir = path.resolve(process.cwd(), 'public', 'catalog');
   const rawThemesJson = JSON.parse(
     fs.readFileSync(path.join(catalogDir, 'themes.json'), 'utf8'),
   ) as unknown;
+  assert.ok(Array.isArray(rawThemesJson));
+  for (const rawTheme of rawThemesJson as Array<Record<string, unknown>>) {
+    assert.equal('isBlocked' in rawTheme, false, 'themes.json must not contain isBlocked');
+  }
   const catalogThemes = normalizeCatalogThemes(rawThemesJson);
-  assert.ok(catalogThemes.length >= 8);
+  assert.equal(catalogThemes.length, 10);
 
   const songsByTheme: Record<string, ReturnType<typeof normalizeCompactSongsForTheme>> = {};
   for (const t of catalogThemes) {
@@ -112,9 +116,11 @@ test('public/catalog compact JSON files preserve all 138 migrated songs across c
 
   const allSongs = Object.values(songsByTheme).flat();
   assert.equal(allSongs.length, 138);
-  assert.equal(songsByTheme['deluxe-salon'].length, 77);
-  assert.equal(songsByTheme['90s-dance'].length, 41);
-  assert.equal(songsByTheme['bhojpuri-bangers'].length, 20);
+  assert.equal(songsByTheme['salon-and-chill'].length, 77);
+  assert.equal(songsByTheme['party-and-dance'].length, 41);
+  assert.equal(songsByTheme['desi-and-bhojpuri-tadka'].length, 20);
+  assert.equal(songsByTheme['bus-and-safar'].length, 0);
+  assert.equal(songsByTheme['gym-and-josh'].length, 0);
 
   const validMoodSet = new Set<string>(VALID_MOODS);
   for (const song of allSongs) {
@@ -125,9 +131,13 @@ test('public/catalog compact JSON files preserve all 138 migrated songs across c
   }
 
   const mergedThemes = mergePublicCatalog(THEMES, catalogThemes, allSongs).themes;
-  const nineties = mergedThemes.find((t) => t.id === '90s-dance');
-  assert.ok(nineties, 'Expected 90s-dance theme in public catalog');
-  assert.equal(nineties.seedTracks.length, 41);
+  assert.equal(mergedThemes.length, 10);
+  const party = mergedThemes.find((t) => t.id === 'party-and-dance');
+  assert.ok(party, 'Expected party-and-dance theme in public catalog');
+  assert.equal(party.seedTracks.length, 41);
+  const gym = mergedThemes.find((t) => t.id === 'gym-and-josh');
+  assert.ok(gym, 'Expected 0-song gym-and-josh theme to stay active in public catalog');
+  assert.equal(gym.seedTracks.length, 0);
 });
 
 test('Static info routes (/about, /contact, /privacy-policy) resolve cleanly without colliding with themes', () => {
@@ -135,7 +145,7 @@ test('Static info routes (/about, /contact, /privacy-policy) resolve cleanly wit
   assert.equal(parseStaticPageFromLocation('/contact/'), 'contact');
   assert.equal(parseStaticPageFromLocation('/privacy-policy'), 'privacy-policy');
   assert.equal(parseStaticPageFromLocation('/privacy'), 'privacy-policy');
-  assert.equal(parseStaticPageFromLocation('/deluxe-salon'), null);
+  assert.equal(parseStaticPageFromLocation('/salon-and-chill'), null);
 
   assert.equal(parseThemeIdFromLocation('/about', ''), null);
   assert.equal(parseThemeIdFromLocation('/contact', ''), null);
@@ -164,7 +174,7 @@ test('evaluateNetworkSnapshot accurately classifies offline, slow, and online st
   );
 });
 
-test('generateSitemapXml automatically includes new themes, static pages, and excludes blocked or admin routes', () => {
+test('generateSitemapXml automatically includes all active themes, static pages, and excludes admin routes', () => {
   const catalogThemes = normalizeCatalogThemes(
     JSON.parse(
       fs.readFileSync(path.resolve(process.cwd(), 'public', 'catalog', 'themes.json'), 'utf8'),
@@ -177,24 +187,17 @@ test('generateSitemapXml automatically includes new themes, static pages, and ex
       slug: 'chai-tapri',
       name: 'Chai Tapri',
       description: 'Evening cutting chai and retro monsoon hits.',
-      isBlocked: false,
-    },
-    {
-      id: 'hidden-test',
-      slug: 'hidden-test',
-      name: 'Hidden Test',
-      isBlocked: true,
     },
   ];
 
   const xml = generateSitemapXml(mockThemes, { lastmod: '2026-11-25' });
   assert.ok(xml.includes(`<loc>${PUBLIC_SITE_ORIGIN}/</loc>`));
-  assert.ok(xml.includes(`<loc>${PUBLIC_SITE_ORIGIN}/deluxe-salon</loc>`));
+  assert.ok(xml.includes(`<loc>${PUBLIC_SITE_ORIGIN}/salon-and-chill</loc>`));
+  assert.ok(xml.includes(`<loc>${PUBLIC_SITE_ORIGIN}/desi-and-bhojpuri-tadka</loc>`));
   assert.ok(xml.includes(`<loc>${PUBLIC_SITE_ORIGIN}/chai-tapri</loc>`));
   assert.ok(xml.includes(`<loc>${PUBLIC_SITE_ORIGIN}/about</loc>`));
   assert.ok(xml.includes(`<loc>${PUBLIC_SITE_ORIGIN}/contact</loc>`));
   assert.ok(xml.includes(`<loc>${PUBLIC_SITE_ORIGIN}/privacy-policy</loc>`));
-  assert.ok(!xml.includes('hidden-test'), 'Blocked theme should not appear in sitemap');
   assert.ok(!xml.includes('/admin'), 'Admin route must never appear in sitemap');
 
   const routes = buildSeoRoutesFromThemes(mockThemes);
@@ -447,12 +450,12 @@ test('getStationSeoContent provides rich English, Hindi, Hinglish, and phonetic/
     assert.ok(content.metaKeywords.includes('Soniclet'), `Expected metaKeywords for ${theme.id}`);
   }
 
-  const deluxe = getStationSeoContent(THEMES[0]);
-  assert.ok(deluxe.phoneticAndTypoVariants.includes('Deluxe Salon'));
-  assert.ok(deluxe.phoneticAndTypoVariants.includes('Delux Saloon'));
-  assert.ok(deluxe.phoneticAndTypoVariants.includes('Dilux Salon'));
-  assert.ok(deluxe.phoneticAndTypoVariants.includes('डीलक्स सैलून'));
-  assert.ok(deluxe.phoneticAndTypoVariants.includes('डिलक्स सैलून'));
+  const salon = getStationSeoContent(THEMES[0]);
+  assert.ok(salon.phoneticAndTypoVariants.includes('Salon & Chill'));
+  assert.ok(salon.phoneticAndTypoVariants.includes('Salon and Chill'));
+  assert.ok(salon.phoneticAndTypoVariants.includes('Saloon and Chill'));
+  assert.ok(salon.phoneticAndTypoVariants.includes('सैलून एंड चिल'));
+  assert.ok(salon.phoneticAndTypoVariants.includes('सैलून रेडियो'));
 
   const customFallback = getStationSeoContent({
     id: 'midnight-tapri',

@@ -1,16 +1,16 @@
+import type { PagesFunctionHandler } from '../../_lib/types';
 import {
-  extractTokenFromRequest,
   getMissingAdminEnvVars,
   isAdminAuthConfigured,
   isGithubSyncConfigured,
   isValidGithubRepo,
   jsonResponse,
-  verifyAdminSessionToken,
-} from '../../_lib/adminCore';
-import type { PagesFunctionHandler } from '../../_lib/types';
+  resolveAdminEnv,
+  verifyAdminRequestTokens,
+} from './_auth';
 
 export const onRequestGet: PagesFunctionHandler = async ({ request, env }) => {
-  const runtimeEnv = env ?? {};
+  const runtimeEnv = resolveAdminEnv(env);
   const repo = isValidGithubRepo(runtimeEnv.GITHUB_REPO)
     ? (runtimeEnv.GITHUB_REPO ?? '').trim()
     : null;
@@ -34,8 +34,7 @@ export const onRequestGet: PagesFunctionHandler = async ({ request, env }) => {
     });
   }
 
-  const token = extractTokenFromRequest(request);
-  const check = await verifyAdminSessionToken(runtimeEnv, token);
+  const check = await verifyAdminRequestTokens(request, runtimeEnv);
   if (!check.valid || !check.adminId || !check.expiresAt) {
     return jsonResponse({
       configured: true,

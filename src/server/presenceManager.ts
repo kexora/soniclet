@@ -1,13 +1,16 @@
 import type { ThemeId } from '../types/radio.ts';
 
 export const PRESENCE_THEME_IDS: ThemeId[] = [
-  'deluxe-salon',
-  'bus-driver',
-  'bhojpuri-bangers',
-  'bartan-time',
-  'raju-mistri',
-  'papa-ke-gaane',
-  'corporate-majdoor',
+  'salon-and-chill',
+  'bus-and-safar',
+  'truck-and-highway',
+  'shaadi-and-baraat',
+  'party-and-dance',
+  'heartbreak-and-dard',
+  'pyaar-and-romance',
+  '90s-and-purane-hits',
+  'gym-and-josh',
+  'desi-and-bhojpuri-tadka',
 ];
 
 export function isPresenceThemeId(
@@ -49,13 +52,16 @@ export class PresenceManager {
 
   getSnapshot(): PresenceSnapshot {
     const counts: Record<ThemeId, number> = {
-      'deluxe-salon': 0,
-      'bus-driver': 0,
-      'bhojpuri-bangers': 0,
-      'bartan-time': 0,
-      'raju-mistri': 0,
-      'papa-ke-gaane': 0,
-      'corporate-majdoor': 0,
+      'salon-and-chill': 0,
+      'bus-and-safar': 0,
+      'truck-and-highway': 0,
+      'shaadi-and-baraat': 0,
+      'party-and-dance': 0,
+      'heartbreak-and-dard': 0,
+      'pyaar-and-romance': 0,
+      '90s-and-purane-hits': 0,
+      'gym-and-josh': 0,
+      'desi-and-bhojpuri-tadka': 0,
     };
 
     for (const themeId of this.clientToTheme.values()) {

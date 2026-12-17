@@ -8,7 +8,6 @@ import { fileURLToPath } from 'node:url';
 import { WebSocket, WebSocketServer } from 'ws';
 import {
   buildAdminSessionCookie,
-  extractTokenFromRequest,
   getMissingAdminEnvVars,
   githubDeleteFile,
   githubWriteJsonFile,
@@ -16,9 +15,10 @@ import {
   isGithubSyncConfigured,
   isValidGithubRepo,
   requireAuthenticatedAdmin,
+  resolveAdminEnv,
   signAdminSessionToken,
   verifyAdminCredentials,
-  verifyAdminSessionToken,
+  verifyAdminRequestTokens,
 } from './functions/_lib/adminCore.ts';
 import {
   applyCatalogMutation,
@@ -54,26 +54,20 @@ const PUBLIC_THEMES_FILE = path.join(PUBLIC_CATALOG_DIR, 'themes.json');
 const PUBLIC_SONGS_DIR = path.join(PUBLIC_CATALOG_DIR, 'songs');
 
 const BUILTIN_THEME_IDS: ThemeId[] = [
-  'deluxe-salon',
-  'bus-driver',
-  'bhojpuri-bangers',
-  'bartan-time',
-  'raju-mistri',
-  'papa-ke-gaane',
-  'corporate-majdoor',
+  'salon-and-chill',
+  'bus-and-safar',
+  'truck-and-highway',
+  'shaadi-and-baraat',
+  'party-and-dance',
+  'heartbreak-and-dard',
+  'pyaar-and-romance',
+  '90s-and-purane-hits',
+  'gym-and-josh',
+  'desi-and-bhojpuri-tadka',
 ];
 
 function getEnvConfig(): CloudflareEnv {
-  return {
-    ADMIN_ID: process.env.ADMIN_ID,
-    ADMIN_PASSWORD: process.env.ADMIN_PASSWORD,
-    ADMIN_PASSWORD_HASH: process.env.ADMIN_PASSWORD_HASH,
-    ADMIN_SESSION_SECRET: process.env.ADMIN_SESSION_SECRET,
-    GITHUB_TOKEN: process.env.GITHUB_TOKEN,
-    GITHUB_REPO: process.env.GITHUB_REPO,
-    GITHUB_BRANCH: process.env.GITHUB_BRANCH,
-    YOUTUBE_API_KEY: process.env.YOUTUBE_API_KEY,
-  };
+  return resolveAdminEnv();
 }
 
 function assertSafeCatalogSlug(rawSlug: string): string {
@@ -344,7 +338,10 @@ async function startServer() {
 
     const check = await verifyAdminCredentials(env, adminId, password);
     if (!check.ok || !check.adminId) {
-      res.status(check.status).json({ error: check.error ?? 'Authentication failed.' });
+      res.status(check.status).json({
+        error: check.error ?? 'Authentication failed.',
+        ...(check.missing && check.missing.length > 0 ? { missing: check.missing } : {}),
+      });
       return;
     }
 
@@ -389,8 +386,7 @@ async function startServer() {
       return;
     }
 
-    const token = extractTokenFromRequest(buildWebRequest(req));
-    const check = await verifyAdminSessionToken(env, token);
+    const check = await verifyAdminRequestTokens(buildWebRequest(req), env);
     if (!check.valid || !check.adminId || !check.expiresAt) {
       res.json({
         configured: true,
@@ -446,14 +442,18 @@ async function startServer() {
     }
   });
 
-  app.post('/api/admin/catalog', async (req, res) => {
+  const handleExpressCatalogMutation = async (
+    req: express.Request,
+    res: express.Response,
+    overrideBody?: CatalogMutationAction,
+  ) => {
     const env = getEnvConfig();
     const auth = await requireAuthenticatedAdmin(buildWebRequest(req), env);
     if (!auth.ok) {
       await sendWebResponse(res, auth.response);
       return;
     }
-    const body = req.body as CatalogMutationAction;
+    const body = overrideBody ?? (req.body as CatalogMutationAction);
     if (!body || typeof body !== 'object' || !('action' in body)) {
       res.status(400).json({ error: 'Missing catalog mutation action.' });
       return;
@@ -476,6 +476,29 @@ async function startServer() {
       const message = err instanceof Error ? err.message : 'Catalog mutation failed.';
       res.status(400).json({ error: message });
     }
+  };
+
+  app.post('/api/admin/catalog', (req, res) => void handleExpressCatalogMutation(req, res));
+  app.put('/api/admin/catalog', (req, res) => void handleExpressCatalogMutation(req, res));
+  app.delete('/api/admin/catalog', (req, res) => {
+    const themeId = typeof req.query.themeId === 'string' ? req.query.themeId.trim() : '';
+    const videoId = typeof req.query.videoId === 'string' ? req.query.videoId.trim() : '';
+    if (themeId && videoId) {
+      void handleExpressCatalogMutation(req, res, { action: 'delete-song', themeId, videoId });
+      return;
+    }
+    if (themeId) {
+      void handleExpressCatalogMutation(req, res, { action: 'delete-theme', themeId });
+      return;
+    }
+    void handleExpressCatalogMutation(req, res);
+  });
+  app.post('/api/admin/sync', (req, res) => {
+    const body =
+      req.body && typeof req.body === 'object' && 'action' in req.body
+        ? (req.body as CatalogMutationAction)
+        : ({ action: 'sync-defaults' } as CatalogMutationAction);
+    void handleExpressCatalogMutation(req, res, body);
   });
 
   app.get('/api/playlist', async (req, res) => {

@@ -22,40 +22,40 @@ test('PresenceManager tracks live listener counts per theme accurately', () => {
     assert.equal(initial.counts[id], 0);
   }
 
-  // First listener joins bus-driver
-  assert.equal(manager.join('client-1', 'bus-driver'), true);
-  assert.equal(manager.getSnapshot().counts['bus-driver'], 1);
+  // First listener joins bus-and-safar
+  assert.equal(manager.join('client-1', 'bus-and-safar'), true);
+  assert.equal(manager.getSnapshot().counts['bus-and-safar'], 1);
   assert.equal(manager.getSnapshot().total, 1);
 
   // Duplicate join to same theme is idempotent and returns false
-  assert.equal(manager.join('client-1', 'bus-driver'), false);
-  assert.equal(manager.getSnapshot().counts['bus-driver'], 1);
+  assert.equal(manager.join('client-1', 'bus-and-safar'), false);
+  assert.equal(manager.getSnapshot().counts['bus-and-safar'], 1);
 
-  // Second listener joins bus-driver
-  assert.equal(manager.join('client-2', 'bus-driver'), true);
-  assert.equal(manager.getSnapshot().counts['bus-driver'], 2);
+  // Second listener joins bus-and-safar
+  assert.equal(manager.join('client-2', 'bus-and-safar'), true);
+  assert.equal(manager.getSnapshot().counts['bus-and-safar'], 2);
   assert.equal(manager.getSnapshot().total, 2);
 
-  // Second listener switches to deluxe-salon
-  assert.equal(manager.join('client-2', 'deluxe-salon'), true);
+  // Second listener switches to salon-and-chill
+  assert.equal(manager.join('client-2', 'salon-and-chill'), true);
   const afterSwitch = manager.getSnapshot();
-  assert.equal(afterSwitch.counts['bus-driver'], 1);
-  assert.equal(afterSwitch.counts['deluxe-salon'], 1);
+  assert.equal(afterSwitch.counts['bus-and-safar'], 1);
+  assert.equal(afterSwitch.counts['salon-and-chill'], 1);
   assert.equal(afterSwitch.total, 2);
 
   // First listener leaves
   assert.equal(manager.leave('client-1'), true);
   assert.equal(manager.leave('client-1'), false);
   const afterLeave = manager.getSnapshot();
-  assert.equal(afterLeave.counts['bus-driver'], 0);
-  assert.equal(afterLeave.counts['deluxe-salon'], 1);
+  assert.equal(afterLeave.counts['bus-and-safar'], 0);
+  assert.equal(afterLeave.counts['salon-and-chill'], 1);
   assert.equal(afterLeave.total, 1);
 });
 
 test('isPresenceThemeId validates known themes and rejects unknown slugs', () => {
-  assert.equal(isPresenceThemeId('deluxe-salon'), true);
-  assert.equal(isPresenceThemeId('bus-driver'), true);
-  assert.equal(isPresenceThemeId('corporate-majdoor'), true);
+  assert.equal(isPresenceThemeId('salon-and-chill'), true);
+  assert.equal(isPresenceThemeId('bus-and-safar'), true);
+  assert.equal(isPresenceThemeId('desi-and-bhojpuri-tadka'), true);
   assert.equal(isPresenceThemeId('unknown-theme'), false);
   assert.equal(isPresenceThemeId(null), false);
   assert.equal(isPresenceThemeId(undefined), false);
@@ -79,17 +79,17 @@ test('i18n translates UI labels, languages, moods, and theme copy between Englis
   assert.equal(getLocalizedMood('breakup', 'en').label, 'Breakup');
   assert.equal(getLocalizedMood('breakup', 'hi').label, 'ब्रेकअप');
 
-  const busTheme = THEME_MAP['bus-driver'];
+  const busTheme = THEME_MAP['bus-and-safar'];
   const busEn = getLocalizedThemeCopy(busTheme, 'en');
   const busHi = getLocalizedThemeCopy(busTheme, 'hi');
 
-  assert.equal(busEn.displayName, 'Bus Driver');
-  assert.equal(busEn.heroTitle, 'BUS DRIVER');
+  assert.equal(busEn.displayName, 'Bus & Safar');
+  assert.equal(busEn.heroTitle, 'BUS & SAFAR');
   assert.equal(busEn.sfxPrimaryLabel, 'Horn OK Please');
   assert.equal(busHi.displayName, busTheme.hindiTitle);
   assert.equal(busHi.heroTitle, busTheme.hindiTitle);
-  assert.equal(busHi.topKicker, '97 मुंबई से दिल्ली • नॉन-स्टॉप');
-  assert.equal(busHi.subKicker, 'एनएच 48 पर पूरी रात');
+  assert.equal(busHi.topKicker, 'विंडो सीट • नॉन-स्टॉप सफ़र');
+  assert.equal(busHi.subKicker, 'बस, ट्रेन और कार सफ़र के गाने');
 
   const devanagariRe = /[\u0900-\u097F]/;
   for (const id of PRESENCE_THEME_IDS) {

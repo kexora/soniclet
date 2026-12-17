@@ -86,7 +86,6 @@ export function AdminPanel({
 
   // Filters
   const [themeSearch, setThemeSearch] = useState('');
-  const [themeStatusFilter, setThemeStatusFilter] = useState<'all' | 'active' | 'blocked'>('all');
 
   const [songSearch, setSongSearch] = useState('');
   const [songThemeFilter, setSongThemeFilter] = useState<string>('all');
@@ -108,9 +107,12 @@ export function AdminPanel({
 
   const showToast = useCallback((kind: 'ok' | 'err', text: string) => {
     setToast({ kind, text });
-    window.setTimeout(() => {
-      setToast((prev) => (prev?.text === text ? null : prev));
-    }, 4500);
+    window.setTimeout(
+      () => {
+        setToast((prev) => (prev?.text === text ? null : prev));
+      },
+      kind === 'err' ? 9000 : 4500,
+    );
   }, []);
 
   const loadCatalog = useCallback(
@@ -176,8 +178,6 @@ export function AdminPanel({
   const filteredThemes = useMemo(() => {
     const q = themeSearch.trim().toLowerCase();
     return themes.filter((t) => {
-      if (themeStatusFilter === 'active' && t.isBlocked) return false;
-      if (themeStatusFilter === 'blocked' && !t.isBlocked) return false;
       if (!q) return true;
       return (
         t.name.toLowerCase().includes(q) ||
@@ -185,7 +185,7 @@ export function AdminPanel({
         t.id.toLowerCase().includes(q)
       );
     });
-  }, [themes, themeSearch, themeStatusFilter]);
+  }, [themes, themeSearch]);
 
   const filteredSongs = useMemo(() => {
     const q = songSearch.trim().toLowerCase();
@@ -205,8 +205,6 @@ export function AdminPanel({
     });
   }, [songs, songSearch, songThemeFilter, songLanguageFilter, songMoodFilter, songStatusFilter]);
 
-  const activeThemesCount = themes.filter((t) => !t.isBlocked).length;
-  const blockedThemesCount = themes.filter((t) => t.isBlocked).length;
   const activeSongsCount = songs.filter((s) => !s.isBlocked).length;
   const blockedSongsCount = songs.filter((s) => s.isBlocked).length;
 
@@ -274,18 +272,6 @@ export function AdminPanel({
 
   const handleSaveTheme = async (input: ThemeFormInput, isEdit: boolean) => {
     await runMutation({ action: 'save-theme', theme: input, isEdit });
-  };
-
-  const handleToggleThemeBlock = async (theme: CatalogThemeEntry) => {
-    try {
-      await runMutation({
-        action: 'toggle-theme-block',
-        themeId: theme.id,
-        isBlocked: !theme.isBlocked,
-      });
-    } catch (err) {
-      showToast('err', formatAdminError(err, 'Failed to update theme status.'));
-    }
   };
 
   const handleDeleteTheme = async (themeId: string) => {
@@ -384,15 +370,6 @@ export function AdminPanel({
     { id: 'security', label: 'GitHub & Sync', mobileLabel: 'GitHub', icon: GitBranch },
   ];
 
-  const themeStatusOptions: Array<ModernSelectOption<'all' | 'active' | 'blocked'>> = useMemo(
-    () => [
-      { value: 'all', label: 'All Status', badge: String(themes.length) },
-      { value: 'active', label: 'Active Only', badge: String(activeThemesCount) },
-      { value: 'blocked', label: 'Blocked Only', badge: String(blockedThemesCount) },
-    ],
-    [themes.length, activeThemesCount, blockedThemesCount],
-  );
-
   const songThemeOptions: Array<ModernSelectOption<string>> = useMemo(
     () => [
       { value: 'all', label: 'All Themes', badge: String(themes.length) },
@@ -453,7 +430,6 @@ export function AdminPanel({
       hindiTitle: t.hindiTitle,
       accentColor: t.palette.accent,
       iconId: t.iconId,
-      isBlocked: false,
       sortOrder: idx,
     }));
   }, [themes]);
@@ -712,7 +688,7 @@ export function AdminPanel({
               <div className="rounded-xl border border-amber-500/30 bg-amber-500/[0.08] p-3 text-xs text-amber-200 flex items-center justify-between gap-2">
                 <span>
                   Read-only mode: configure <span className="font-mono-tabular">GITHUB_TOKEN</span> and{' '}
-                  <span className="font-mono-tabular">GITHUB_REPO</span> in Cloudflare Pages to commit edits directly to GitHub.
+                  <span className="font-mono-tabular">GITHUB_REPO</span> in Cloudflare Workers to commit edits directly to GitHub.
                 </span>
               </div>
             )}
@@ -756,12 +732,12 @@ export function AdminPanel({
                   </div>
 
                   <div className="rounded-xl border border-white/10 bg-[#14110f] px-3 py-2.5 sm:p-3.5">
-                    <div className="text-[11px] text-stone-400 truncate">Active Themes</div>
+                    <div className="text-[11px] text-stone-400 truncate">Themes</div>
                     <div className="mt-0.5 text-xl sm:text-2xl font-mono-tabular font-bold text-white leading-tight">
-                      {activeThemesCount}
+                      {themes.length}
                     </div>
                     <div className="text-[10px] text-stone-500 truncate">
-                      {blockedThemesCount} blocked · {themes.length} JSON files
+                      Always active · {themes.length} JSON files
                     </div>
                   </div>
 
@@ -776,12 +752,12 @@ export function AdminPanel({
                   </div>
 
                   <div className="rounded-xl border border-white/10 bg-[#14110f] px-3 py-2.5 sm:p-3.5">
-                    <div className="text-[11px] text-stone-400 truncate">Blocked Items</div>
+                    <div className="text-[11px] text-stone-400 truncate">Blocked Songs</div>
                     <div className="mt-0.5 text-xl sm:text-2xl font-mono-tabular font-bold text-rose-400 leading-tight">
-                      {blockedSongsCount + blockedThemesCount}
+                      {blockedSongsCount}
                     </div>
                     <div className="text-[10px] text-stone-500 truncate">
-                      {blockedThemesCount} themes · {blockedSongsCount} songs
+                      Hidden from public radio
                     </div>
                   </div>
                 </div>
@@ -827,11 +803,6 @@ export function AdminPanel({
                             <div className="min-w-0 flex-1">
                               <div className="text-xs sm:text-sm font-semibold text-white truncate flex items-center gap-1.5">
                                 <span className="truncate">{t.name}</span>
-                                {t.isBlocked && (
-                                  <span className="px-1.5 py-0.2 rounded text-[10px] font-medium bg-rose-500/15 text-rose-400 shrink-0">
-                                    Blocked
-                                  </span>
-                                )}
                               </div>
                               <div className="text-[11px] text-stone-400 truncate">
                                 <span className="font-hindi">{t.hindiTitle}</span>
@@ -904,20 +875,6 @@ export function AdminPanel({
                       className="w-full h-9 pl-8 pr-3 rounded-xl bg-[#14110f] border border-white/12 text-xs text-white placeholder:text-stone-500 focus:outline-none focus:border-amber-500"
                     />
                   </div>
-
-                  <div className="w-36 sm:w-44 shrink-0">
-                    <ModernSelect
-                      value={themeStatusFilter}
-                      options={themeStatusOptions}
-                      onChange={setThemeStatusFilter}
-                      ariaLabel="Filter themes by status"
-                      sheetTitle="Filter Themes by Status"
-                      icon={<Filter className="w-3.5 h-3.5" />}
-                      compact
-                      align="right"
-                      testId="themes-status-filter"
-                    />
-                  </div>
                 </div>
 
                 {loadingCatalog ? (
@@ -971,17 +928,6 @@ export function AdminPanel({
                                     <span className="text-xs font-semibold text-white truncate">
                                       {t.name}
                                     </span>
-                                    {t.isBlocked ? (
-                                      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-rose-500/12 border border-rose-500/25 text-[10px] font-medium text-rose-400 shrink-0">
-                                        <Ban className="w-2.5 h-2.5" aria-hidden="true" />
-                                        Blocked
-                                      </span>
-                                    ) : (
-                                      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-emerald-500/12 border border-emerald-500/25 text-[10px] font-medium text-emerald-400 shrink-0">
-                                        <CheckCircle2 className="w-2.5 h-2.5" aria-hidden="true" />
-                                        Active
-                                      </span>
-                                    )}
                                   </div>
                                   <div className="text-[11px] text-stone-400 truncate mt-0.5">
                                     <span className="font-hindi">{t.hindiTitle}</span>
@@ -1032,17 +978,6 @@ export function AdminPanel({
                                 </button>
                                 <button
                                   type="button"
-                                  onClick={() => handleToggleThemeBlock(t)}
-                                  className={`h-8 px-2.5 rounded-lg border text-[11px] font-medium cursor-pointer shrink-0 ${
-                                    t.isBlocked
-                                      ? 'border-emerald-500/40 text-emerald-300'
-                                      : 'border-amber-500/35 text-amber-300'
-                                  }`}
-                                >
-                                  {t.isBlocked ? 'Unblock' : 'Block'}
-                                </button>
-                                <button
-                                  type="button"
                                   onClick={() => void handleCopyCategoryJson(t.id)}
                                   aria-label={`Copy ${t.slug}.json`}
                                   className="h-8 w-8 inline-flex items-center justify-center rounded-lg border border-white/10 text-stone-300 hover:text-white cursor-pointer shrink-0"
@@ -1089,7 +1024,6 @@ export function AdminPanel({
                             <th className="py-3 px-4 font-semibold">Moods</th>
                             <th className="py-3 px-4 font-semibold">Songs</th>
                             <th className="py-3 px-4 font-semibold">Live</th>
-                            <th className="py-3 px-4 font-semibold">Status</th>
                             <th className="py-3 px-4 font-semibold text-right">Actions</th>
                           </tr>
                         </thead>
@@ -1140,19 +1074,6 @@ export function AdminPanel({
                                 </td>
                                 <td className="py-3 px-4 font-mono-tabular text-emerald-400">
                                   {liveCount}
-                                </td>
-                                <td className="py-3 px-4">
-                                  {t.isBlocked ? (
-                                    <span className="inline-flex items-center gap-1 text-rose-400 font-medium">
-                                      <Ban className="w-3.5 h-3.5" aria-hidden="true" />
-                                      Blocked
-                                    </span>
-                                  ) : (
-                                    <span className="inline-flex items-center gap-1 text-emerald-400 font-medium">
-                                      <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
-                                      Active
-                                    </span>
-                                  )}
                                 </td>
                                 <td className="py-3 px-4 text-right whitespace-nowrap">
                                   {confirmingDelete ? (
@@ -1214,17 +1135,6 @@ export function AdminPanel({
                                         className="p-1.5 rounded-lg border border-white/10 text-stone-300 hover:text-white hover:bg-white/5 cursor-pointer"
                                       >
                                         <Pencil className="w-3.5 h-3.5" />
-                                      </button>
-                                      <button
-                                        type="button"
-                                        onClick={() => handleToggleThemeBlock(t)}
-                                        className={`px-2.5 py-1 rounded-lg border cursor-pointer ${
-                                          t.isBlocked
-                                            ? 'border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10'
-                                            : 'border-amber-500/35 text-amber-300 hover:bg-amber-500/10'
-                                        }`}
-                                      >
-                                        {t.isBlocked ? 'Unblock' : 'Block'}
                                       </button>
                                       <button
                                         type="button"

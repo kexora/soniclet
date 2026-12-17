@@ -119,12 +119,16 @@ export function StationPageView({
   );
   const heroFontSize =
     uiLocale === 'hi'
-      ? longestLineChars > 6
-        ? 'clamp(2.85rem, min(15.5vw, 12.2dvh), 8.0rem)'
-        : 'clamp(3.25rem, min(18vw, 14dvh), 9.2rem)'
-      : longestLineChars > 7
-        ? 'clamp(2.55rem, min(13.8vw, 11.4dvh), 7.4rem)'
-        : 'clamp(3.0rem, min(17.5vw, 13.5dvh), 8.8rem)';
+      ? longestLineChars > 10
+        ? 'clamp(2.3rem, min(12.2vw, 10.5dvh), 6.6rem)'
+        : longestLineChars > 6
+          ? 'clamp(2.85rem, min(15.5vw, 12.2dvh), 8.0rem)'
+          : 'clamp(3.25rem, min(18vw, 14dvh), 9.2rem)'
+      : longestLineChars > 11
+        ? 'clamp(2.15rem, min(11.4vw, 9.8dvh), 6.4rem)'
+        : longestLineChars > 7
+          ? 'clamp(2.55rem, min(13.8vw, 11.4dvh), 7.4rem)'
+          : 'clamp(3.0rem, min(17.5vw, 13.5dvh), 8.8rem)';
 
   return (
     <div className="w-full max-w-[900px] mx-auto flex-1 min-h-0 flex flex-col items-center justify-between text-center">

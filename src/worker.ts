@@ -1,10 +1,20 @@
 import type { CloudflareEnv, PagesEventContext, PagesFunctionHandler } from '../functions/_lib/types';
-import { jsonResponse } from '../functions/_lib/adminCore';
-import { onRequestGet as adminCatalogGet, onRequestPost as adminCatalogPost } from '../functions/api/admin/catalog';
+import { jsonResponse, resolveAdminEnv } from '../functions/api/admin/_auth';
+import {
+  onRequestDelete as adminCatalogDelete,
+  onRequestGet as adminCatalogGet,
+  onRequestPost as adminCatalogPost,
+  onRequestPut as adminCatalogPut,
+} from '../functions/api/admin/catalog';
 import { onRequestPost as adminLoginPost } from '../functions/api/admin/login';
 import { onRequestPost as adminLogoutPost } from '../functions/api/admin/logout';
+import { onRequestGet as adminPlaylistGet } from '../functions/api/admin/playlist';
 import { onRequestGet as adminSessionGet } from '../functions/api/admin/session';
 import { onRequestGet as adminStatusGet } from '../functions/api/admin/status';
+import {
+  onRequestPost as adminSyncPost,
+  onRequestPut as adminSyncPut,
+} from '../functions/api/admin/sync';
 import { onRequestGet as healthGet } from '../functions/api/health';
 import { onRequestGet as playlistGet } from '../functions/api/playlist';
 import { onRequestPost as oembedBatchPost } from '../functions/api/youtube/oembed-batch';
@@ -46,6 +56,16 @@ function routeApiRequest(
   request: Request,
   env: CloudflareEnv,
 ): Promise<Response> | Response {
+  if (method === 'OPTIONS') {
+    return new Response(null, {
+      status: 204,
+      headers: {
+        Allow: 'GET, POST, PUT, DELETE, OPTIONS',
+        'Cache-Control': 'no-store',
+      },
+    });
+  }
+
   switch (pathname) {
     case '/api/admin/status':
       if (method === 'GET') return invokeHandler(adminStatusGet, request, env);
@@ -66,7 +86,20 @@ function routeApiRequest(
     case '/api/admin/catalog':
       if (method === 'GET') return invokeHandler(adminCatalogGet, request, env);
       if (method === 'POST') return invokeHandler(adminCatalogPost, request, env);
-      return jsonResponse({ error: 'Method Not Allowed' }, 405, { Allow: 'GET, POST' });
+      if (method === 'PUT') return invokeHandler(adminCatalogPut, request, env);
+      if (method === 'DELETE') return invokeHandler(adminCatalogDelete, request, env);
+      return jsonResponse({ error: 'Method Not Allowed' }, 405, {
+        Allow: 'GET, POST, PUT, DELETE',
+      });
+
+    case '/api/admin/sync':
+      if (method === 'POST') return invokeHandler(adminSyncPost, request, env);
+      if (method === 'PUT') return invokeHandler(adminSyncPut, request, env);
+      return jsonResponse({ error: 'Method Not Allowed' }, 405, { Allow: 'POST, PUT' });
+
+    case '/api/admin/playlist':
+      if (method === 'GET') return invokeHandler(adminPlaylistGet, request, env);
+      return jsonResponse({ error: 'Method Not Allowed' }, 405, { Allow: 'GET' });
 
     case '/api/health':
       if (method === 'GET') return invokeHandler(healthGet, request, env);
@@ -96,7 +129,7 @@ export default {
     env: CloudflareEnv,
     _ctx?: WorkerExecutionContext,
   ): Promise<Response> {
-    const runtimeEnv: CloudflareEnv = env ?? {};
+    const runtimeEnv: CloudflareEnv = resolveAdminEnv(env);
     const url = new URL(request.url);
     const pathname = normalizePathname(url.pathname);
     const method = request.method.toUpperCase();

@@ -10,7 +10,6 @@ export interface ThemeSitemapEntry {
   hindiTitle?: string;
   subKicker?: string;
   description?: string;
-  isBlocked?: boolean;
 }
 
 export interface SeoRouteDescriptor {
@@ -112,7 +111,6 @@ export function buildSeoRoutesFromThemes(
   const stationRoutes: SeoRouteDescriptor[] = [];
 
   for (const theme of themes) {
-    if (theme.isBlocked) continue;
     const slug = (theme.slug || theme.id || '').trim().toLowerCase().replace(/^\/+|\/+$/g, '');
     if (!slug || RESERVED_SLUGS.has(slug) || seenSlugs.has(slug)) continue;
     seenSlugs.add(slug);
@@ -137,8 +135,8 @@ export function buildSeoRoutesFromThemes(
 }
 
 /**
- * Generates a standards-compliant XML sitemap dynamically from active themes
- * and static pages, strictly excluding `/admin` and blocked themes.
+ * Generates a standards-compliant XML sitemap dynamically from all themes
+ * and static pages, strictly excluding `/admin`.
  */
 export function generateSitemapXml(
   themes: ThemeSitemapEntry[],
@@ -186,7 +184,7 @@ export function buildStationItemListElements(
 ): Array<Record<string, unknown>> {
   const cleanOrigin = origin.replace(/\/+$/, '');
   return themes
-    .filter((t) => !t.isBlocked && Boolean((t.slug || t.id || '').trim()))
+    .filter((t) => Boolean((t.slug || t.id || '').trim()))
     .map((theme, index) => {
       const slug = (theme.slug || theme.id).trim().toLowerCase().replace(/^\/+|\/+$/g, '');
       return {

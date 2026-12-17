@@ -80,7 +80,6 @@ export function AdminThemeModal({
   const [accentColor, setAccentColor] = useState('#F59E0B');
   const [bgColor, setBgColor] = useState('#120E0B');
   const [heroShadow, setHeroShadow] = useState('#B45309');
-  const [isBlocked, setIsBlocked] = useState(false);
   const [sortOrder, setSortOrder] = useState(defaultSortOrder);
 
   // 1,000+ SVG Theme Logo Picker state
@@ -127,7 +126,6 @@ export function AdminThemeModal({
       setAccentColor(editingTheme.accentColor);
       setBgColor(editingTheme.bgColor);
       setHeroShadow(editingTheme.heroShadow);
-      setIsBlocked(editingTheme.isBlocked);
       setSortOrder(editingTheme.sortOrder);
       setIconId(editingTheme.iconId ?? '');
       setArtworkMode(editingTheme.artworkMode ?? 'default');
@@ -148,7 +146,6 @@ export function AdminThemeModal({
       setAccentColor('#F59E0B');
       setBgColor('#120E0B');
       setHeroShadow('#B45309');
-      setIsBlocked(false);
       setSortOrder(defaultSortOrder);
       setIconId('svg-0001');
       setArtworkMode('svg');
@@ -244,7 +241,6 @@ export function AdminThemeModal({
           bgColor,
           heroShadow,
           isBuiltIn: editingTheme?.isBuiltIn ?? false,
-          isBlocked,
           sortOrder,
           iconId,
           artworkMode,
@@ -833,19 +829,9 @@ export function AdminThemeModal({
           </div>
 
           <div
-            className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-3 border-t border-white/10"
+            className="flex flex-col sm:flex-row sm:items-center justify-end gap-4 pt-3 border-t border-white/10"
             style={{ paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))' }}
           >
-            <label className="inline-flex items-center gap-2.5 text-xs text-stone-300 cursor-pointer min-h-[40px]">
-              <input
-                type="checkbox"
-                checked={isBlocked}
-                onChange={(e) => setIsBlocked(e.target.checked)}
-                className="w-4 h-4 accent-rose-500 rounded"
-              />
-              <span>Block theme (hide immediately from public radio)</span>
-            </label>
-
             <div className="flex items-center gap-2.5">
               <button
                 type="button"

@@ -9,32 +9,35 @@ import type { ThemePagePlaylistConfig } from '../types/radio';
 
 test('parseThemeIdFromLocation resolves canonical URLs and friendly aliases cleanly', () => {
   assert.equal(parseThemeIdFromLocation('/'), null);
-  assert.equal(parseThemeIdFromLocation('/deluxe-salon'), 'deluxe-salon');
-  assert.equal(parseThemeIdFromLocation('/delux%20saloon'), 'deluxe-salon');
-  assert.equal(parseThemeIdFromLocation('/delux-saloon/'), 'deluxe-salon');
-  assert.equal(parseThemeIdFromLocation('/bus-driver'), 'bus-driver');
-  assert.equal(parseThemeIdFromLocation('/bhojpuri-bangers'), 'bhojpuri-bangers');
-  assert.equal(parseThemeIdFromLocation('/bartan-time'), 'bartan-time');
-  assert.equal(parseThemeIdFromLocation('/raju-mistri'), 'raju-mistri');
-  assert.equal(parseThemeIdFromLocation('/papa-ke-gaane'), 'papa-ke-gaane');
-  assert.equal(parseThemeIdFromLocation('/corporate-majdoor'), 'corporate-majdoor');
-  assert.equal(parseThemeIdFromLocation('/', '?theme=corporate-majdoor'), 'corporate-majdoor');
-  assert.equal(getThemeRoutePath('deluxe-salon'), '/deluxe-salon');
-  assert.equal(getThemeRoutePath('raju-mistri', '/soniclet/'), '/soniclet/raju-mistri');
-  assert.equal(parseThemeIdFromLocation('/soniclet/raju-mistri', '', '/soniclet/'), 'raju-mistri');
+  assert.equal(parseThemeIdFromLocation('/salon-and-chill'), 'salon-and-chill');
+  assert.equal(parseThemeIdFromLocation('/salon%20&%20chill'), 'salon-and-chill');
+  assert.equal(parseThemeIdFromLocation('/salon-chill/'), 'salon-and-chill');
+  assert.equal(parseThemeIdFromLocation('/bus-and-safar'), 'bus-and-safar');
+  assert.equal(parseThemeIdFromLocation('/truck-and-highway'), 'truck-and-highway');
+  assert.equal(parseThemeIdFromLocation('/shaadi-and-baraat'), 'shaadi-and-baraat');
+  assert.equal(parseThemeIdFromLocation('/party-and-dance'), 'party-and-dance');
+  assert.equal(parseThemeIdFromLocation('/heartbreak-and-dard'), 'heartbreak-and-dard');
+  assert.equal(parseThemeIdFromLocation('/pyaar-and-romance'), 'pyaar-and-romance');
+  assert.equal(parseThemeIdFromLocation('/90s-and-purane-hits'), '90s-and-purane-hits');
+  assert.equal(parseThemeIdFromLocation('/gym-and-josh'), 'gym-and-josh');
+  assert.equal(parseThemeIdFromLocation('/desi-and-bhojpuri-tadka'), 'desi-and-bhojpuri-tadka');
+  assert.equal(parseThemeIdFromLocation('/', '?theme=desi-and-bhojpuri-tadka'), 'desi-and-bhojpuri-tadka');
+  assert.equal(getThemeRoutePath('salon-and-chill'), '/salon-and-chill');
+  assert.equal(getThemeRoutePath('gym-and-josh', '/soniclet/'), '/soniclet/gym-and-josh');
+  assert.equal(parseThemeIdFromLocation('/soniclet/gym-and-josh', '', '/soniclet/'), 'gym-and-josh');
   assert.equal(parseThemeIdFromLocation('/soniclet/', '', '/soniclet/'), null);
 });
 
 test('resolveThemeEffectivePlaylist stores and merges Language x Mood custom slots independently per page', () => {
-  const deluxe = THEME_MAP['deluxe-salon'];
+  const salon = THEME_MAP['salon-and-chill'];
   const customSlotKey = buildPlaylistSlotKey('Punjabi', 'romantic');
 
   const pageConfig: ThemePagePlaylistConfig = {
-    themeId: 'deluxe-salon',
+    themeId: 'salon-and-chill',
     slots: {
       [customSlotKey]: {
         slotKey: customSlotKey,
-        themeId: 'deluxe-salon',
+        themeId: 'salon-and-chill',
         language: 'Punjabi',
         mood: 'romantic',
         playlistUrl: 'https://music.youtube.com/playlist?list=PL_CUSTOM_PUNJABI_ROMANTIC',
@@ -54,7 +57,7 @@ test('resolveThemeEffectivePlaylist stores and merges Language x Mood custom slo
     },
   };
 
-  const resolved = resolveThemeEffectivePlaylist(deluxe, pageConfig);
+  const resolved = resolveThemeEffectivePlaylist(salon, pageConfig);
   const customTrack = resolved.tracks.find((t) => t.videoId === 'XYZ12345678');
 
   assert.ok(customTrack);

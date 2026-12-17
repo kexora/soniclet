@@ -30,7 +30,6 @@ export interface CatalogStorageAdapter {
 export type CatalogMutationAction =
   | { action: 'sync-defaults' }
   | { action: 'save-theme'; theme: ThemeFormInput; isEdit?: boolean }
-  | { action: 'toggle-theme-block'; themeId: string; isBlocked: boolean }
   | { action: 'delete-theme'; themeId: string }
   | { action: 'save-song'; song: SongFormInput; isEdit?: boolean; previousThemeId?: string }
   | { action: 'toggle-song-block'; themeId: string; videoId: string; isBlocked: boolean }
@@ -60,7 +59,11 @@ export interface CatalogMutationResult {
 export async function loadFullCatalogFromAdapter(
   storage: CatalogStorageAdapter,
 ): Promise<{ themes: CatalogThemeEntry[]; songs: CatalogSongEntry[] }> {
-  const themes = await storage.readThemes();
+  const themes = (await storage.readThemes()).map((theme) => {
+    const cleaned = { ...theme };
+    delete (cleaned as Record<string, unknown>).isBlocked;
+    return cleaned;
+  });
   const sortedThemes = [...themes].sort((a, b) => a.sortOrder - b.sortOrder);
 
   const songGroups = await Promise.all(
@@ -161,27 +164,6 @@ export async function applyCatalogMutation(
         message: isEdit
           ? `Updated theme "${sanitized.name}".`
           : `Created theme "${sanitized.name}" and public/catalog/songs/${sanitized.slug}.json.`,
-        ...snapshot,
-      };
-    }
-
-    case 'toggle-theme-block': {
-      const idx = themes.findIndex((t) => t.id === payload.themeId);
-      if (idx === -1) {
-        throw new Error(`Theme "${payload.themeId}" was not found.`);
-      }
-      const nextThemes = [...themes];
-      nextThemes[idx] = { ...nextThemes[idx], isBlocked: Boolean(payload.isBlocked) };
-      await storage.writeThemes(
-        nextThemes,
-        `chore(catalog): ${payload.isBlocked ? 'block' : 'unblock'} category "${nextThemes[idx].name}"`,
-      );
-      const snapshot = await loadFullCatalogFromAdapter(storage);
-      return {
-        ok: true,
-        message: payload.isBlocked
-          ? `Blocked "${nextThemes[idx].name}" — hidden from public listeners.`
-          : `Unblocked "${nextThemes[idx].name}" — now live on radio.`,
         ...snapshot,
       };
     }

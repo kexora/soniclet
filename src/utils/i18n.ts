@@ -279,47 +279,65 @@ const THEME_EN_COPY: Record<
     sfxSecondaryLabel: string;
   }
 > = {
-  'deluxe-salon': {
-    heroTitle: 'DELUXE SALON',
-    dropdownSubtitle: 'Trim, Fade & 90s Romance',
+  'salon-and-chill': {
+    heroTitle: 'SALON & CHILL',
+    dropdownSubtitle: 'Smooth, Relaxing & Crowd-Pleasing',
     sfxPrimaryLabel: 'Snip & Spray',
     sfxSecondaryLabel: 'SALON SOUND FX',
   },
-  'bus-driver': {
-    heroTitle: 'BUS DRIVER',
-    dropdownSubtitle: 'All Night Long On NH 48',
+  'bus-and-safar': {
+    heroTitle: 'BUS & SAFAR',
+    dropdownSubtitle: 'Upbeat Sing-Alongs for Journeys',
     sfxPrimaryLabel: 'Horn OK Please',
-    sfxSecondaryLabel: 'HONK HIGHWAY HORN',
+    sfxSecondaryLabel: 'SAFAR HORN FX',
   },
-  'bhojpuri-bangers': {
-    heroTitle: 'BHOJPURI BANGERS',
-    dropdownSubtitle: 'Stage & Tractor Anthems',
-    sfxPrimaryLabel: 'Dholak Drop',
-    sfxSecondaryLabel: 'PLAY STAGE BEAT',
+  'truck-and-highway': {
+    heroTitle: 'TRUCK & HIGHWAY',
+    dropdownSubtitle: 'Strong-Beat Desi Highway Grooves',
+    sfxPrimaryLabel: 'Highway Horn',
+    sfxSecondaryLabel: 'NH-48 HORN FX',
   },
-  'bartan-time': {
-    heroTitle: 'BARTAN TIME',
-    dropdownSubtitle: 'Chai, Cooker & Classic Hits',
-    sfxPrimaryLabel: 'Pressure Whistle',
-    sfxSecondaryLabel: 'KITCHEN SOUND FX',
+  'shaadi-and-baraat': {
+    heroTitle: 'SHAADI & BARAAT',
+    dropdownSubtitle: 'Dhol, Dance & Festive Celebration',
+    sfxPrimaryLabel: 'Dholak Beat',
+    sfxSecondaryLabel: 'BARAAT SOUND FX',
   },
-  'raju-mistri': {
-    heroTitle: 'RAJU MISTRI',
-    dropdownSubtitle: 'Cement, Chai & Desi Beats',
-    sfxPrimaryLabel: 'Hammer Tap',
-    sfxSecondaryLabel: 'SITE SOUND FX',
+  'party-and-dance': {
+    heroTitle: 'PARTY & DANCE',
+    dropdownSubtitle: 'Fast-Beat Dance Floor Anthems',
+    sfxPrimaryLabel: 'Party Whistle',
+    sfxSecondaryLabel: 'DANCE FLOOR FX',
   },
-  'papa-ke-gaane': {
-    heroTitle: 'PAPA KE GAANE',
-    dropdownSubtitle: 'Kishore, Rafi & Golden Era',
-    sfxPrimaryLabel: 'Radio Tuning',
-    sfxSecondaryLabel: 'VINTAGE DIAL SFX',
+  'heartbreak-and-dard': {
+    heroTitle: 'HEARTBREAK & DARD',
+    dropdownSubtitle: 'Emotional, Sad & Judai Tracks',
+    sfxPrimaryLabel: 'Night Static',
+    sfxSecondaryLabel: 'MIDNIGHT DIAL FX',
   },
-  'corporate-majdoor': {
-    heroTitle: 'CORPORATE MAJDOOR',
-    dropdownSubtitle: 'Late Night Slack & Lo-Fi',
-    sfxPrimaryLabel: 'Slack Ping',
-    sfxSecondaryLabel: 'MEETING ALERT SFX',
+  'pyaar-and-romance': {
+    heroTitle: 'PYAAR & ROMANCE',
+    dropdownSubtitle: 'Soulful Romantic Melodies',
+    sfxPrimaryLabel: 'Velvet Tune',
+    sfxSecondaryLabel: 'ROMANCE DIAL FX',
+  },
+  '90s-and-purane-hits': {
+    heroTitle: '90S & PURANE HITS',
+    dropdownSubtitle: 'Evergreen 90s & Classic Old Hits',
+    sfxPrimaryLabel: 'Tape Static',
+    sfxSecondaryLabel: 'VINTAGE DIAL FX',
+  },
+  'gym-and-josh': {
+    heroTitle: 'GYM & JOSH',
+    dropdownSubtitle: 'High-Energy Workout Anthems',
+    sfxPrimaryLabel: 'Power Drop',
+    sfxSecondaryLabel: 'WORKOUT BEAT FX',
+  },
+  'desi-and-bhojpuri-tadka': {
+    heroTitle: 'DESI & BHOJPURI TADKA',
+    dropdownSubtitle: 'Vibrant Bhojpuri & Desi Masala',
+    sfxPrimaryLabel: 'Desi Dholak',
+    sfxSecondaryLabel: 'STAGE DHOLAK FX',
   },
 };
 
@@ -327,40 +345,55 @@ const THEME_HI_COPY: Record<
   ThemeId,
   { topKicker: string; subKicker: string; sfxSubLabel: string }
 > = {
-  'deluxe-salon': {
-    topKicker: 'चेयर नं. 04 • एसी वेटिंग',
-    subKicker: 'ट्रिम, फ़ेड और 90s रोमांस',
+  'salon-and-chill': {
+    topKicker: 'चेयर नं. 04 • एसी लाउंज',
+    subKicker: 'स्मूद, सुकून और सदाबहार गाने',
     sfxSubLabel: 'कैंची और स्प्रे',
   },
-  'bus-driver': {
-    topKicker: '97 मुंबई से दिल्ली • नॉन-स्टॉप',
-    subKicker: 'एनएच 48 पर पूरी रात',
-    sfxSubLabel: 'हाईवे हॉर्न बजाएं',
+  'bus-and-safar': {
+    topKicker: 'विंडो सीट • नॉन-स्टॉप सफ़र',
+    subKicker: 'बस, ट्रेन और कार सफ़र के गाने',
+    sfxSubLabel: 'सफ़र हॉर्न बजाएं',
   },
-  'bhojpuri-bangers': {
-    topKicker: 'पटना से गोरखपुर • फुल बेस',
-    subKicker: 'स्टेज और ट्रैक्टर एंथम',
-    sfxSubLabel: 'ढोलक धमाका',
+  'truck-and-highway': {
+    topKicker: 'एनएच-48 नाइट एक्सप्रेस • फुल बीम',
+    subKicker: 'हाईवे के लिए दमदार देसी बीट्स',
+    sfxSubLabel: 'हाईवे हॉर्न',
   },
-  'bartan-time': {
-    topKicker: 'सुबह 8 बजे • किचन एक्सप्रेस',
-    subKicker: 'चाय, कुकर और क्लासिक हिट्स',
-    sfxSubLabel: 'प्रेशर कुकर सीटी',
+  'shaadi-and-baraat': {
+    topKicker: 'बैंड बाजा • संगीत डांस फ्लोर',
+    subKicker: 'ढोल, डांस और शादी के धमाकेदार गाने',
+    sfxSubLabel: 'बारात ढोलक बीट',
   },
-  'raju-mistri': {
-    topKicker: 'साइट नं. 12 • लिंटर डे',
-    subKicker: 'सीमेंट, चाय और देसी बीट्स',
-    sfxSubLabel: 'हथौड़ी की थाप',
+  'party-and-dance': {
+    topKicker: 'फुल बेस • सैटरडे नाइट पार्टी',
+    subKicker: 'तेज़ बीट्स और डांस फ्लोर हिट्स',
+    sfxSubLabel: 'पार्टी सीटी बजाएं',
   },
-  'papa-ke-gaane': {
-    topKicker: 'रविवार सुबह 7 बजे • विंटेज टेप',
-    subKicker: 'किशोर, रफ़ी और सुनहरा दौर',
-    sfxSubLabel: 'रेडियो ट्यूनिंग',
+  'heartbreak-and-dard': {
+    topKicker: 'रात 2 बजे की बारिश • खामोश कमरा',
+    subKicker: 'भावुक, उदास और जुदाई के नग़मे',
+    sfxSubLabel: 'रात की रेडियो ट्यून',
   },
-  'corporate-majdoor': {
-    topKicker: 'स्प्रिंट 42 • डेडलाइन नाइट',
-    subKicker: 'लेट नाइट स्लैक और लो-फाई',
-    sfxSubLabel: 'मीटिंग पिंग',
+  'pyaar-and-romance': {
+    topKicker: 'चांदनी बालकनी • सुरीला माहौल',
+    subKicker: 'दिल को छू लेने वाले रोमांटिक गाने',
+    sfxSubLabel: 'रोमांटिक ट्यूनिंग',
+  },
+  '90s-and-purane-hits': {
+    topKicker: 'रविवार कैसेट • सुनहरा दौर',
+    subKicker: 'सदाबहार 90s और पुराने क्लासिक हिट्स',
+    sfxSubLabel: 'कैसेट रेडियो ट्यून',
+  },
+  'gym-and-josh': {
+    topKicker: 'हेवी सेट • फुल जोश',
+    subKicker: 'जिम और वर्कआउट के लिए हाई-एनर्जी गाने',
+    sfxSubLabel: 'दमदार वर्कआउट बीट',
+  },
+  'desi-and-bhojpuri-tadka': {
+    topKicker: 'यूपी और बिहार • फुल ढोलक बेस',
+    subKicker: 'देसी मसाला और भोजपुरी स्टेज हिट्स',
+    sfxSubLabel: 'देसी ढोलक धमाका',
   },
 };
 

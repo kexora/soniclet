@@ -88,7 +88,6 @@ export function AdminSongModal({
         value: t.id,
         label: t.name,
         sublabel: t.hindiTitle,
-        badge: t.isBlocked ? 'Blocked' : undefined,
         accentColor: t.accentColor,
       })),
     [themes],

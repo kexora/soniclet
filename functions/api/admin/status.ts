@@ -1,14 +1,15 @@
+import type { PagesFunctionHandler } from '../../_lib/types';
 import {
   getMissingAdminEnvVars,
   isAdminAuthConfigured,
   isGithubSyncConfigured,
   isValidGithubRepo,
   jsonResponse,
-} from '../../_lib/adminCore';
-import type { PagesFunctionHandler } from '../../_lib/types';
+  resolveAdminEnv,
+} from './_auth';
 
 export const onRequestGet: PagesFunctionHandler = ({ env }) => {
-  const runtimeEnv = env ?? {};
+  const runtimeEnv = resolveAdminEnv(env);
   const repo = isValidGithubRepo(runtimeEnv.GITHUB_REPO)
     ? (runtimeEnv.GITHUB_REPO ?? '').trim()
     : null;

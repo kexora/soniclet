@@ -132,7 +132,6 @@ export function AdminPlaylistImportModal({
       themes.map((t) => ({
         value: t.id,
         label: t.name,
-        badge: t.isBlocked ? 'Blocked' : undefined,
         accentColor: t.accentColor,
       })),
     [themes],

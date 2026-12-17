@@ -650,13 +650,16 @@ export const SVG_ICON_CATEGORIES: readonly SvgIconCategory[] = [
 ] as const;
 
 const BUILTIN_ICON_ENTRIES: SvgIconCatalogEntry[] = [
-  { id: 'builtin:deluxe-salon', name: 'Deluxe Salon Classic', category: 'Classic', tags: ['salon', 'scissors', 'classic', 'default'], motifIndex: -1, frameIndex: 0, treatmentIndex: 0, builtInKey: 'deluxe-salon' },
-  { id: 'builtin:bus-driver', name: 'Bus Driver Classic', category: 'Classic', tags: ['bus', 'highway', 'classic', 'default'], motifIndex: -1, frameIndex: 0, treatmentIndex: 0, builtInKey: 'bus-driver' },
-  { id: 'builtin:bhojpuri-bangers', name: 'Bhojpuri Dholak Classic', category: 'Classic', tags: ['dholak', 'bhojpuri', 'classic', 'default'], motifIndex: -1, frameIndex: 0, treatmentIndex: 0, builtInKey: 'bhojpuri-bangers' },
-  { id: 'builtin:bartan-time', name: 'Bartan Cooker Classic', category: 'Classic', tags: ['kitchen', 'cooker', 'classic', 'default'], motifIndex: -1, frameIndex: 0, treatmentIndex: 0, builtInKey: 'bartan-time' },
-  { id: 'builtin:raju-mistri', name: 'Raju Mistri Classic', category: 'Classic', tags: ['helmet', 'mistri', 'classic', 'default'], motifIndex: -1, frameIndex: 0, treatmentIndex: 0, builtInKey: 'raju-mistri' },
-  { id: 'builtin:papa-ke-gaane', name: 'Papa Radio Classic', category: 'Classic', tags: ['radio', 'vintage', 'classic', 'default'], motifIndex: -1, frameIndex: 0, treatmentIndex: 0, builtInKey: 'papa-ke-gaane' },
-  { id: 'builtin:corporate-majdoor', name: 'Corporate Laptop Classic', category: 'Classic', tags: ['laptop', 'work', 'classic', 'default'], motifIndex: -1, frameIndex: 0, treatmentIndex: 0, builtInKey: 'corporate-majdoor' },
+  { id: 'builtin:salon-and-chill', name: 'Salon & Chill Classic', category: 'Classic', tags: ['salon', 'scissors', 'classic', 'default'], motifIndex: -1, frameIndex: 0, treatmentIndex: 0, builtInKey: 'salon-and-chill' },
+  { id: 'builtin:bus-and-safar', name: 'Bus & Safar Classic', category: 'Classic', tags: ['bus', 'safar', 'travel', 'classic'], motifIndex: -1, frameIndex: 0, treatmentIndex: 0, builtInKey: 'bus-and-safar' },
+  { id: 'builtin:truck-and-highway', name: 'Truck & Highway Classic', category: 'Classic', tags: ['truck', 'highway', 'travel', 'classic'], motifIndex: -1, frameIndex: 0, treatmentIndex: 0, builtInKey: 'truck-and-highway' },
+  { id: 'builtin:shaadi-and-baraat', name: 'Shaadi & Baraat Classic', category: 'Classic', tags: ['shaadi', 'baraat', 'wedding', 'classic'], motifIndex: -1, frameIndex: 0, treatmentIndex: 0, builtInKey: 'shaadi-and-baraat' },
+  { id: 'builtin:party-and-dance', name: 'Party & Dance Classic', category: 'Classic', tags: ['party', 'dance', 'disco', 'classic'], motifIndex: -1, frameIndex: 0, treatmentIndex: 0, builtInKey: 'party-and-dance' },
+  { id: 'builtin:heartbreak-and-dard', name: 'Heartbreak & Dard Classic', category: 'Classic', tags: ['heartbreak', 'sad', 'dard', 'classic'], motifIndex: -1, frameIndex: 0, treatmentIndex: 0, builtInKey: 'heartbreak-and-dard' },
+  { id: 'builtin:pyaar-and-romance', name: 'Pyaar & Romance Classic', category: 'Classic', tags: ['romance', 'love', 'heart', 'classic'], motifIndex: -1, frameIndex: 0, treatmentIndex: 0, builtInKey: 'pyaar-and-romance' },
+  { id: 'builtin:90s-and-purane-hits', name: '90s & Purane Hits Classic', category: 'Classic', tags: ['90s', 'cassette', 'retro', 'classic'], motifIndex: -1, frameIndex: 0, treatmentIndex: 0, builtInKey: '90s-and-purane-hits' },
+  { id: 'builtin:gym-and-josh', name: 'Gym & Josh Classic', category: 'Classic', tags: ['gym', 'workout', 'dumbbell', 'classic'], motifIndex: -1, frameIndex: 0, treatmentIndex: 0, builtInKey: 'gym-and-josh' },
+  { id: 'builtin:desi-and-bhojpuri-tadka', name: 'Desi & Bhojpuri Tadka Classic', category: 'Classic', tags: ['dholak', 'bhojpuri', 'desi', 'classic'], motifIndex: -1, frameIndex: 0, treatmentIndex: 0, builtInKey: 'desi-and-bhojpuri-tadka' },
   { id: 'builtin:radio-waves', name: 'Soniclet Waves Classic', category: 'Classic', tags: ['waves', 'radio', 'default', 'broadcast'], motifIndex: -1, frameIndex: 0, treatmentIndex: 0, builtInKey: 'radio-waves' },
 ];
 

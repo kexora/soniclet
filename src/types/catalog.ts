@@ -17,7 +17,6 @@ export interface CatalogThemeEntry {
   bgColor: string;
   heroShadow: string;
   isBuiltIn: boolean;
-  isBlocked: boolean;
   sortOrder: number;
   iconId?: string;
   artworkMode?: ArtworkMode;
@@ -76,7 +75,6 @@ export interface ThemeFormInput {
   bgColor: string;
   heroShadow: string;
   isBuiltIn?: boolean;
-  isBlocked: boolean;
   sortOrder: number;
   iconId?: string;
   artworkMode?: ArtworkMode;
